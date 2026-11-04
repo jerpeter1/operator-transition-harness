@@ -5,3 +5,65 @@ for an OpenShift SNO-to-HA operator regression baseline.
 
 This repository is under development. No live operator or topology-transition
 verdict is established by the source or its local tests.
+
+## Capture and evaluate
+
+Run the collector on the lab host with the intended `KUBECONFIG` set:
+
+```sh
+bash lab/collect-cluster-evidence.sh /path/to/NEW_PRIVATE_SNAPSHOT
+```
+
+Each command receives a timestamp and exit status. Failed captures become
+`.partial` files. Existing snapshot directories are never overwritten. The
+collector does not fetch Secret objects or export kubeconfig. Resource specs,
+status and events can still contain operational details: keep the entire snapshot
+private until reviewed. Missing CRDs are absent evidence, not a passing operator
+result.
+
+Evaluate a snapshot against your exact release pin:
+
+```sh
+python3 lab/check-baseline.py /path/to/SNAPSHOT --digest sha256:YOUR_64_HEX_DIGEST --nodes 1
+python3 lab/qualify-sno.py /path/to/SNAPSHOT --digest sha256:YOUR_64_HEX_DIGEST
+```
+
+The baseline checks fresh successful captures, Ready nodes, the release digest,
+and stable ClusterVersion/ClusterOperator/MachineConfigPool conditions. The SNO
+checker additionally requires a completed release, schedulable control plane,
+no node pressure, None platform, SingleReplica topology, OVN, and MutableTopology
+enabled for the actual installed version under DevPreviewNoUpgrade. Both are
+snapshot checks. Neither qualifies capacity, hardware, API/ingress routing,
+transition readiness, operator continuity or production support.
+
+## Observe an HTTP workload
+
+Once a representative test application is reachable, record the expected body
+hash and start this off-cluster probe before adding nodes:
+
+```sh
+python3 lab/probe-http.py --url http://TEST_APPLICATION/ --output /path/to/NEW_PROBE.jsonl --duration 3600 --expected-sha256 EXPECTED_BODY_SHA256
+```
+
+The default cadence is one second with a five-second request timeout. The probe
+records status, body hash, elapsed time, timestamps and sample gaps; it does not
+store bodies or follow redirects. Its summary reports observations, not an outage
+SLA or a passing transition. Missing samples mean unknown availability. HTTP does
+not replace disk integrity, guest-VM or SR-IOV traffic probes.
+
+## Validate locally
+
+Python 3.10+ is required. Runtime scripts use the standard library. Tests use a
+temporary loopback HTTP server and do not contact a cluster:
+
+```sh
+python3 -m unittest lab/test_check_baseline.py lab/test_qualify_sno.py lab/test_probe_http.py
+```
+
+## Remaining integration
+
+Operator fixtures/version bindings, per-operator lifecycle hooks and assertions,
+identity-scoped join approval, per-case JUnit, live transition testing, and CI
+integration remain to be completed. Distinguish Passed, Failed, Blocked and Not
+run. Preserve failure evidence before any assisted recovery, including controller
+restarts, ingress resets or manual topology-status changes.
