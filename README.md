@@ -51,6 +51,20 @@ store bodies or follow redirects. Its summary reports observations, not an outag
 SLA or a passing transition. Missing samples mean unknown availability. HTTP does
 not replace disk integrity, guest-VM or SR-IOV traffic probes.
 
+## Check actual KVM acceleration
+
+On the hypervisor, check the libvirt domain after boot or a host-side VM change:
+
+```sh
+python3 lab/check-kvm.py sno-guest
+```
+
+The read-only check confirms the named domain's XML type is `kvm` and QMP reports
+`present=true` and `enabled=true`. It exits nonzero on mismatches or command and
+parse errors. Its scope is actual L2 KVM acceleration only; it does not qualify
+nested guest VM execution, SR-IOV, capacity or cluster health. It does not change
+the domain definition or permissions.
+
 ## Validate locally
 
 Python 3.10+ is required. Runtime scripts use the standard library. Tests use a
