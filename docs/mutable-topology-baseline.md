@@ -1,0 +1,47 @@
+# SNO to three-node transition safety
+
+The mutable-topology role has three recovery actions disabled by default. Keep the baseline run unassisted: collect evidence first, then run any explicitly permitted recovery as a separate intervention.
+
+| Variable | Default | Behavior when enabled |
+| --- | --- | --- |
+| `sno_allow_unfiltered_csr_approval` | `false` | Approves every pending CSR returned by the API without checking requester or node identity. The default fails when pending CSRs exist. |
+| `sno_allow_manual_topology_status_patch` | `false` | Patches both Infrastructure topology status fields if CCO does not reconcile them during the Phase 8 observation window. The default stops and preserves the unreconciled state. |
+| `sno_allow_ingress_reset` | `false` | Deletes the ingress-operator pod and default IngressController when its configured replicas are still `1`, allowing recreation with HA defaults. The default stops before either deletion. |
+
+## Review and recovery
+
+For pending CSRs, inspect each request's requester, signer, usages, subject and node identity. Approve only requests whose identity and purpose have been verified, using the individual CSR name. The toolbox does not implement an identity-scoped automatic approval policy. Setting `sno_allow_unfiltered_csr_approval=true` is a broad recovery override and must be reported as an intervention, not as an unassisted pass.
+
+If CCO has not reconciled topology status in Phase 8, preserve the Infrastructure resource, CCO logs, events and workload probes before deciding on recovery. Setting `sno_allow_manual_topology_status_patch=true` applies the status patch after the wait expires; this is not evidence that CCO reconciled successfully.
+
+If the IngressController still has `spec.replicas=1`, review the current resource and desired configuration before allowing its reset. Setting `sno_allow_ingress_reset=true` permits deletion of both the ingress-operator pod and the default IngressController so the operator can recreate them.
+
+Pass an explicit override to the deployment command only for a separately recorded recovery, for example:
+
+```sh
+make sno-to-3node EXTRA_ARGS="-e sno_allow_manual_topology_status_patch=true"
+```
+
+Replace the variable with the single recovery gate being approved. Do not combine overrides without a reason recorded in the run evidence.
+
+## Staging and drain repair
+
+`stop_before_transition_confirm=true` stops only in Phase 8, after node provisioning and join, etcd checks, load-balancer setup, DNS transition and the topology preflight. It stops before the `oc adm transition topology ... --confirm` command. Earlier phases may already have changed cluster and host state; this flag is not a dry run or rollback point. It is not used when the role detects that the cluster is already highly available.
+
+MCO drain repair is a separate behavior controlled by `sno_auto_fix_drain`, which defaults to `true`. It can intervene during rollout polling, independently of the three recovery gates above. For an unassisted baseline observation, set `sno_auto_fix_drain=false` and record the setting. A drain repair must be reported separately from the topology or operator result.
+
+## Local guard tests
+
+Run the isolated Ansible tests from the toolbox repository root. They use a fake `oc` executable and do not access a cluster:
+
+```sh
+python3 hack/test-sno-transition-guards.py
+```
+
+Ansible must be available on `PATH`. To select a particular executable, set `SNO_TEST_ANSIBLE_PLAYBOOK`:
+
+```sh
+SNO_TEST_ANSIBLE_PLAYBOOK=/path/to/ansible-playbook python3 hack/test-sno-transition-guards.py
+```
+
+The suite covers the three default-deny gates, their explicit opt-ins, failed CSR retrieval and malformed CSR responses.

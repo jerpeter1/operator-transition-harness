@@ -234,6 +234,19 @@
     - topology_cmd_check.rc == 0
     - not sno_already_ha
 
+- name: "[topology] Stop when CCO fails to reconcile status without recovery permission"
+  fail:
+    msg: >-
+      CCO did not reconcile both topology status fields within the observation window.
+      Preserve Infrastructure, CCO logs, events, and workload probes before recovery.
+      No manual status patch was applied. A separately recorded assisted recovery may
+      explicitly set sno_allow_manual_topology_status_patch=true; it is not a baseline pass.
+  when:
+    - topology_cmd_check.rc == 0
+    - not sno_already_ha
+    - not cco_reconciled
+    - not (sno_allow_manual_topology_status_patch | default(false) | bool)
+
 - name: "[topology] ⚠️  WARNING: CCO did not reconcile status - applying manual patch fallback"
   debug:
     msg: |
@@ -259,6 +272,7 @@
     - topology_cmd_check.rc == 0
     - not sno_already_ha
     - not cco_reconciled
+    - sno_allow_manual_topology_status_patch | default(false) | bool
 
 - name: "[topology] Apply manual Infrastructure.status patch (fallback)"
   shell: |
@@ -269,6 +283,7 @@
     - topology_cmd_check.rc == 0
     - not sno_already_ha
     - not cco_reconciled
+    - sno_allow_manual_topology_status_patch | default(false) | bool
 
 - name: "[topology] Verify manual patch applied successfully"
   shell: |
@@ -281,6 +296,7 @@
     - topology_cmd_check.rc == 0
     - not sno_already_ha
     - not cco_reconciled
+    - sno_allow_manual_topology_status_patch | default(false) | bool
 
 - name: "[topology] Topology transition complete (via CCO)"
   debug:
@@ -297,6 +313,7 @@
     - topology_cmd_check.rc == 0
     - not sno_already_ha
     - not cco_reconciled
+    - sno_allow_manual_topology_status_patch | default(false) | bool
 
 - name: "[topology] Topology transition complete"
   debug:

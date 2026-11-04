@@ -1,19 +1,83 @@
+- name: "[wait-nodes] Report explicit broad CSR approval override"
+  debug:
+    msg: >-
+      WARNING: sno_allow_unfiltered_csr_approval=true enables the existing broad
+      behavior that approves every pending CSR without identity scoping. Review
+      pending requests manually whenever possible; this override is an explicit
+      recovery intervention, not an identity-verified approval workflow.
+  when: sno_allow_unfiltered_csr_approval | default(false) | bool
+
 - name: "[wait-nodes] Poll for CSR approval and node join"
   shell: |
-    PENDING=$(oc get csr -o json 2>/dev/null | python3 -c "
-    import json, sys
-    data = json.load(sys.stdin)
-    pending = []
-    for csr in data.get('items', []):
-        status = csr.get('status', {})
-        if not status.get('conditions'):
-            name = csr['metadata']['name']
-            pending.append(name)
-    for name in pending:
-        print(name)
-    " 2>/dev/null || true)
+    if ! CSR_JSON=$(oc get csr -o json 2>/dev/null); then
+      echo "ERROR: Unable to retrieve CSRs; refusing to continue because pending requests cannot be reviewed."
+      echo "RESULT=refused"
+      exit 2
+    fi
+
+    if ! PENDING=$(printf '%s' "$CSR_JSON" | python3 -c '
+    import json
+    import re
+    import sys
+
+    dns_label = r"[a-z0-9](?:[-a-z0-9]{0,61}[a-z0-9])?"
+    safe_name = re.compile(r"^" + dns_label + r"(?:\." + dns_label + r")*$")
+    try:
+        data = json.load(sys.stdin)
+        if not isinstance(data, dict):
+            raise ValueError()
+        items = data.get("items")
+        if not isinstance(items, list):
+            raise ValueError()
+        pending = []
+        seen = set()
+        for csr in items:
+            if not isinstance(csr, dict):
+                raise ValueError()
+            metadata = csr.get("metadata")
+            if not isinstance(metadata, dict):
+                raise ValueError()
+            name = metadata.get("name")
+            if not isinstance(name, str) or len(name) > 253 or not safe_name.fullmatch(name):
+                raise ValueError()
+            if name in seen:
+                raise ValueError()
+            seen.add(name)
+            status = csr.get("status", {})
+            if not isinstance(status, dict):
+                raise ValueError()
+            conditions = status.get("conditions", [])
+            if not isinstance(conditions, list):
+                raise ValueError()
+            for condition in conditions:
+                if not isinstance(condition, dict):
+                    raise ValueError()
+                if not isinstance(condition.get("type"), str) or not condition["type"]:
+                    raise ValueError()
+                if not isinstance(condition.get("status"), str) or not condition["status"]:
+                    raise ValueError()
+            if not conditions:
+                pending.append(name)
+        print("\n".join(pending))
+    except Exception:
+        sys.exit(1)
+    ' 2>/dev/null); then
+      echo "ERROR: CSR response was malformed or contained unsafe resource identities; refusing to continue."
+      echo "RESULT=refused"
+      exit 2
+    fi
 
     if [ -n "$PENDING" ]; then
+      if [ "{{ sno_allow_unfiltered_csr_approval | default(false) | bool | ternary('true', 'false') }}" != "true" ]; then
+        echo "ERROR: Pending CSRs require identity-scoped review; no requests were approved."
+        echo "Pending CSR names: $PENDING"
+        echo "Review each requester, signer, usages, subject and node identity, then approve only verified requests individually with: oc adm certificate approve <csr-name>"
+        echo "To explicitly permit the legacy broad approval recovery behavior, set sno_allow_unfiltered_csr_approval=true."
+        echo "RESULT=refused"
+        exit 2
+      fi
+
+      echo "WARNING: Explicit broad override enabled; approving all pending CSRs without identity scoping."
       for CSR in $PENDING; do
         oc adm certificate approve "$CSR" 2>/dev/null || true
         echo "Approved CSR: $CSR"
@@ -30,10 +94,11 @@
     fi
   environment: "{{ sno_oc_env }}"
   register: node_poll
-  until: "'RESULT=done' in node_poll.stdout"
+  until: "'RESULT=done' in node_poll.stdout or 'RESULT=refused' in node_poll.stdout"
   retries: "{{ (sno_node_join_timeout_minutes | int * 60 / 20) | int }}"
   delay: 20
   changed_when: false
+  failed_when: node_poll.rc != 0
 
 - name: "[wait-nodes] Display final node list"
   shell: |
