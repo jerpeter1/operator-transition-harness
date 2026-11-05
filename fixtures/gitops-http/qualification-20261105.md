@@ -79,3 +79,7 @@ rebuild, resize, automatic recovery override or merge belongs to this run.
 Source remains in private draft PR #1; recovery safeguards remain separately in
 draft PR #2. Both link to OCPEDGE-3187. No source ZIP or raw capture is uploaded
 to Jira, and no merge is performed.
+
+After the observation and evidence archive completed, the guest shut down cleanly
+and AWS confirmed the existing host stopped. The four-hour auto-stop configuration
+was preserved; no forced shutdown was used.

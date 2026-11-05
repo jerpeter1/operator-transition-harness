@@ -116,5 +116,12 @@
     },
     "capacity_scope": "Current SNO workload only; no HA or combined-operator capacity qualification"
   },
-  "post_install_platform_snapshot_prerequisites": "passed with fresh Ready heartbeat"
+  "post_install_platform_snapshot_prerequisites": "passed with fresh Ready heartbeat",
+  "compute_final_state": {
+    "guest_shutdown": "clean",
+    "host_state": "stopped",
+    "host_type": "r7i.2xlarge",
+    "four_hour_autostop": "preserved; verified active before shutdown",
+    "forced_shutdown": false
+  }
 }
