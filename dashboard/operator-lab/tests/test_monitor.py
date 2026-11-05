@@ -105,5 +105,44 @@ class RecordTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'inconsistent'):
                 monitor.project_record(root, {})
 
+    def test_boot_checkpoint_replaces_stale_planned_labels_without_a_transition_pass(self):
+        workspace = ROOT.parents[1]
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            binding = root / 'repos/operator-transition-harness/fixtures/gitops-http/binding.json'
+            binding.parent.mkdir(parents=True)
+            binding.write_text((workspace / 'repos/operator-transition-harness/fixtures/gitops-http/binding.json').read_text())
+            stage = {'case_status': 'Not run', 'csr_approvals_issued': 0, 'topology_confirmed': False,
+                     'status': 'Boot staged; join gated', 'observed_at': '2026-11-05T19:30:00Z',
+                     'nodes': [{'name': name, 'created': True, 'state': 'Shut off', 'kvm_verified': True}
+                               for name in ['master-1', 'master-2']],
+                     'blockers': ['Node key binding and separate CSR authorization'],
+                     'resource_scope': 'Boot headroom only; full runtime capacity unqualified',
+                     'detail': 'Two new guests booted from the bound payload ISO and parked',
+                     'topology_detail': 'Two added VMs staged; topology still SingleReplica',
+                     'next_action': 'Review independent identity evidence; confirmation remains closed',
+                     'raw_private_inventory': 'must not copy'}
+            stage['http'] = {'recorded_samples': 5, 'successful_samples': 5, 'failed_requests': 0,
+                             'content_mismatches': 0, 'missed_schedule_slots': 0,
+                             'closure': 'Planned window intentionally ended early; incomplete'}
+            target = root / 'lab/gitops-01-staging.json'
+            target.parent.mkdir()
+            target.write_text(json.dumps(stage))
+            result = monitor.project_record(root, {})
+            self.assertEqual(result['new_nodes'][0]['state'], 'Created · parked')
+            self.assertEqual(result['transitions']['completed'], 0)
+            self.assertEqual(result['http']['successful_samples'], 600)
+            self.assertNotIn('must not copy', json.dumps(result))
+            self.assertIn('5/5', result['preparation']['detail'])
+            stage['http']['successful_samples'] = 4
+            target.write_text(json.dumps(stage))
+            with self.assertRaisesRegex(ValueError, 'Inconsistent stage HTTP'):
+                monitor.project_record(root, {})
+            stage['http']['successful_samples'] = 5
+            stage['csr_approvals_issued'] = 1
+            target.write_text(json.dumps(stage))
+            with self.assertRaisesRegex(ValueError, 'cannot imply'):
+                monitor.project_record(root, {})
+
 if __name__ == '__main__':
     unittest.main()

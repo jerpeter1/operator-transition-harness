@@ -1,21 +1,21 @@
 {
   "schema_version": 2,
   "mode": "published-snapshot",
-  "generated_at": "2026-11-05T15:49:50.555546+00:00",
+  "generated_at": "2026-11-05T19:25:22.564391+00:00",
   "project": {
     "observed_at": "2026-11-05T14:33:39.285039+00:00",
     "milestone": "SNO + exploratory GitOps fixture qualification complete",
-    "next": "Review blocked GITOPS-01 preparation. Decide whether to authorize boot staging only, then independently bind guest keys and qualify capacity/routing; CSR approval and topology confirmation stay separately gated.",
+    "next": "Establish trusted guest diagnostic/public-key access and diagnose bootstrap/CSR creation. Keep CSR approval and topology confirmation separately gated; do not rerun VM provisioning.",
     "scope": "Historical qualification evidence. Current cluster health requires a new observation. A sampled HTTP observation is not a recovery SLA or a transition verdict."
   },
   "host": {
     "state": "stopped",
-    "observed_at": "2026-11-05T15:49:54.987805+00:00",
+    "observed_at": "2026-11-05T19:25:26.848329+00:00",
     "checks": "Host stopped; runtime health checks do not apply."
   },
   "sno": {
     "state": "Prerequisites passed",
-    "detail": "Same 8-vCPU / 24-GiB / 120-GiB SNO preserved. Fresh prerequisite snapshots passed before and after GitOps installation. Two added control planes remain planned; HA routing and combined-operator capacity are unqualified."
+    "detail": "Existing 8-vCPU / 24-GiB SNO preserved. Two 4-vCPU/16-GiB KVM guests are staged; only the preserved SNO is registered. Both Infrastructure topologies remain SingleReplica."
   },
   "kvm": "Guest KVM enabled and verified Nov 5; deeper guest VM execution unqualified.",
   "autostop": "Four-hour safeguard preserved; verified active before clean shutdown.",
@@ -53,7 +53,7 @@
     "detail": "Transition cases not run. The successful fixture observation is separate."
   },
   "jira": {
-    "observed_at": "2026-11-05T15:49:52.440918+00:00"
+    "observed_at": "2026-11-05T19:25:24.310651+00:00"
   },
   "tasks": [
     {
@@ -148,16 +148,26 @@
     }
   ],
   "preparation": {
-    "status": "Blocked before execution",
-    "observed_at": "2026-11-05T15:29:22.419893+00:00",
-    "contract": "Exploratory \u00b7 30-minute convergence from confirmed CLI invocation \u00b7 outages measured, no outage SLA",
-    "capacity": "Planning only: 57,344 MiB guest RAM on 63,000 MiB host; 1,560 MiB left after 4-GiB host reserve. Three-node runtime remains unqualified.",
+    "status": "Boot staged; join gated",
+    "observed_at": "2026-11-05T19:20:05.434375+00:00",
+    "staging": true,
+    "contract": "Exploratory \u00b7 30-minute convergence starts only at confirmed CLI invocation \u00b7 outages measured, no outage SLA",
+    "capacity": "Boot observations: minimum host available memory 26,923 MiB and root free space 312.7 GiB. Nominal RAM margin after a 4-GiB host reserve remains 1,560 MiB. Full three-control-plane capacity is unqualified; host PSI data is unavailable.",
+    "detail": "Two payload-bound KVM guests installed and booted from disk. Guest-agent hostnames and RHCOS identity match the intended nodes and existing SNO. The cluster still has one registered node and no pending CSR was observed. Joining remains unqualified. All three guests were subsequently shut down cleanly and the host was verified stopped. Boot HTTP: 1,274/1,274 expected recorded responses; 0 failures, 0 content mismatches, 0 missed slots. Intentionally stopped after the completed boot checkpoint; the originally planned 3,600-second window was not completed.",
     "blockers": [
-      "Fresh running SNO/GitOps baseline and independently verified node key pins",
-      "Independent guest key binding and separate staging / CSR / confirmation permissions",
-      "Three-node runtime capacity and HA gateway/DNS/routing qualification"
+      "Trusted guest diagnostic/public-key handoff: guest-agent exec and file reads are disabled; policy preserved",
+      "New nodes are not registered; bootstrap/CSR creation needs diagnosis before any approval",
+      "Full control-plane runtime and HA routing remain unqualified; CSR approval and topology confirmation require separate permission"
     ],
-    "boundary": "No nodes added, CSR approvals, network changes or topology transition. Separate staging and confirmation authorizations remain closed."
+    "boundary": "CSR approval commands issued: 0. Topology confirmation: not invoked. HA gateway routing is unqualified. All 15 transition cases remain Not run."
   },
-  "revision": "32c745ffd3a5fc47"
+  "new_nodes": [
+    {
+      "state": "Created \u00b7 parked"
+    },
+    {
+      "state": "Created \u00b7 parked"
+    }
+  ],
+  "revision": "175e139218192c64"
 }

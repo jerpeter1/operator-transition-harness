@@ -144,6 +144,40 @@ def project_record(project_root, previous):
             'boundary': 'No nodes added, CSR approvals, network changes or topology transition. Separate staging and confirmation authorizations remain closed.',
         }
         data['project']['next'] = 'Review blocked GITOPS-01 preparation. Decide whether to authorize boot staging only, then independently bind guest keys and qualify capacity/routing; CSR approval and topology confirmation stay separately gated.'
+    stage_path = project_root / 'lab/gitops-01-staging.json'
+    if stage_path.exists():
+        stage = json.loads(stage_path.read_text())
+        nodes = stage['nodes']
+        if (stage['case_status'] != 'Not run' or type(stage['csr_approvals_issued']) is not int or stage['csr_approvals_issued'] != 0
+                or stage['topology_confirmed'] is not False or len(nodes) != 2
+                or [node['name'] for node in nodes] != ['master-1', 'master-2']
+                or any(type(node['created']) is not bool or node['state'] not in ('Not created', 'Running', 'Shut off') for node in nodes)
+                or any(node['created'] == (node['state'] == 'Not created') for node in nodes)
+                or not isinstance(stage['blockers'], list)):
+            raise ValueError('Boot-stage binding cannot imply a transition or approval verdict')
+        if stage['status'] not in ('Boot staged; join gated', 'Blocked'):
+            raise ValueError('Unknown boot-stage result')
+        if stage['status'] == 'Boot staged; join gated' and not all(node['created'] and node['kvm_verified'] for node in nodes):
+            raise ValueError('Boot-stage result lacks both created KVM guests')
+        data['preparation'] = {
+            'status': stage['status'], 'observed_at': stage['observed_at'], 'staging': True,
+            'contract': 'Exploratory · 30-minute convergence starts only at confirmed CLI invocation · outages measured, no outage SLA',
+            'capacity': stage['resource_scope'], 'detail': stage['detail'],
+            'blockers': stage['blockers'],
+            'boundary': 'CSR approval commands issued: 0. Topology confirmation: not invoked. HA gateway routing is unqualified. All 15 transition cases remain Not run.',
+        }
+        if 'http' in stage:
+            probe = stage['http']
+            fields = ('recorded_samples', 'successful_samples', 'failed_requests', 'content_mismatches', 'missed_schedule_slots')
+            if (any(type(probe[key]) is not int or probe[key] < 0 for key in fields)
+                    or probe['successful_samples'] + probe['failed_requests'] != probe['recorded_samples']
+                    or probe['content_mismatches'] > probe['failed_requests']):
+                raise ValueError('Inconsistent stage HTTP observation')
+            data['preparation']['detail'] += f" Boot HTTP: {probe['successful_samples']:,}/{probe['recorded_samples']:,} expected recorded responses; {probe['failed_requests']} failures, {probe['content_mismatches']} content mismatches, {probe['missed_schedule_slots']} missed slots. " + probe['closure'] + '.'
+        data['new_nodes'] = [{'state': ('Created · parked' if node['state'] == 'Shut off' else 'Created · running')
+                               if node['created'] else 'Not created'} for node in nodes]
+        data['project']['next'] = stage['next_action']
+        data['sno']['detail'] = 'Existing 8-vCPU / 24-GiB SNO preserved. ' + stage['topology_detail']
     data['revision'] = revision(data)
     return data
 

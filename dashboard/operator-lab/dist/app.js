@@ -70,7 +70,7 @@ function render(data) {
   text('timer', data.autostop);
   text('cleanup', data.old_stack.state + ' · recorded ' + formatTime(data.old_stack.observed_at));
   text('next', data.project.next);
-  text('deployment-stamp', 'Milestone: ' + data.project.milestone + ' · ' + formatTime(data.project.observed_at));
+  text('deployment-stamp', 'Fixture milestone: ' + data.project.milestone + ' · ' + formatTime(data.project.observed_at));
   text('sno-result', data.qualification.status);
   text('sno-result-detail', data.qualification.detail);
   text('gitops-result', data.gitops.status);
@@ -84,13 +84,22 @@ function render(data) {
   const preparationPanel = document.getElementById('transition-preparation');
   if (preparationPanel) preparationPanel.hidden = !preparation;
   if (preparation) {
+    text('preparation-eyebrow', preparation.staging ? 'GITOPS-01 / BOOT STAGING' : 'GITOPS-01 / NEXT MILESTONE');
+    text('preparation-heading', preparation.staging ? 'Boot staging checkpoint' : 'Transition preparation');
     text('preparation-status', preparation.status);
     text('preparation-contract', preparation.contract);
     text('preparation-capacity', preparation.capacity);
     text('preparation-blockers', preparation.blockers.join(' · '));
     text('preparation-boundary', preparation.boundary);
-    text('preparation-stamp', 'Host inventory observed ' + formatTime(preparation.observed_at) + '. Preparation does not establish current cluster health.');
+    text('preparation-outcome', preparation.detail || '');
+    const preparationLink = $('preparation-link');
+    if (preparationLink) {
+      preparationLink.href = 'https://github.com/jerpeter1/operator-transition-harness/blob/codex/operator-baseline-evidence/docs/' + (preparation.staging ? 'gitops-01-boot-staging-20261105.md' : 'gitops-01-readiness.md');
+      preparationLink.textContent = preparation.staging ? 'Read private boot-stage report ↗' : 'Read private preparation and procedure ↗';
+    }
+    text('preparation-stamp', (preparation.staging ? 'Boot-stage evidence observed ' : 'Host inventory observed ') + formatTime(preparation.observed_at) + '. Dated evidence does not establish current cluster health.');
   }
+  for (let index = 0; index < 2; index++) text('new-node-' + (index + 1) + '-state', data.new_nodes?.[index]?.state || 'Planned');
   const done = data.tasks.filter(task => ['Closed', 'Done'].includes(task.status)).length;
   text('delivery-count', done + ' / ' + data.tasks.length);
   $('delivery-progress').style.width = (100 * done / Math.max(1, data.tasks.length)) + '%';

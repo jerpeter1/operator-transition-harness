@@ -77,3 +77,12 @@ OCPEDGE-3185/3187 can remain In Progress despite a passing fixture milestone.
 Planning artifacts retain their historical context. The qualification report is
 linked from private GitHub; raw results stay private. Cost rates are dated
 illustrations, not billing telemetry or measured savings.
+
+
+Boot-staging milestones additionally read the sanitized `lab/gitops-01-staging.json`
+binding. It records guest creation/parked states separately from cluster node
+registration, CSR approval commands and topology confirmation. The generator never
+counts boot staging as one of the 15 transition cases, never redates the historical
+600/600 fixture result, and rejects a staging record that implies CSR approvals
+or topology confirmation. Only allowlisted summary fields reach the hosted record;
+raw guest identity, keys, serial logs and captures remain private.
