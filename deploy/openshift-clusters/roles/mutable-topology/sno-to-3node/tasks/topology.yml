@@ -128,8 +128,10 @@
           The cluster is ready for topology transition. To complete manually:
             $ oc adm transition topology --control-plane=HighlyAvailable --infrastructure=HighlyAvailable --confirm{{ ' --allow-transition-with-warnings' if (sno_allow_transition_with_warnings | default(false) | bool) else '' }}
 
-          To resume and complete the transition automatically, rerun WITHOUT the stop flag:
-            $ make sno-to-3node
+          Do not rerun the whole playbook as a generic resume command. Review the
+          staged VM, etcd and network state and obtain separate confirmation
+          authorization. sno_allow_node_addition does not authorize --confirm;
+          sno_allow_topology_confirmation also defaults to false.
 
           Playbook stopped as requested (stop_before_transition_confirm=true)
 
@@ -142,6 +144,12 @@
     - topology_cmd_check.rc == 0
     - not sno_already_ha
     - stop_before_transition_confirm | default(false) | bool
+
+- name: "[topology] Enforce separate topology-confirmation permission"
+  import_tasks: topology-confirmation-gate.yml
+  when:
+    - topology_cmd_check.rc == 0
+    - not sno_already_ha
 
 - name: "[topology] Initiate topology transition (patches Infrastructure.spec)"
   shell: |

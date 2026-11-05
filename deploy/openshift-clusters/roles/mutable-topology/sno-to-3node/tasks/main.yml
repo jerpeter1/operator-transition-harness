@@ -1,3 +1,6 @@
+- name: "Authorization gate before any role side effect"
+  import_tasks: node-addition-gate.yml
+
 - name: "Phase 0: Preflight checks"
   import_tasks: preflight.yml
 

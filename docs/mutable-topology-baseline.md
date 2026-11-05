@@ -45,3 +45,21 @@ SNO_TEST_ANSIBLE_PLAYBOOK=/path/to/ansible-playbook python3 hack/test-sno-transi
 ```
 
 The suite covers the three default-deny gates, their explicit opt-ins, failed CSR retrieval and malformed CSR responses.
+
+## Node-addition authorization boundary
+
+`sno_allow_node_addition` defaults to false. The first task denies entry before
+preflight itself, which can repair DNS, and before ignition or VM cleanup.
+`stop_before_transition_confirm` remains a separate Phase 8 stop and must never
+be used to qualify an unchanged SNO. Explicit node-addition permission is a
+necessary gate, not evidence that capacity, routing, CSR identities or workload
+readiness passed. The baseline runbook must verify those separately.
+
+The `sno_vm_vcpus`, `sno_vm_ram_mb`, and `sno_vm_disk_gb` variables describe
+**each added VM**. They do not describe or resize the existing SNO.
+
+`sno_allow_topology_confirmation` also defaults to false and is checked immediately
+before the CLI `--confirm` invocation. Node-addition permission does not authorize
+confirmation. Keep both gates false for read-only preparation. Do not bypass the
+entry gate with task-selection flags. A whole-playbook rerun is not a safe resume:
+VM cleanup and network reconfiguration require review of the actual staged state.

@@ -137,6 +137,31 @@ class TransitionGuardTests(unittest.TestCase):
         commands = log.read_text() if log.exists() else ''
         return case, result.returncode, result.stdout, commands
 
+    def test_node_addition_is_denied_before_preflight_by_default(self):
+        _, returncode, output, commands = self.run_tasks('node-addition-gate.yml', {})
+        self.assertNotEqual(returncode, 0, output)
+        self.assertIn('Node addition is not authorized', output)
+        self.assertEqual(commands, '')
+        main = (ROLE_TASKS / 'main.yml').read_text()
+        self.assertLess(main.index('import_tasks: node-addition-gate.yml'),
+                        main.index('import_tasks: preflight.yml'))
+
+    def test_node_addition_gate_accepts_only_explicit_permission(self):
+        _, returncode, output, commands = self.run_tasks(
+            'node-addition-gate.yml', {'sno_allow_node_addition': True})
+        self.assertEqual(returncode, 0, output)
+        self.assertEqual(commands, '')
+
+    def test_topology_confirmation_needs_its_own_permission(self):
+        _, returncode, output, commands = self.run_tasks(
+            'topology-confirmation-gate.yml', {'sno_allow_node_addition': True})
+        self.assertNotEqual(returncode, 0, output)
+        self.assertIn('Topology confirmation is not authorized', output)
+        self.assertEqual(commands, '')
+        topology = (ROLE_TASKS / 'topology.yml').read_text()
+        self.assertLess(topology.index('import_tasks: topology-confirmation-gate.yml'),
+                        topology.index('name: "[topology] Initiate topology transition'))
+
     def test_ingress_reset_is_denied_by_default(self):
         _, returncode, output, commands = self.run_tasks(
             'ingress-reconfigure.yml', {'sno_allow_ingress_reset': False})

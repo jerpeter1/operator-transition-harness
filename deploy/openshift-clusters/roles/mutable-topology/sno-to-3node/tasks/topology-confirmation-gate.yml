@@ -1,0 +1,8 @@
+- name: "[authorization] Require separate permission for topology confirmation"
+  ansible.builtin.assert:
+    that:
+      - sno_allow_topology_confirmation | default(false) | bool
+    fail_msg: >-
+      Topology confirmation is not authorized. Node-addition permission does not
+      authorize the --confirm step. Preserve staged evidence and obtain explicit
+      confirmation authorization before setting sno_allow_topology_confirmation=true.
