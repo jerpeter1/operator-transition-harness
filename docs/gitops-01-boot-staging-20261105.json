@@ -1,0 +1,96 @@
+{
+  "case_status": "Not run",
+  "status": "Boot staged; join gated",
+  "observed_at": "2026-11-05T19:20:05.434375+00:00",
+  "csr_approvals_issued": 0,
+  "topology_confirmed": false,
+  "registered_nodes": 1,
+  "pending_csrs_observed": 0,
+  "control_plane_topology": "SingleReplica",
+  "infrastructure_topology": "SingleReplica",
+  "nodes": [
+    {
+      "name": "master-1",
+      "created": true,
+      "state": "Shut off",
+      "kvm_verified": true,
+      "vcpus": 4,
+      "memory_mib": 16384,
+      "boot_disk_gib": 120,
+      "os_matches_sno": true
+    },
+    {
+      "name": "master-2",
+      "created": true,
+      "state": "Shut off",
+      "kvm_verified": true,
+      "vcpus": 4,
+      "memory_mib": 16384,
+      "boot_disk_gib": 120,
+      "os_matches_sno": true
+    }
+  ],
+  "detail": "Two payload-bound KVM guests installed and booted from disk. Guest-agent hostnames and RHCOS identity match the intended nodes and existing SNO. The cluster still has one registered node and no pending CSR was observed. Joining remains unqualified. All three guests were subsequently shut down cleanly and the host was verified stopped.",
+  "resource_scope": "Boot observations: minimum host available memory 26,923 MiB and root free space 312.7 GiB. Nominal RAM margin after a 4-GiB host reserve remains 1,560 MiB. Full three-control-plane capacity is unqualified; host PSI data is unavailable.",
+  "blockers": [
+    "Trusted guest diagnostic/public-key handoff: guest-agent exec and file reads are disabled; policy preserved",
+    "New nodes are not registered; bootstrap/CSR creation needs diagnosis before any approval",
+    "Full control-plane runtime and HA routing remain unqualified; CSR approval and topology confirmation require separate permission"
+  ],
+  "topology_detail": "Two 4-vCPU/16-GiB KVM guests are staged; only the preserved SNO is registered. Both Infrastructure topologies remain SingleReplica.",
+  "next_action": "Establish trusted guest diagnostic/public-key access and diagnose bootstrap/CSR creation. Keep CSR approval and topology confirmation separately gated; do not rerun VM provisioning.",
+  "guarded_source_commit": "c11eec1fcf88d6fc4164a8467dff75761cd5d9c1",
+  "iso": {
+    "source_image": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:cb2dc17b6180736863304b1922ad3c141e1565582a2d9b17470b7bb6cd9562c1",
+    "sha256": "a4f0115b9de378accb6359436f1869f6d5ef07840b51125217f9681c64eba9da"
+  },
+  "attempts": [
+    {
+      "attempt": 1,
+      "result": "Failed before VM creation: hypervisor api-int resolver missing",
+      "source_commit": "626e7a1e96a1680333a27b02ea8ceb8c3be743b3"
+    },
+    {
+      "attempt": 2,
+      "result": "Reached default post-boot checkpoint; later phases not executed",
+      "source_commit": "c11eec1fcf88d6fc4164a8467dff75761cd5d9c1"
+    }
+  ],
+  "interventions": [
+    "Controller source correction: strict-CA/SNI health check bound to discovered SNO address; no DNS/trust-policy change. Prior failed attempt preserved."
+  ],
+  "http": {
+    "scope": "Boot staging observations only; no topology convergence or outage SLA verdict",
+    "recorded_samples": 1274,
+    "successful_samples": 1274,
+    "failed_requests": 0,
+    "content_mismatches": 0,
+    "missed_schedule_slots": 0,
+    "max_start_gap_seconds": 1.0008058720000008,
+    "interrupted": true,
+    "observation_complete": false,
+    "closure": "Intentionally stopped after the completed boot checkpoint; the originally planned 3,600-second window was not completed",
+    "role_window_samples": 484,
+    "role_window_failed_requests": 0,
+    "first_observation_utc": "2026-11-05T18:51:59.402156+00:00",
+    "last_observation_utc": "2026-11-05T19:13:12.560193+00:00"
+  },
+  "headroom": {
+    "captures": 19,
+    "failed_captures": 0,
+    "minimum_host_available_mib": 26923,
+    "minimum_host_disk_free_gib": 312.7,
+    "scope": "Boot-stage demand only; not steady-state three-control-plane capacity",
+    "pressure_evidence": "Host /proc/pressure/memory unavailable; capture failure recorded, not a healthy pressure signal"
+  },
+  "post_stage_sno_snapshot_passed": true,
+  "key_pins_bound": false,
+  "compute_final_state": {
+    "host_state": "stopped",
+    "guests": "all3 clean shutdown",
+    "forced_shutdown": false,
+    "observed_utc": "2026-11-05T19:20:05.434375+00:00",
+    "autostop": "preserved"
+  },
+  "boot_finished_utc": "2026-11-05T19:08:55.699397+00:00"
+}

@@ -1,5 +1,10 @@
 # GITOPS-01 preparation — blocked before execution
 
+**Later checkpoint:** boot staging was separately authorized and completed on
+November 5. Read the [boot-stage result](gitops-01-boot-staging-20261105.md) before
+using this historical preparation. The guests now exist; do not rerun their
+provisioning. CSR approval and topology confirmation remain separately closed.
+
 Observed November 5, 2026. All 15 transition cases remain **Not run**. This
 procedure is reviewable preparation, not permission to execute its mutating steps.
 The existing SNO and non-HA ArgoCD fixture are preserved. GitOps 1.22.3 on this

@@ -91,6 +91,8 @@ python3 -m unittest lab/test_check_baseline.py lab/test_qualify_sno.py lab/test_
 
 ## Remaining integration
 
+Two KVM guests have since completed boot staging. Read the [measured checkpoint](docs/gitops-01-boot-staging-20261105.md): the cluster still has one registered node and no pending CSR was observed; trusted guest key handoff/bootstrap diagnosis remain blocked. Preserve the guests and do not rerun provisioning.
+
 GITOPS-01 has an agreed exploratory 30-minute convergence contract, scoped CSR
 validator, bounded join observer and offline convergence/HTTP summaries. Read the
 [blocked preparation and staged procedure](docs/gitops-01-readiness.md) and
