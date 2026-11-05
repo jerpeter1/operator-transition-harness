@@ -51,6 +51,21 @@ store bodies or follow redirects. Its summary reports observations, not an outag
 SLA or a passing transition. Missing samples mean unknown availability. HTTP does
 not replace disk integrity, guest-VM or SR-IOV traffic probes.
 
+Accept a completed observation only after checking its raw samples and window:
+
+```sh
+python3 lab/check-http-observation.py --input /path/to/NEW_PROBE.jsonl --duration 600 --interval 1 --expected-sha256 EXPECTED_BODY_SHA256
+```
+
+The checker rejects failed requests, unexpected content, missing or out-of-order
+samples, malformed/truncated evidence, mismatched settings and incomplete windows.
+A pass covers the sampled observation only. Unsampled periods remain unknown;
+this is not a transition verdict or recovery SLA.
+
+The [minimal GitOps HTTP fixture](fixtures/gitops-http/README.md) provides a pinned
+image, fixed response, restricted-SCC security settings and a constrained
+AppProject. Its source and local validation do not establish live qualification.
+
 ## Check actual KVM acceleration
 
 On the hypervisor, check the libvirt domain after boot or a host-side VM change:
@@ -71,7 +86,7 @@ Python 3.10+ is required. Runtime scripts use the standard library. Tests use a
 temporary loopback HTTP server and do not contact a cluster:
 
 ```sh
-python3 -m unittest lab/test_check_baseline.py lab/test_qualify_sno.py lab/test_probe_http.py
+python3 -m unittest lab/test_check_baseline.py lab/test_qualify_sno.py lab/test_probe_http.py lab/test_check_kvm.py lab/test_check_http_observation.py
 ```
 
 ## Remaining integration
