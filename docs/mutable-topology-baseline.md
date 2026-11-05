@@ -90,3 +90,9 @@ polls every 60 seconds within the configured join timeout, and never falls back
 to broad approval. Preserve all partial receipts on failure or timeout. Installing
 these source files is a separate controlled preparation step, not an implicit
 download of executable code by the transition role.
+
+The host MCS health probe uses the discovered SNO address with curl `--resolve`,
+while preserving the api-int hostname/SNI and cluster CA verification. This avoids
+requiring the hypervisor resolver to know api-int before HA DNS work. The separate
+libvirt DNS check still validates guest-network api-int resolution. A successful
+health probe does not qualify the hypervisor resolver or HA gateway routing.

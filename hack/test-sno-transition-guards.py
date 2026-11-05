@@ -279,6 +279,7 @@ class TransitionGuardTests(unittest.TestCase):
         self.assertNotIn('curl -sk', ignition)
         self.assertIn('--fail', ignition)
         self.assertIn('--cacert /tmp/sno-mcs-ca.crt', ignition)
+        self.assertIn('--resolve "api-int.{{ sno_cluster_domain }}:22623:{{ sno_master0_ip }}"', ignition)
         self.assertIn('--max-time 10', ignition)
         self.assertIn('mcs_ca_raw.stdout | trim | length > 0', ignition)
         self.assertIn('failed_when: mcs_health.rc != 0', ignition)

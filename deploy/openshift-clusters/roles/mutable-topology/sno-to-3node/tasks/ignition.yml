@@ -32,6 +32,7 @@
   shell: |
     curl --fail --silent --show-error --max-time 10 \
       --cacert /tmp/sno-mcs-ca.crt \
+      --resolve "api-int.{{ sno_cluster_domain }}:22623:{{ sno_master0_ip }}" \
       https://api-int.{{ sno_cluster_domain }}:22623/healthz
   register: mcs_health
   changed_when: false
