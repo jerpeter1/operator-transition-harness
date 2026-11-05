@@ -1,0 +1,64 @@
+{
+  "status": "Diagnosis complete; recovery blocked",
+  "observed_at": "2026-11-05T21:19:15Z",
+  "case_status": "Not run",
+  "csr_approvals_issued": 0,
+  "topology_confirmed": false,
+  "ssh_handoff": {
+    "status": "Verified",
+    "guests": 2,
+    "read_only_offline": true,
+    "strict_authenticated_access": true,
+    "disk_stats_unchanged": true
+  },
+  "cluster": {
+    "registered_nodes": 1,
+    "ready_heartbeat_utc": "2026-11-05T19:15:49Z",
+    "current_health_qualified": false,
+    "control_plane_topology": "SingleReplica",
+    "infrastructure_topology": "SingleReplica"
+  },
+  "sno_client_certificate": {
+    "not_before_utc": "2026-11-05T18:46:47Z",
+    "not_after_utc": "2026-11-05T20:28:24Z",
+    "expired_at_observation": true
+  },
+  "pending_csrs": {
+    "total": 5,
+    "signer": "kubernetes.io/kube-apiserver-client-kubelet",
+    "per_node": {
+      "master-0": 1,
+      "master-1": 2,
+      "master-2": 2
+    },
+    "old_requests_created_utc": "2026-11-05T19:11:11Z",
+    "fresh_requests_created_utc": [
+      "2026-11-05T21:07:51Z",
+      "2026-11-05T21:07:52Z"
+    ],
+    "independent_pending_key_binding": "Unestablished"
+  },
+  "detail": "Read-only offline public SSH host keys established strict access to both staged guests. Kubelet and CRI-O run; first-boot image pull completed successfully. Five pending client CSRs observed: one for SNO and two per new guest. The SNO client certificate expired at 20:28:24 UTC; its cached Ready heartbeat is from 19:15:49 UTC. Current SNO and GitOps health are unqualified. Historical fixture and boot-stage observations remain dated evidence.",
+  "blockers": [
+    "Expired SNO kubelet client certificate; signing-chain and broader certificate health require assessment before choosing recovery",
+    "New guests lack issued client certificates; pending CSR keys are not independently bound to guest-local persisted keys",
+    "CSR approvals and certificate recovery need a separately reviewed scope; HA routing and full three-node runtime remain unqualified"
+  ],
+  "next_action": "Prepare a bounded SNO certificate-recovery procedure, including signing-chain validity and exact identity checks, before requesting recovery authorization. Requalify SNO and GitOps after recovery; new-node approvals and topology confirmation remain separately gated.",
+  "interventions": [
+    "Existing autostart libvirt network activated on modular daemon discovery after first SNO start found the bridge absent; no network XML, policy or autostart setting changed",
+    "Started preserved guests for authenticated read-only diagnosis; no repair or CSR approval attempted"
+  ],
+  "tests": {
+    "ssh_handoff_focused_tests": 16,
+    "status": "Passed"
+  },
+  "private_evidence": "Not exported",
+  "compute": {
+    "host_state": "stopped",
+    "guests": "all3 clean shutdown",
+    "forced_shutdown": false,
+    "observed_utc": "2026-11-05T21:20:30.353729+00:00",
+    "autostop": "preserved"
+  }
+}

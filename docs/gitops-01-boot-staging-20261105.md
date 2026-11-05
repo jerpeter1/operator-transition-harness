@@ -1,5 +1,7 @@
 # Boot staging completed; guest joining remains unqualified
 
+> Historical boot-stage result. The [later trusted diagnosis](gitops-01-diagnostics-20261105.md) found pending CSRs and an expired SNO client certificate; current health is unqualified.
+
 The user authorized **boot staging only**. Both new guests installed and booted
 from disk on November 5, 2026. The guarded playbook ended at its default post-boot
 checkpoint at 19:08:55 UTC (2:08:55 PM Eastern). No later CSR approval, etcd-wait,
