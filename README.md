@@ -31,7 +31,7 @@ python3 lab/qualify-sno.py /path/to/SNAPSHOT --digest sha256:YOUR_64_HEX_DIGEST
 The baseline checks fresh successful captures, Ready nodes, the release digest,
 and stable ClusterVersion/ClusterOperator/MachineConfigPool conditions. The SNO
 checker additionally requires a completed release, schedulable control plane,
-no node pressure, None platform, SingleReplica topology, OVN, and MutableTopology
+a recent Ready heartbeat, no node pressure, None platform, SingleReplica topology, OVN, and MutableTopology
 enabled for the actual installed version under DevPreviewNoUpgrade. Both are
 snapshot checks. Neither qualifies capacity, hardware, API/ingress routing,
 transition readiness, operator continuity or production support.

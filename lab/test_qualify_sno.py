@@ -1,5 +1,6 @@
 """Prerequisite verdicts from synthetic, timestamped collector snapshots."""
 import copy
+import datetime as dt
 import importlib.util
 import json
 from pathlib import Path
@@ -26,6 +27,8 @@ def fixture():
     node = captures['nodes']['items'][0]
     node['metadata']['labels'] = {'node-role.kubernetes.io/control-plane': ''}
     node['spec'] = {}
+    ready = next(condition for condition in node['status']['conditions'] if condition['type'] == 'Ready')
+    ready['lastHeartbeatTime'] = (NOW - dt.timedelta(seconds=10)).isoformat().replace('+00:00', 'Z')
     node['status']['conditions'].extend({'type': key, 'status': 'False'}
                                         for key in ('MemoryPressure', 'DiskPressure', 'PIDPressure'))
     captures['infrastructure'] = {'spec': {'platformSpec': {'type': 'None'}}, 'status': {
@@ -74,6 +77,28 @@ class QualifySnoTests(unittest.TestCase):
             captures = fixture()
             del captures[resource]
             self.assertFalse(self.evaluate(captures)['snapshot_prerequisites_pass'])
+
+    def test_ready_heartbeat_must_be_recent_timezone_aware_and_not_future(self):
+        for heartbeat, expected_failure in [
+                ((NOW - dt.timedelta(seconds=601)).isoformat(), 'Ready lastHeartbeatTime is stale'),
+                ((NOW + dt.timedelta(seconds=1)).isoformat(), 'Ready lastHeartbeatTime is in the future'),
+                ('2026-11-04T20:59:50', 'Ready lastHeartbeatTime needs a timezone')]:
+            with self.subTest(heartbeat=heartbeat):
+                captures = fixture()
+                ready = next(condition for condition in captures['nodes']['items'][0]['status']['conditions']
+                             if condition['type'] == 'Ready')
+                ready['lastHeartbeatTime'] = heartbeat
+                result = self.evaluate(captures)
+                self.assertFalse(result['snapshot_prerequisites_pass'])
+                self.assertTrue(any(expected_failure in failure for failure in result['failures']), result)
+
+        captures = fixture()
+        ready = next(condition for condition in captures['nodes']['items'][0]['status']['conditions']
+                     if condition['type'] == 'Ready')
+        del ready['lastHeartbeatTime']
+        result = self.evaluate(captures)
+        self.assertFalse(result['snapshot_prerequisites_pass'])
+        self.assertTrue(any('lastHeartbeatTime' in failure for failure in result['failures']), result)
 
     def test_semantic_defects(self):
         changes = [

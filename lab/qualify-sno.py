@@ -114,10 +114,20 @@ def evaluate(directory, expected_digest, now, max_age=600):
                 for condition in conditions:
                     key = field(condition, 'type', str)
                     require(key not in actual, 'duplicate node condition')
-                    actual[key] = field(condition, 'status', str)
+                    field(condition, 'status', str)
+                    actual[key] = condition
                 for key, expected in [('Ready', 'True'), ('MemoryPressure', 'False'),
                                       ('DiskPressure', 'False'), ('PIDPressure', 'False')]:
-                    require(actual.get(key) == expected, f'{key} must be {expected}')
+                    condition = actual.get(key)
+                    require(isinstance(condition, dict) and condition.get('status') == expected,
+                            f'{key} must be {expected}')
+                heartbeat = field(actual.get('Ready'), 'lastHeartbeatTime', str)
+                heartbeat_time = dt.datetime.fromisoformat(heartbeat.replace('Z', '+00:00'))
+                require(heartbeat_time.tzinfo is not None and heartbeat_time.utcoffset() is not None,
+                        'Ready lastHeartbeatTime needs a timezone')
+                heartbeat_age = (now - heartbeat_time).total_seconds()
+                require(heartbeat_age >= 0, 'Ready lastHeartbeatTime is in the future')
+                require(heartbeat_age <= max_age, 'Ready lastHeartbeatTime is stale')
         except (OSError, UnicodeError, ValueError, TypeError, KeyError, OverflowError) as exc:
             failures.append(f'{name}: {exc}')
     return {'snapshot_prerequisites_pass': not failures, 'identity': identity, 'failures': failures, 'scope': SCOPE}
