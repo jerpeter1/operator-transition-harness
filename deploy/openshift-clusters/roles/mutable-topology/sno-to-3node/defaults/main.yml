@@ -1,6 +1,16 @@
 # No mutation, including preflight DNS repair, without explicit permission.
 sno_allow_node_addition: false
 sno_allow_topology_confirmation: false
+sno_stop_after_node_boot: true
+sno_use_identity_csr_join: false
+sno_allow_identity_csr_approval: false
+sno_identity_csr_runner_path: ""
+sno_identity_csr_approver_path: ""
+sno_identity_csr_runner_sha256: ""
+sno_identity_csr_approver_sha256: ""
+sno_identity_csr_plan_path: ""
+sno_identity_csr_evidence_dir: ""
+sno_existing_node_name: ""
 
 # Cluster identity — sno_cluster_domain and sno_master0_ip are auto-detected
 # from the cluster at runtime; sno_cluster_name is a static default used for

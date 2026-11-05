@@ -162,6 +162,28 @@ class TransitionGuardTests(unittest.TestCase):
         self.assertLess(topology.index('import_tasks: topology-confirmation-gate.yml'),
                         topology.index('name: "[topology] Initiate topology transition'))
 
+    def test_identity_join_refuses_unbound_setup_before_any_approval(self):
+        _, returncode, output, commands = self.run_tasks(
+            'wait-nodes-identity.yml', {'sno_allow_node_addition': True, 'sno_use_identity_csr_join': True})
+        self.assertNotEqual(returncode, 0, output)
+        self.assertIn('Identity-scoped join is unbound', output)
+        self.assertEqual(commands, '')
+
+    def test_node_boot_stop_precedes_all_role_csr_approval_and_network_transition(self):
+        _, returncode, output, commands = self.run_tasks('node-boot-stop.yml', {})
+        self.assertEqual(returncode, 0, output)
+        self.assertEqual(commands, '')
+        main = (ROLE_TASKS / 'main.yml').read_text()
+        self.assertLess(main.index('import_tasks: node-boot-stop.yml'), main.index('import_tasks: wait-nodes.yml'))
+        self.assertLess(main.index('import_tasks: node-boot-stop.yml'), main.index('import_tasks: haproxy-setup.yml'))
+
+    def test_identity_csr_approval_requires_separate_permission(self):
+        _, returncode, output, commands = self.run_tasks(
+            'identity-csr-approval-gate.yml', {'sno_allow_node_addition': True})
+        self.assertNotEqual(returncode, 0, output)
+        self.assertIn('Scoped CSR approval is not authorized', output)
+        self.assertEqual(commands, '')
+
     def test_ingress_reset_is_denied_by_default(self):
         _, returncode, output, commands = self.run_tasks(
             'ingress-reconfigure.yml', {'sno_allow_ingress_reset': False})

@@ -1,0 +1,13 @@
+- name: "[node-boot] Preserve staged guests for independent identity binding"
+  ansible.builtin.debug:
+    msg: >-
+      Node boot stage ended before role CSR approval, etcd wait, HAProxy or DNS
+      transition. Preflight/ignition/VM changes may already have occurred.
+      Obtain intended guest identity and client/serving public-key pins through
+      the verified hypervisor. Do not trust pins learned only from API CSRs.
+      Review the staged state and use the standalone bounded join observer after
+      separate approval authorization; do not rerun VM provisioning as a resume.
+      Topology confirmation remains separately gated and is not authorized here.
+
+- name: "[node-boot] End at identity-binding checkpoint"
+  ansible.builtin.meta: end_play

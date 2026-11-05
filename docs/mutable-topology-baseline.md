@@ -63,3 +63,21 @@ before the CLI `--confirm` invocation. Node-addition permission does not authori
 confirmation. Keep both gates false for read-only preparation. Do not bypass the
 entry gate with task-selection flags. A whole-playbook rerun is not a safe resume:
 VM cleanup and network reconfiguration require review of the actual staged state.
+
+`sno_stop_after_node_boot=true` now ends after boot and before the role's CSR
+approval, etcd wait or network transition. Cluster controllers remain active.
+This checkpoint permits independent guest-key binding without a provisioning
+rerun. A separately authorized standalone bounded join observer in harness PR #1
+creates no guests and changes no networking/topology.
+
+The optional `sno_use_identity_csr_join=true` path requires private regular
+mode-0600 runner/approver/plan files, reviewed SHA-256 pins for both executable
+sources, an existing SNO node name, and a new private evidence directory. File
+bindings are checked before provisioning; actual plan/key validation occurs
+immediately before approval, after keys can be obtained from verified guests.
+Missing or unbound keys fail closed. The runner defaults read-only when invoked
+standalone; the authorized role path explicitly requests scoped approval. It
+polls every 60 seconds within the configured join timeout, and never falls back
+to broad approval. Preserve all partial receipts on failure or timeout. Installing
+these source files is a separate controlled preparation step, not an implicit
+download of executable code by the transition role.
