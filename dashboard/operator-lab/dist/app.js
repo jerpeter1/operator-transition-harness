@@ -63,7 +63,7 @@ function render(data) {
   text('host-status', data.host.state);
   text('host-detail', 'r7i.2xlarge · verified ' + formatTime(data.host.observed_at));
   text('host-observation', data.host.checks);
-  text('host-current-note', data.host.state === 'stopped' ? 'Lab parked to avoid idle compute. Qualification is the last recorded result; the cluster is offline.' : 'Infrastructure state and recorded qualification results have separate observation times.');
+  text('host-current-note', data.host.state === 'stopped' ? 'Lab parked to avoid idle compute. The cluster is offline; each health result retains its own observation date.' : 'Infrastructure state and recorded qualification results have separate observation times.');
   text('sno-state', data.sno.state);
   text('sno-description', data.sno.detail);
   text('kvm', data.kvm);
@@ -84,8 +84,8 @@ function render(data) {
   const preparationPanel = document.getElementById('transition-preparation');
   if (preparationPanel) preparationPanel.hidden = !preparation;
   if (preparation) {
-    text('preparation-eyebrow', preparation.staging ? 'GITOPS-01 / BOOT STAGING' : 'GITOPS-01 / NEXT MILESTONE');
-    text('preparation-heading', preparation.staging ? 'Boot staging checkpoint' : 'Transition preparation');
+    text('preparation-eyebrow', preparation.diagnostics ? 'GITOPS-01 / TRUSTED DIAGNOSTICS' : preparation.staging ? 'GITOPS-01 / BOOT STAGING' : 'GITOPS-01 / NEXT MILESTONE');
+    text('preparation-heading', preparation.diagnostics ? 'Certificate recovery blocker' : preparation.staging ? 'Boot staging checkpoint' : 'Transition preparation');
     text('preparation-status', preparation.status);
     text('preparation-contract', preparation.contract);
     text('preparation-capacity', preparation.capacity);
@@ -94,10 +94,10 @@ function render(data) {
     text('preparation-outcome', preparation.detail || '');
     const preparationLink = $('preparation-link');
     if (preparationLink) {
-      preparationLink.href = 'https://github.com/jerpeter1/operator-transition-harness/blob/codex/operator-baseline-evidence/docs/' + (preparation.staging ? 'gitops-01-boot-staging-20261105.md' : 'gitops-01-readiness.md');
-      preparationLink.textContent = preparation.staging ? 'Read private boot-stage report ↗' : 'Read private preparation and procedure ↗';
+      preparationLink.href = 'https://github.com/jerpeter1/operator-transition-harness/blob/codex/operator-baseline-evidence/docs/' + (preparation.diagnostics ? 'gitops-01-diagnostics-20261105.md' : preparation.staging ? 'gitops-01-boot-staging-20261105.md' : 'gitops-01-readiness.md');
+      preparationLink.textContent = preparation.diagnostics ? 'Read private diagnostic report ↗' : preparation.staging ? 'Read private boot-stage report ↗' : 'Read private preparation and procedure ↗';
     }
-    text('preparation-stamp', (preparation.staging ? 'Boot-stage evidence observed ' : 'Host inventory observed ') + formatTime(preparation.observed_at) + '. Dated evidence does not establish current cluster health.');
+    text('preparation-stamp', (preparation.diagnostics ? 'Diagnostic evidence observed ' : preparation.staging ? 'Boot-stage evidence observed ' : 'Host inventory observed ') + formatTime(preparation.observed_at) + '. Dated evidence does not establish current cluster health.');
   }
   for (let index = 0; index < 2; index++) text('new-node-' + (index + 1) + '-state', data.new_nodes?.[index]?.state || 'Planned');
   const done = data.tasks.filter(task => ['Closed', 'Done'].includes(task.status)).length;

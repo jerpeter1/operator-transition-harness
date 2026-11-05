@@ -20,7 +20,7 @@ TASK_DETAILS = {
     '3182': 'Agreed five-operator scope recorded.',
     '3183': 'Pinned-source audit delivered; installed GitOps source now bound separately.',
     '3184': '15-case transition matrix delivered; transition cases remain Not run.',
-    '3185': 'SNO prerequisites passed; cleanly stopped. HA capacity and routing remain open.',
+    '3185': 'Historical SNO qualification passed; latest diagnosis found expired kubelet client certificate and stale heartbeat. Compute parked; recovery open.',
     '3186': 'GITOPS-01: exploratory 30-minute convergence limit agreed; outages measured without an outage SLA. Other operator contracts remain open.',
     '3187': 'Private PRs: fixture, evidence checks, scoped CSR validator and transition authorization guards. Scoped join integration prepared; live prerequisites remain blocked.',
     '3188': '0/15 transition cases run. The GitOps fixture observation is a prerequisite result.',
@@ -178,6 +178,46 @@ def project_record(project_root, previous):
                                if node['created'] else 'Not created'} for node in nodes]
         data['project']['next'] = stage['next_action']
         data['sno']['detail'] = 'Existing 8-vCPU / 24-GiB SNO preserved. ' + stage['topology_detail']
+    diagnostic_path = project_root / 'lab/gitops-01-diagnostics.json'
+    if diagnostic_path.exists():
+        diagnostic = json.loads(diagnostic_path.read_text())
+        cluster = diagnostic['cluster']
+        handoff = diagnostic['ssh_handoff']
+        pending = diagnostic['pending_csrs']
+        if (diagnostic['status'] != 'Diagnosis complete; recovery blocked'
+                or diagnostic['case_status'] != 'Not run'
+                or type(diagnostic['csr_approvals_issued']) is not int or diagnostic['csr_approvals_issued'] != 0
+                or diagnostic['topology_confirmed'] is not False
+                or cluster['current_health_qualified'] is not False
+                or cluster['registered_nodes'] != 1
+                or diagnostic['sno_client_certificate']['expired_at_observation'] is not True
+                or handoff['status'] != 'Verified' or handoff['guests'] != 2
+                or any(handoff[field] is not True for field in ('read_only_offline', 'strict_authenticated_access', 'disk_stats_unchanged'))
+                or type(pending['total']) is not int or pending['total'] != 5
+                or pending['per_node'] != {'master-0': 1, 'master-1': 2, 'master-2': 2}
+                or pending['independent_pending_key_binding'] != 'Unestablished'
+                or not diagnostic['observed_at'] or not diagnostic['blockers']):
+            raise ValueError('Diagnostic binding is incomplete or implies unauthorized qualification')
+        data['project']['observed_at'] = diagnostic['observed_at']
+        data['project']['milestone'] = 'Trusted guest diagnosis complete; certificate recovery blocked'
+        data['project']['next'] = diagnostic['next_action']
+        data['sno'] = {'state': 'Recovery blocked', 'detail': diagnostic['detail']}
+        data['qualification'] = {'status': 'Current health unqualified',
+                                'detail': 'Expired SNO kubelet client certificate. Last Ready heartbeat: ' + cluster['ready_heartbeat_utc'] + '. Earlier prerequisite passes remain historical.'}
+        historical_gitops = next(operator for operator in data['operators'] if operator['name'] == 'GitOps')
+        historical_gitops['fixture_status'] = 'Historical fixture pass · exploratory'
+        historical_gitops['detail'] = 'Earlier non-HA Application was Synced/Healthy; 600/600 HTTP responses passed. Current health unqualified; transition cases Not run.'
+        data['gitops']['status'] = 'Current health unqualified'
+        data['gitops']['detail'] = 'Earlier pinned non-HA fixture passed. No fresh Synced/Healthy or HTTP verdict during certificate failure.'
+        data['preparation'].update(status=diagnostic['status'], observed_at=diagnostic['observed_at'], diagnostics=True,
+                                   detail=diagnostic['detail'], blockers=diagnostic['blockers'],
+                                   boundary='CSR approval commands issued: 0. No recovery, policy change or topology confirmation. All 15 transition cases remain Not run.')
+        data['diagnostics'] = {'ssh_handoff': '2/2 verified with strict SSH', 'pending_client_csrs': pending['total'],
+                               'sno_certificate_expiry': diagnostic['sno_client_certificate']['not_after_utc'],
+                               'ready_heartbeat': cluster['ready_heartbeat_utc'], 'observed_at': diagnostic['observed_at']}
+        for task in data['tasks']:
+            if task['key'] == 'OCPEDGE-3185':
+                task['detail'] = TASK_DETAILS['3185']
     data['revision'] = revision(data)
     return data
 

@@ -144,5 +144,37 @@ class RecordTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'cannot imply'):
                 monitor.project_record(root, {})
 
+    def test_diagnostics_override_stale_pass_and_fail_closed_on_incomplete_evidence(self):
+        workspace = ROOT.parents[1]
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for relative in ['repos/operator-transition-harness/fixtures/gitops-http/binding.json',
+                             'lab/gitops-01-staging.json', 'lab/gitops-01-diagnostics.json']:
+                target = root / relative
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_text((workspace / relative).read_text())
+            result = monitor.project_record(root, {})
+            self.assertEqual(result['qualification']['status'], 'Current health unqualified')
+            self.assertEqual(result['gitops']['status'], 'Current health unqualified')
+            self.assertEqual(result['diagnostics']['pending_client_csrs'], 5)
+            self.assertTrue(result['preparation']['diagnostics'])
+            self.assertEqual(result['http']['successful_samples'], 600)
+            self.assertEqual(result['transitions']['completed'], 0)
+            target = root / 'lab/gitops-01-diagnostics.json'
+            diagnostic = json.loads(target.read_text())
+            diagnostic['raw_private_inventory'] = 'private key never copy'
+            target.write_text(json.dumps(diagnostic))
+            self.assertNotIn('private key never copy', json.dumps(monitor.project_record(root, {})))
+            for field in ['disk_stats_unchanged', 'strict_authenticated_access']:
+                diagnostic['ssh_handoff'][field] = False
+                target.write_text(json.dumps(diagnostic))
+                with self.assertRaisesRegex(ValueError, 'incomplete'):
+                    monitor.project_record(root, {})
+                diagnostic['ssh_handoff'][field] = True
+            diagnostic['cluster']['current_health_qualified'] = True
+            target.write_text(json.dumps(diagnostic))
+            with self.assertRaisesRegex(ValueError, 'unauthorized'):
+                monitor.project_record(root, {})
+
 if __name__ == '__main__':
     unittest.main()
