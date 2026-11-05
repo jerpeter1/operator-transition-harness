@@ -1,0 +1,174 @@
+#!/usr/bin/env python3
+"""Build a sanitized project record; optionally serve read-only local AWS status."""
+import argparse
+import copy
+import datetime as dt
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+import hashlib
+import json
+from pathlib import Path
+import subprocess
+import threading
+import time
+import urllib.request
+
+ROOT = Path(__file__).resolve().parent
+LOCK = threading.Lock()
+CACHE = {'at': 0, 'data': None}
+TASK_DETAILS = {
+    '3182': 'Agreed five-operator scope recorded.',
+    '3183': 'Pinned-source audit delivered; installed GitOps source now bound separately.',
+    '3184': '15-case transition matrix delivered; transition cases remain Not run.',
+    '3185': 'SNO prerequisites passed; cleanly stopped. HA capacity and routing remain open.',
+    '3186': 'GitOps image/source binding recorded; outage/recovery limits and other bindings remain open.',
+    '3187': 'Private PRs: evidence checks, stale-heartbeat guard, GitOps fixture and HTTP acceptance.',
+    '3188': '0/15 transition cases run. The GitOps fixture observation is a prerequisite result.',
+    '3189': 'Repeatable CI integration remains to do.',
+}
+TASK_TITLES = ['Confirm operator scope', 'Audit transition-sensitive behavior', 'Draft transition matrix',
+               'Provision and qualify the lab', 'Bind releases and acceptance criteria',
+               'Implement shared harness', 'Execute operator transition baseline', 'Integrate repeatable CI']
+
+
+def now():
+    return dt.datetime.now(dt.timezone.utc).isoformat()
+
+
+def revision(data):
+    payload = {k: v for k, v in data.items() if k not in ('revision', 'mode')}
+    return hashlib.sha256(json.dumps(payload, sort_keys=True).encode()).hexdigest()[:16]
+
+
+def aws(*args):
+    result = subprocess.run(['aws', *args, '--profile', 'microshift-dev', '--region', 'us-west-2', '--output', 'json'],
+                            capture_output=True, text=True, timeout=20)
+    if result.returncode:
+        raise RuntimeError('AWS read failed')
+    return json.loads(result.stdout)
+
+
+def refresh_host(base):
+    """Only a successful AWS observation may advance the host timestamp."""
+    result = copy.deepcopy(base)
+    try:
+        stack = aws('cloudformation', 'describe-stacks', '--stack-name', 'geri-operator-lab-small')['Stacks'][0]
+        instance = next(x['OutputValue'] for x in stack['Outputs'] if x['OutputKey'] == 'InstanceId')
+        host = aws('ec2', 'describe-instances', '--instance-ids', instance)['Reservations'][0]['Instances'][0]
+        state = host['State']['Name']
+        result['host'] = {'state': state, 'observed_at': now(),
+                          'checks': 'Host stopped; runtime health checks do not apply.' if state == 'stopped'
+                          else 'Infrastructure state verified; no cluster-health inference.'}
+    except (RuntimeError, OSError, subprocess.TimeoutExpired, KeyError, IndexError, ValueError, StopIteration):
+        result['host']['error'] = True
+    result['revision'] = revision(result)
+    return result
+
+
+def jira_statuses(previous):
+    tasks = []
+    for n, title in zip(range(3182, 3190), TASK_TITLES):
+        key = 'OCPEDGE-' + str(n)
+        request = urllib.request.Request('https://redhat.atlassian.net/rest/api/2/issue/' + key + '?fields=status',
+                                         headers={'Accept': 'application/json'})
+        try:
+            with urllib.request.urlopen(request, timeout=15) as response:
+                status = json.load(response)['fields']['status']['name']
+        except (OSError, ValueError, KeyError):
+            return {'observed_at': previous.get('jira', {}).get('observed_at'), 'error': True}, previous.get('tasks', [])
+        tasks.append({'key': key, 'title': title, 'status': status, 'detail': TASK_DETAILS[str(n)]})
+    return {'observed_at': now()}, tasks
+
+
+def project_record(project_root, previous):
+    """Allowlist facts from reviewable bindings; never copy raw logs or credentials."""
+    path = project_root / 'repos/operator-transition-harness/fixtures/gitops-http/binding.json'
+    binding = json.loads(path.read_text())
+    fixture = binding['fixture']
+    observation = fixture['http_observation']
+    if not isinstance(observation, dict):
+        raise ValueError('GitOps HTTP observation has not been recorded')
+    passed = (observation.get('acceptance') == 'pass' and observation.get('observation_complete') is True
+              and observation.get('samples') == 600 and observation.get('successful_samples') == 600
+              and observation.get('failed_samples') == 0 and observation.get('missed_schedule_slots') == 0)
+    if observation.get('acceptance') == 'pass' and not passed:
+        raise ValueError('Inconsistent passing HTTP evidence; refusing publication')
+    data = {
+        'schema_version': 2, 'mode': 'published-snapshot', 'generated_at': now(),
+        'project': {'observed_at': binding['observed_utc'], 'milestone': 'SNO + exploratory GitOps fixture qualification complete',
+                    'next': 'Agree recovery/outage limits, qualify HA capacity and routing, and validate identity-scoped node joining before any node addition. Bind the remaining operator fixtures.',
+                    'scope': 'Historical qualification evidence. Current cluster health requires a new observation. A sampled HTTP observation is not a recovery SLA or a transition verdict.'},
+        'host': copy.deepcopy(previous.get('host', {'state': 'Unknown', 'observed_at': None, 'checks': 'AWS has not been checked.'})),
+        'sno': {'state': 'Prerequisites passed', 'detail': 'Same 8-vCPU / 24-GiB / 120-GiB SNO preserved. Fresh prerequisite snapshots passed before and after GitOps installation. Two added control planes remain planned; HA routing and combined-operator capacity are unqualified.'},
+        'kvm': 'Guest KVM enabled and verified Nov 5; deeper guest VM execution unqualified.',
+        'autostop': 'Four-hour safeguard preserved; verified active before clean shutdown.',
+        'old_stack': {'state': 'DELETE_COMPLETE', 'observed_at': '2026-11-04T21:25:55Z'},
+        'qualification': {'status': 'Passed snapshot', 'detail': 'Pinned release completed; healthy operators/pools, fresh Ready heartbeat, required topology and feature gates.'},
+        'gitops': {'status': 'Synced / Healthy', 'detail': 'GitOps 1.22.3 · non-HA · pinned revision/image · restricted-v2 · non-root.',
+                   'compatibility': binding['compatibility']['status'] + '. Installed image/source revisions are bound in the private qualification report.'},
+        'http': {'samples': observation['samples'], 'successful_samples': observation['successful_samples'],
+                 'failed_samples': observation['failed_samples'], 'missed_schedule_slots': observation['missed_schedule_slots'],
+                 'finished_at': observation['finished_utc'], 'status': 'Passed' if passed else 'Not accepted',
+                 'detail': ('10 minutes · verified TLS · 0 failures · 0 missed slots. Expected body hash matched.' if passed else 'Observation not accepted; inspect the private evidence.')},
+        'platform': binding['platform'],
+        'transitions': {'completed': 0, 'total': 15, 'detail': 'Transition cases not run. The successful fixture observation is separate.'},
+        'jira': copy.deepcopy(previous.get('jira', {'observed_at': None})), 'tasks': copy.deepcopy(previous.get('tasks', [])),
+        'operators': [
+            {'name': 'Virtualization', 'fixture_status': 'Unqualified fixture', 'fixture_passed': False, 'detail': 'Guest KVM is enabled; deeper guest VM execution still needs qualification.'},
+            {'name': 'LVMS', 'fixture_status': 'Unqualified fixture', 'fixture_passed': False, 'detail': 'Isolated disks and existing/new-node PVC behavior remain to be validated.'},
+            {'name': 'SR-IOV', 'fixture_status': 'Fixture blocked', 'fixture_passed': False, 'detail': 'No guest PF interfaces advertised; qualified PF/VF hardware and traffic peer needed.'},
+            {'name': 'Local Storage', 'fixture_status': 'Unqualified fixture', 'fixture_passed': False, 'detail': 'Disjoint test disks, PV identity and node affinity checks remain open.'},
+            {'name': 'GitOps', 'fixture_status': 'Fixture passed · exploratory' if passed else 'Observation not accepted', 'fixture_passed': passed,
+             'detail': 'Non-HA Application Synced/Healthy; 600/600 sampled HTTP responses passed. Transition, drift and HA cases remain unrun.' if passed else 'HTTP acceptance must pass before fixture qualification.'},
+        ],
+    }
+    for operator in data['operators']:
+        operator.update(cases_completed=0, cases_total=3)
+    data['revision'] = revision(data)
+    return data
+
+
+def status(force=False):
+    with LOCK:
+        if not force and CACHE['data'] and time.monotonic() - CACHE['at'] < 55:
+            return CACHE['data']
+        base = json.loads((ROOT / 'dist/status.json').read_text())
+        data = refresh_host(base)
+        data['mode'] = 'local-live'
+        CACHE.update(at=time.monotonic(), data=data)
+        return data
+
+
+class Handler(SimpleHTTPRequestHandler):
+    def do_GET(self):
+        if self.path.split('?')[0] != '/api/status':
+            return super().do_GET()
+        payload = json.dumps(status(force='force=1' in self.path)).encode()
+        self.send_response(200)
+        self.send_header('Content-Type', 'application/json')
+        self.send_header('Cache-Control', 'no-store')
+        self.send_header('Content-Length', str(len(payload)))
+        self.end_headers()
+        self.wfile.write(payload)
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--port', type=int, default=8765)
+    parser.add_argument('--snapshot', action='store_true')
+    parser.add_argument('--project-root', type=Path, default=ROOT.parents[1])
+    args = parser.parse_args()
+    if args.snapshot:
+        destination = ROOT / 'dist/status.json'
+        previous = json.loads(destination.read_text())
+        data = project_record(args.project_root, previous)
+        data['jira'], data['tasks'] = jira_statuses(previous)
+        data = refresh_host(data)
+        data['revision'] = revision(data)
+        temporary = destination.with_suffix('.tmp')
+        temporary.write_text(json.dumps(data, indent=2) + '\n')
+        temporary.replace(destination)
+        print('Sanitized project record updated. AWS verified:', not data['host'].get('error'), '; Jira verified:', not data['jira'].get('error'))
+    else:
+        print(f'Local monitor: http://127.0.0.1:{args.port}', flush=True)
+        ThreadingHTTPServer(('127.0.0.1', args.port), partial(Handler, directory=str(ROOT / 'dist'))).serve_forever()

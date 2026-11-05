@@ -1,0 +1,75 @@
+# Operator lab dashboard
+
+The hosted dashboard is a sanitized, dated project record. It separates current
+observed AWS state, completed qualification evidence, Jira issue status, and
+transition-case execution. It contains no AWS, RHSM, GitHub or cluster credentials.
+
+## Refresh behavior
+
+**Refresh status** fetches the latest published `dist/status.json` with browser
+caching disabled. It visibly reports the check time (Eastern Time, with seconds),
+whether a newer record was loaded, or whether the existing record is unchanged.
+A failed or malformed response keeps the displayed facts and their original
+observation dates, shows an error, and restores the button. The open page also
+checks for published updates every minute. These checks do not contact AWS, run
+cluster commands, start compute, or regenerate project evidence.
+
+The optional loopback monitor adds a read-only AWS feed:
+
+```sh
+python3 monitor.py --port 8765
+```
+
+It uses the existing `microshift-dev` CLI profile and caches automatic AWS reads
+for 55 seconds. A manual refresh bypasses that cache. Only successful AWS calls
+advance the **host** observation time; project results and Jira dates do not get
+redated. The old private installer log/checkpoint cannot override qualification.
+
+## Update at a project milestone
+
+1. Update the reviewable harness qualification binding and project checkpoint
+   after collecting actual evidence. Keep the observed result separate from live
+   runtime health; a stopped host does not erase a passed historical observation.
+2. Generate the dashboard record from the project workspace:
+
+   ```sh
+   python3 monitor.py --snapshot --project-root '/Volumes/Projects/Layered Operators Topology Testing'
+   ```
+
+   This reads an allowlist from
+   `repos/operator-transition-harness/fixtures/gitops-http/binding.json`, checks AWS
+   without changing it, and reads public Jira issue statuses. It never copies raw
+   captures, inventories, kubeconfigs, Secret objects or credentials. Failed AWS
+   or Jira reads retain the last observation and mark that section unavailable.
+   Inconsistent passing HTTP evidence stops generation before replacing the file.
+3. Check the result, especially the stopped/running state, evidence dates, fixture
+   versus transition counts, remaining blockers, and Jira states. The present
+   schema represents the agreed first milestone: SNO + exploratory GitOps fixture,
+   with all 15 transition cases unrun. Extend the generator to bind real per-case
+   results when that later milestone is implemented; never count a fixture probe
+   as GITOPS-01/02/03 execution.
+4. Run the focused checks, review source through a private GitHub PR linked from
+   Jira, and publish through the existing Site's source workflow. Preserve the
+   `.openai/hosting.json` Site ID and audience. A local JSON change alone does not
+   update the hosted page. Do not upload source ZIPs or private evidence to Jira.
+
+No unattended updater or live hosted AWS connection is configured. The cloud
+cannot read this local workspace. Future work should regenerate and publish the
+record at each project milestone; the button only checks those publications.
+
+## Validate / preview
+
+```sh
+python3 -m unittest discover -s tests -p 'test_*.py'
+node --test tests/refresh.test.cjs
+node --check dist/app.js
+python3 -m http.server 8766 --bind 127.0.0.1 --directory dist
+```
+
+The static preview falls back to the published JSON when `/api/status` is absent.
+All relevant status labels, task rows and operator cards render from that one
+record. Jira issue states are verified independently of completed milestones;
+OCPEDGE-3185/3187 can remain In Progress despite a passing fixture milestone.
+Planning artifacts retain their historical context. The qualification report is
+linked from private GitHub; raw results stay private. Cost rates are dated
+illustrations, not billing telemetry or measured savings.

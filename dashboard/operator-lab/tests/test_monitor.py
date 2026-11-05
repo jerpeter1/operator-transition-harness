@@ -1,0 +1,81 @@
+import copy
+import importlib.util
+import json
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import patch
+
+ROOT = Path(__file__).resolve().parents[1]
+spec = importlib.util.spec_from_file_location('monitor', ROOT / 'monitor.py')
+monitor = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(monitor)
+
+class RecordTests(unittest.TestCase):
+    def test_aws_failure_retains_observation_time_and_project_results(self):
+        base = {'host': {'state': 'stopped', 'observed_at': '2026-11-05T14:37:00Z'},
+                'project': {'observed_at': '2026-11-05T14:33:00Z'}, 'http': {'successful_samples': 600}}
+        with patch.object(monitor, 'aws', side_effect=RuntimeError('offline')):
+            result = monitor.refresh_host(base)
+        self.assertEqual(result['host']['observed_at'], base['host']['observed_at'])
+        self.assertTrue(result['host']['error'])
+        self.assertEqual(result['project'], base['project'])
+        self.assertEqual(result['http'], base['http'])
+        self.assertNotIn('error', base['host'])
+
+    def test_successful_host_check_does_not_redate_qualification(self):
+        base = {'host': {'state': 'running', 'observed_at': 'old', 'error': True},
+                'project': {'observed_at': '2026-11-05T14:33:00Z'}}
+        responses = [{'Stacks': [{'Outputs': [{'OutputKey': 'InstanceId', 'OutputValue': 'test'}]}]},
+                     {'Reservations': [{'Instances': [{'State': {'Name': 'stopped'}}]}]}]
+        with patch.object(monitor, 'aws', side_effect=responses), patch.object(monitor, 'now', return_value='new'):
+            result = monitor.refresh_host(base)
+        self.assertEqual(result['host']['observed_at'], 'new')
+        self.assertEqual(result['project'], base['project'])
+        self.assertNotIn('error', result['host'])
+        self.assertIn('do not apply', result['host']['checks'])
+
+    def test_live_host_refresh_never_reintroduces_old_installer_checkpoint(self):
+        record = {'schema_version': 2, 'host': {'state': 'stopped', 'observed_at': 'old'},
+                  'project': {'milestone': 'Complete'}, 'generated_at': 'recorded'}
+        with patch.object(monitor, 'ROOT') as root, patch.object(monitor, 'refresh_host', return_value=copy.deepcopy(record)):
+            root.__truediv__.return_value.read_text.return_value = json.dumps(record)
+            monitor.CACHE.update(at=0, data=None)
+            result = monitor.status(force=True)
+        self.assertEqual(result['project']['milestone'], 'Complete')
+        self.assertNotIn('deployment', result)
+
+    def test_jira_failure_keeps_dated_verified_task_states(self):
+        base = {'jira': {'observed_at': 'prior'}, 'tasks': [{'key': 'OCPEDGE-3187', 'status': 'In Progress'}]}
+        with patch.object(monitor.urllib.request, 'urlopen', side_effect=OSError('offline')):
+            stamp, tasks = monitor.jira_statuses(base)
+        self.assertEqual(stamp, {'observed_at': 'prior', 'error': True})
+        self.assertEqual(tasks, base['tasks'])
+
+    def test_qualification_is_separate_from_transition_counts(self):
+        source = json.loads((ROOT / 'dist/status.json').read_text())
+        project = Path(__file__).resolve().parents[3]
+        # Integration fixture is the reviewed binding, not a copy of implementation logic.
+        if not (project / 'repos/operator-transition-harness/fixtures/gitops-http/binding.json').exists():
+            self.skipTest('Run with --project-root workspace for source binding integration')
+        result = monitor.project_record(project, source)
+        self.assertEqual(result['transitions']['completed'], 0)
+        self.assertEqual(result['http']['successful_samples'], 600)
+        gitops = next(x for x in result['operators'] if x['name'] == 'GitOps')
+        self.assertTrue(gitops['fixture_passed'])
+        self.assertEqual(gitops['cases_completed'], 0)
+        self.assertNotIn('clusterID', json.dumps(result))
+
+    def test_inconsistent_success_evidence_cannot_be_published(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            target = root / 'repos/operator-transition-harness/fixtures/gitops-http/binding.json'
+            target.parent.mkdir(parents=True)
+            target.write_text(json.dumps({'fixture': {'http_observation': {
+                'acceptance': 'pass', 'observation_complete': True, 'samples': 600,
+                'successful_samples': 599, 'failed_samples': 1, 'missed_schedule_slots': 0}}}))
+            with self.assertRaisesRegex(ValueError, 'Inconsistent'):
+                monitor.project_record(root, {})
+
+if __name__ == '__main__':
+    unittest.main()
