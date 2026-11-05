@@ -56,14 +56,10 @@
     dest: /tmp/auto-install.ign
     mode: '0644'
 
-- name: "[boot] Ensure coreos-installer is available"
-  shell: |
-    if ! command -v coreos-installer &>/dev/null; then
-      echo "coreos-installer not found, installing via dnf..."
-      sudo dnf install -y coreos-installer
-    else
-      echo "coreos-installer already installed: $(command -v coreos-installer)"
-    fi
+- name: "[boot] Require coreos-installer before staging guests"
+  ansible.builtin.shell: command -v coreos-installer
+  register: coreos_installer_path
+  changed_when: false
 
 - name: "[boot] Create per-node ISO with embedded ignition"
   shell: |
@@ -81,6 +77,8 @@
 
     sudo virt-install \
       --name "$VM_NAME" \
+      --virt-type kvm \
+      --cpu host-model \
       --ram {{ sno_vm_ram_mb }} \
       --vcpus {{ sno_vm_vcpus }} \
       --disk {{ sno_vm_image_dir }}/${VM_NAME}.qcow2,bus=virtio \

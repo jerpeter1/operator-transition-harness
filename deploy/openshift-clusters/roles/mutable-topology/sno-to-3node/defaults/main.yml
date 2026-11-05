@@ -1,3 +1,17 @@
+# No mutation, including preflight DNS repair, without explicit permission.
+sno_allow_node_addition: false
+sno_allow_topology_confirmation: false
+sno_stop_after_node_boot: true
+sno_use_identity_csr_join: false
+sno_allow_identity_csr_approval: false
+sno_identity_csr_runner_path: ""
+sno_identity_csr_approver_path: ""
+sno_identity_csr_runner_sha256: ""
+sno_identity_csr_approver_sha256: ""
+sno_identity_csr_plan_path: ""
+sno_identity_csr_evidence_dir: ""
+sno_existing_node_name: ""
+
 # Cluster identity — sno_cluster_domain and sno_master0_ip are auto-detected
 # from the cluster at runtime; sno_cluster_name is a static default used for
 # kubeconfig path and VM naming (override with -e sno_cluster_name=... if needed)
@@ -23,6 +37,7 @@ sno_libvirt_bridge: ostestbm
 
 # RHCOS live ISO path on hypervisor (auto-detected from release image if empty)
 sno_rhcos_live_iso: ""
+sno_expected_iso_sha256: ""
 
 # Timeouts
 sno_dns_transition_timeout_minutes: 20
@@ -32,6 +47,17 @@ sno_etcd_timeout_minutes: 15
 
 # Auto-fix MCO drain deadlock during topology transition
 sno_auto_fix_drain: true
+
+# Manual topology status recovery is an intervention, never an unassisted baseline.
+sno_allow_manual_topology_status_patch: false
+
+# IngressController recovery deletes the ingress-operator pod and the default
+# IngressController when replicas=1. Require explicit opt-in to that reset.
+sno_allow_ingress_reset: false
+
+# Broadly approving every pending CSR is unsafe without identity review.
+# Require explicit opt-in to preserve the existing unfiltered behavior.
+sno_allow_unfiltered_csr_approval: false
 
 # Allow transition even when non-blocking readiness checks fail (e.g., karpenter CO missing conditions)
 sno_allow_transition_with_warnings: false

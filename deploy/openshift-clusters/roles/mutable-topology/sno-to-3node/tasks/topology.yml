@@ -128,8 +128,10 @@
           The cluster is ready for topology transition. To complete manually:
             $ oc adm transition topology --control-plane=HighlyAvailable --infrastructure=HighlyAvailable --confirm{{ ' --allow-transition-with-warnings' if (sno_allow_transition_with_warnings | default(false) | bool) else '' }}
 
-          To resume and complete the transition automatically, rerun WITHOUT the stop flag:
-            $ make sno-to-3node
+          Do not rerun the whole playbook as a generic resume command. Review the
+          staged VM, etcd and network state and obtain separate confirmation
+          authorization. sno_allow_node_addition does not authorize --confirm;
+          sno_allow_topology_confirmation also defaults to false.
 
           Playbook stopped as requested (stop_before_transition_confirm=true)
 
@@ -142,6 +144,12 @@
     - topology_cmd_check.rc == 0
     - not sno_already_ha
     - stop_before_transition_confirm | default(false) | bool
+
+- name: "[topology] Enforce separate topology-confirmation permission"
+  import_tasks: topology-confirmation-gate.yml
+  when:
+    - topology_cmd_check.rc == 0
+    - not sno_already_ha
 
 - name: "[topology] Initiate topology transition (patches Infrastructure.spec)"
   shell: |
@@ -234,6 +242,19 @@
     - topology_cmd_check.rc == 0
     - not sno_already_ha
 
+- name: "[topology] Stop when CCO fails to reconcile status without recovery permission"
+  fail:
+    msg: >-
+      CCO did not reconcile both topology status fields within the observation window.
+      Preserve Infrastructure, CCO logs, events, and workload probes before recovery.
+      No manual status patch was applied. A separately recorded assisted recovery may
+      explicitly set sno_allow_manual_topology_status_patch=true; it is not a baseline pass.
+  when:
+    - topology_cmd_check.rc == 0
+    - not sno_already_ha
+    - not cco_reconciled
+    - not (sno_allow_manual_topology_status_patch | default(false) | bool)
+
 - name: "[topology] ⚠️  WARNING: CCO did not reconcile status - applying manual patch fallback"
   debug:
     msg: |
@@ -259,6 +280,7 @@
     - topology_cmd_check.rc == 0
     - not sno_already_ha
     - not cco_reconciled
+    - sno_allow_manual_topology_status_patch | default(false) | bool
 
 - name: "[topology] Apply manual Infrastructure.status patch (fallback)"
   shell: |
@@ -269,6 +291,7 @@
     - topology_cmd_check.rc == 0
     - not sno_already_ha
     - not cco_reconciled
+    - sno_allow_manual_topology_status_patch | default(false) | bool
 
 - name: "[topology] Verify manual patch applied successfully"
   shell: |
@@ -281,6 +304,7 @@
     - topology_cmd_check.rc == 0
     - not sno_already_ha
     - not cco_reconciled
+    - sno_allow_manual_topology_status_patch | default(false) | bool
 
 - name: "[topology] Topology transition complete (via CCO)"
   debug:
@@ -297,6 +321,7 @@
     - topology_cmd_check.rc == 0
     - not sno_already_ha
     - not cco_reconciled
+    - sno_allow_manual_topology_status_patch | default(false) | bool
 
 - name: "[topology] Topology transition complete"
   debug:

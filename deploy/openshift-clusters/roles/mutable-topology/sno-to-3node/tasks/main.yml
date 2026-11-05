@@ -1,3 +1,18 @@
+- name: "Authorization gate before any role side effect"
+  import_tasks: node-addition-gate.yml
+
+- name: "Refuse existing target resources before staged-node preflight"
+  import_tasks: target-collision-guard.yml
+  when: sno_stop_after_node_boot | default(true) | bool
+
+- name: "Validate identity join bindings before provisioning side effects"
+  import_tasks: identity-join-bindings.yml
+  when: sno_use_identity_csr_join | default(false) | bool
+
+- name: "Verify payload-bound boot media before provisioning side effects"
+  import_tasks: boot-stage-image.yml
+  when: sno_stop_after_node_boot | default(true) | bool
+
 - name: "Phase 0: Preflight checks"
   import_tasks: preflight.yml
 
@@ -35,9 +50,23 @@
   import_tasks: boot-nodes.yml
   when: sno_needs_vms
 
+- name: "Stop after node boot to bind guest identity keys before CSR approval"
+  import_tasks: node-boot-stop.yml
+  when:
+    - sno_needs_nodes
+    - sno_stop_after_node_boot | default(true) | bool
+
 - name: "Phase 4: Wait for nodes to join"
   import_tasks: wait-nodes.yml
-  when: sno_needs_nodes
+  when:
+    - sno_needs_nodes
+    - not (sno_use_identity_csr_join | default(false) | bool)
+
+- name: "Phase 4: Identity-scoped node join"
+  import_tasks: wait-nodes-identity.yml
+  when:
+    - sno_needs_nodes
+    - sno_use_identity_csr_join | default(false) | bool
 
 - name: "Phase 5: Wait for etcd scaling"
   import_tasks: wait-etcd.yml

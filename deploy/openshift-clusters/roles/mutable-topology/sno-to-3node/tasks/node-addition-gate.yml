@@ -1,0 +1,11 @@
+- name: "[authorization] Require explicit permission before any transition-role side effect"
+  ansible.builtin.assert:
+    that:
+      - sno_allow_node_addition | default(false) | bool
+    fail_msg: >-
+      Node addition is not authorized. No role preflight, DNS repair, ignition,
+      VM creation, boot, or topology task has run. The existing
+      stop_before_transition_confirm flag stops only in Phase 8, after nodes,
+      etcd, HAProxy and DNS have already changed; it is not a dry run.
+      Complete the read-only readiness procedure and obtain explicit node-addition
+      authorization before setting sno_allow_node_addition=true.

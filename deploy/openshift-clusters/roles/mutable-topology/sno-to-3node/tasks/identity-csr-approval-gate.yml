@@ -1,0 +1,8 @@
+- name: "[identity-join] Require separate identity-scoped CSR approval authorization"
+  ansible.builtin.assert:
+    that:
+      - sno_allow_identity_csr_approval | default(false) | bool
+    fail_msg: >-
+      Scoped CSR approval is not authorized. Node boot permission and verified
+      key pins alone do not authorize certificate approval. Preserve the staged
+      guests and obtain approval authorization before continuing.

@@ -35,6 +35,18 @@
   debug:
     msg: "{{ ingress_check.stdout_lines }}"
 
+- name: "[ingress] Require explicit opt-in before resetting a single-replica IngressController"
+  fail:
+    msg: >-
+      The default IngressController has spec.replicas=1. Automatic recovery would
+      delete the ingress-operator pod and the IngressController so the operator
+      can recreate it with HA defaults. No resources were deleted. Review the
+      cluster state and explicitly set sno_allow_ingress_reset=true to permit
+      this reset; otherwise correct the IngressController configuration manually.
+  when:
+    - "'needs_deletion=true' in ingress_check.stdout"
+    - not (sno_allow_ingress_reset | default(false) | bool)
+
 - name: "[ingress] Delete ingress-operator pod to force Infrastructure resync"
   shell: |
     oc delete pod -n openshift-ingress-operator -l name=ingress-operator
@@ -42,7 +54,9 @@
   register: delete_operator_pod
   changed_when: delete_operator_pod.rc == 0
   failed_when: false
-  when: "'needs_deletion=true' in ingress_check.stdout"
+  when:
+    - "'needs_deletion=true' in ingress_check.stdout"
+    - sno_allow_ingress_reset | default(false) | bool
 
 - name: "[ingress] Wait for ingress-operator pod to restart"
   shell: |
@@ -54,7 +68,9 @@
   retries: 12
   delay: 5
   until: operator_pod_check.rc == 0
-  when: "'needs_deletion=true' in ingress_check.stdout"
+  when:
+    - "'needs_deletion=true' in ingress_check.stdout"
+    - sno_allow_ingress_reset | default(false) | bool
 
 - name: "[ingress] Delete IngressController to trigger recreation with HA defaults"
   shell: |
@@ -62,7 +78,9 @@
   environment: "{{ sno_oc_env }}"
   register: delete_ingress
   changed_when: delete_ingress.rc == 0
-  when: "'needs_deletion=true' in ingress_check.stdout"
+  when:
+    - "'needs_deletion=true' in ingress_check.stdout"
+    - sno_allow_ingress_reset | default(false) | bool
 
 - name: "[ingress] Wait for IngressController automatic recreation"
   shell: |
@@ -73,7 +91,9 @@
   retries: 12
   delay: 10
   until: ingress_recreate_check.rc == 0
-  when: "'needs_deletion=true' in ingress_check.stdout"
+  when:
+    - "'needs_deletion=true' in ingress_check.stdout"
+    - sno_allow_ingress_reset | default(false) | bool
 
 - name: "[ingress] Verify IngressController has correct replicas for HA"
   shell:

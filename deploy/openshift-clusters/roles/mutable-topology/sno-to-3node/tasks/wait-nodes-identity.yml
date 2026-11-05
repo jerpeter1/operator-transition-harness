@@ -1,0 +1,27 @@
+- name: "[identity-join] Revalidate bindings immediately before bounded join"
+  import_tasks: identity-join-bindings.yml
+
+- name: "[identity-join] Validate guest identity pins before approval"
+  import_tasks: identity-csr-approval-gate.yml
+
+- name: "[identity-join] Validate private plan before approval"
+  import_tasks: identity-plan-validation.yml
+
+- name: "[identity-join] Run bounded identity-scoped CSR approval and node readiness observer"
+  ansible.builtin.command:
+    argv:
+      - python3
+      - "{{ sno_identity_csr_runner_path }}"
+      - --approver
+      - "{{ sno_identity_csr_approver_path }}"
+      - --plan
+      - "{{ sno_identity_csr_plan_path }}"
+      - --evidence-dir
+      - "{{ sno_identity_csr_evidence_dir }}"
+      - --existing-node
+      - "{{ sno_existing_node_name }}"
+      - --timeout
+      - "{{ (sno_node_join_timeout_minutes | int * 60) | string }}"
+      - --approve
+  environment: "{{ sno_oc_env }}"
+  changed_when: true

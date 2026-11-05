@@ -1,0 +1,39 @@
+- name: "[identity-join] Require complete explicit bindings before approval"
+  ansible.builtin.assert:
+    that:
+      - sno_allow_node_addition | default(false) | bool
+      - sno_use_identity_csr_join | default(false) | bool
+      - not (sno_allow_unfiltered_csr_approval | default(false) | bool)
+      - sno_identity_csr_runner_path | default('') is match('^/')
+      - sno_identity_csr_approver_path | default('') is match('^/')
+      - sno_identity_csr_plan_path | default('') is match('^/')
+      - sno_identity_csr_evidence_dir | default('') is match('^/')
+      - sno_identity_csr_runner_sha256 | default('') is match('^[a-f0-9]{64}$')
+      - sno_identity_csr_approver_sha256 | default('') is match('^[a-f0-9]{64}$')
+      - sno_existing_node_name | default('') | length > 0
+    fail_msg: "Identity-scoped join is unbound; no CSR approval was issued."
+
+- name: "[identity-join] Inspect private runner, approver and identity plan"
+  ansible.builtin.stat:
+    path: "{{ item }}"
+    checksum_algorithm: sha256
+  loop:
+    - "{{ sno_identity_csr_runner_path }}"
+    - "{{ sno_identity_csr_approver_path }}"
+    - "{{ sno_identity_csr_plan_path }}"
+  register: identity_files
+
+- name: "[identity-join] Require private regular files and reviewed executable hashes"
+  ansible.builtin.assert:
+    that:
+      - identity_files.results | length == 3
+      - identity_files.results[0].stat.isreg | default(false)
+      - identity_files.results[1].stat.isreg | default(false)
+      - identity_files.results[2].stat.isreg | default(false)
+      - identity_files.results[0].stat.mode | default('') == '0600'
+      - identity_files.results[1].stat.mode | default('') == '0600'
+      - identity_files.results[2].stat.mode | default('') == '0600'
+      - identity_files.results[0].stat.checksum | default('') == sno_identity_csr_runner_sha256
+      - identity_files.results[1].stat.checksum | default('') == sno_identity_csr_approver_sha256
+    fail_msg: "Identity join files are missing, non-private or differ from reviewed source."
+

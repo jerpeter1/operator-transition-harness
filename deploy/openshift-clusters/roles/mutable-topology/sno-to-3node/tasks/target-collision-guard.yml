@@ -1,0 +1,54 @@
+- name: "[staging-guard] Read all libvirt domain names"
+  ansible.builtin.shell: sudo virsh list --all --name
+  register: sno_existing_domains
+  changed_when: false
+
+- name: "[staging-guard] Refuse existing target domains"
+  ansible.builtin.assert:
+    that:
+      - item.name not in sno_existing_domains.stdout_lines
+    fail_msg: >-
+      Target domain {{ item.name }} already exists. Staging will not destroy,
+      undefine, or reuse an existing guest; inspect and resolve it manually.
+  loop: "{{ sno_new_nodes }}"
+
+- name: "[staging-guard] Inspect target boot disk paths"
+  ansible.builtin.stat:
+    path: "{{ sno_vm_image_dir }}/{{ item.name }}.qcow2"
+  loop: "{{ sno_new_nodes }}"
+  register: sno_target_disks
+
+- name: "[staging-guard] Refuse existing target boot disks"
+  ansible.builtin.assert:
+    that:
+      - not item.stat.exists
+    fail_msg: >-
+      Target boot disk {{ item.item.name }}.qcow2 already exists. Staging will
+      not overwrite or reuse it; inspect and resolve it manually.
+  loop: "{{ sno_target_disks.results }}"
+
+- name: "[staging-guard] Refuse conflicting DHCP or DNS reservations"
+  ansible.builtin.shell: |
+    sudo virsh net-dumpxml {{ sno_libvirt_network }} | python3 -c '
+    import json, sys, xml.etree.ElementTree as ET
+    targets = json.loads(sys.argv[1])
+    target_ips = {item["ip"] for item in targets}
+    target_names = {item["hostname"].lower() for item in targets}
+    root = ET.parse(sys.stdin).getroot()
+    conflicts = []
+    for kind, path in (("DHCP", "./ip/dhcp/host"), ("DNS", "./dns/host")):
+        for record in root.findall(path):
+            ip = record.get("ip", "")
+            names = {node.text.strip().rstrip(".").lower() for node in record.findall("hostname") if node.text}
+            if record.get("name"):
+                names.add(record.get("name").strip().rstrip(".").lower())
+            short_names = {name.split(".", 1)[0] for name in names}
+            if ip in target_ips or target_names.intersection(names | short_names):
+                conflicts.append({"kind": kind, "ip": ip, "names": sorted(names)})
+    if conflicts:
+        print("Conflicting DHCP/DNS target reservations: " + json.dumps(conflicts), file=sys.stderr)
+        sys.exit(1)
+    print("No target DHCP/DNS reservations")
+    ' '{{ sno_new_nodes | to_json }}'
+  register: sno_target_reservations
+  changed_when: false

@@ -1,0 +1,9 @@
+- name: "[identity-join] Validate private identity plan without API access or writes"
+  ansible.builtin.command:
+    argv:
+      - python3
+      - "{{ sno_identity_csr_approver_path }}"
+      - --plan
+      - "{{ sno_identity_csr_plan_path }}"
+      - --validate-plan-only
+  changed_when: false

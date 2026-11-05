@@ -1,0 +1,23 @@
+- name: "[boot-stage] Require a payload-bound ISO path and SHA-256 before side effects"
+  ansible.builtin.assert:
+    that:
+      - sno_rhcos_live_iso | default('') is match('^/')
+      - sno_expected_iso_sha256 | default('') is match('^[a-f0-9]{64}$')
+    fail_msg: "Boot staging requires an explicitly extracted payload ISO and recorded SHA-256; arbitrary cached media is not accepted."
+
+- name: "[boot-stage] Verify the bound ISO bytes"
+  ansible.builtin.stat:
+    path: "{{ sno_rhcos_live_iso }}"
+    checksum_algorithm: sha256
+  register: boot_stage_iso
+
+- name: "[boot-stage] Refuse missing or changed boot media"
+  ansible.builtin.assert:
+    that:
+      - boot_stage_iso.stat.isreg | default(false)
+      - boot_stage_iso.stat.checksum | default('') == sno_expected_iso_sha256
+    fail_msg: "Boot ISO is absent or differs from the recorded payload-derived bytes."
+
+- name: "[boot-stage] Require installer dependency before creating guests"
+  ansible.builtin.command: coreos-installer --version
+  changed_when: false
