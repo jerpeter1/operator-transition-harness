@@ -1,6 +1,6 @@
 # November 5 qualification checkpoint
 
-Status: **SNO snapshot prerequisites passed; GitOps fixture blocked at compatibility gate.**
+Status: **SNO snapshot prerequisites passed; exploratory GitOps fixture ready; HTTP observation passed.**
 
 The existing smaller AWS host and same SNO guest were restarted without changing
 size, disk identity, memory, CPU allocation, trust policy, or transition settings.
@@ -33,10 +33,37 @@ an unestablished compatibility binding, not a demonstrated runtime failure.
 Resolved candidate/catalog/image inputs are in `binding.json`; candidate image
 references are distinct from observed installed operands.
 
-No Subscription/InstallPlan was created or approved. No deploy key, repository
-Secret, ArgoCD instance, Application or workload was created. Restricted-SCC
-startup, exact-revision Synced/Healthy state and the ten-minute HTTP observation
-remain **Not run**. All 15 operator transition cases remain **Not run**.
+The initial compatibility gate was retained until the user explicitly authorized
+an exploratory GitOps 1.22.3 installation on this same 5.1 nightly. This does not
+establish declared compatibility or production support. The idle guest had been
+cleanly shut down while awaiting that decision, then restarted with its identity,
+resources and KVM preserved. This occurred before fixture deployment/probing.
+
+The manual InstallPlan `install-f57j2` was inspected and approved only after it
+resolved exactly `openshift-gitops-operator.v1.22.3`; its CSV reached Succeeded.
+Effective operator Deployment configuration suppresses the default ArgoCD instance.
+Only the dedicated non-HA instance was created. Its AppProject permits one private
+repository, one workload namespace and the four required resource kinds; no
+cluster-scoped resources are permitted. The read-only deploy key is scoped to the
+existing private repository, and its private half remains in private local storage
+and a lab Secret. GitHub SSH keys were obtained from official HTTPS metadata;
+SSH and TLS verification remained enabled.
+
+The Application reached Synced/Healthy at full Git commit
+`96585cb6460c3f85142197a808fe51c577525e97`. The running workload image matches its
+pinned digest. Admission used `restricted-v2`, with a non-root assigned UID,
+ALL capabilities dropped, privilege escalation disabled and the exact planned
+resource settings. The HTTP/TLS/body preflight passed. The ten-minute off-cluster
+observation passed: 600/600 HTTP 200 responses with the expected body hash, zero
+failed samples, zero missed schedule slots, and a complete uninterrupted window.
+TLS validation used the public cluster ingress CA. A fresh post-install SNO
+prerequisite snapshot also passed. All 15 transition cases remain **Not run**.
+
+Observed current SNO usage after installation was 2740m CPU (36%) and 18356 MiB
+memory (80%). This is one observation, not an HA or combined-operator capacity
+qualification. `binding.json` records actual operand image IDs and source revision
+labels from the immutable installed operator image; the earlier local audit
+checkout was not assumed to match it.
 
 Validation: the original 28 baseline/SNO/KVM/probe test methods passed; eight new
 HTTP observation-checker tests and five affected SNO qualifier tests passed. A
@@ -44,10 +71,10 @@ real two-second loopback probe produced eight successful samples that the new
 checker accepted. Fixture YAML parses; its fixed-body hash matches the recorded
 expectation. These local checks do not substitute for live fixture acceptance.
 
-Next decision: retain the compatibility gate and obtain a declared compatible
-operator binding, or explicitly authorize an unsupported exploratory GitOps
-1.22.3 installation on this existing 5.1 nightly. Preserve the current lab and
-source either way. Do not rebuild or resize to work around the gate silently.
+Next milestone, after accepting the observation and saving fresh platform health:
+define recovery/outage acceptance limits and transition readiness for the next
+operator case. No node addition, transition, HA enablement, drift injection,
+rebuild, resize, automatic recovery override or merge belongs to this run.
 
 Source remains in private draft PR #1; recovery safeguards remain separately in
 draft PR #2. Both link to OCPEDGE-3187. No source ZIP or raw capture is uploaded
