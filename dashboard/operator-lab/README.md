@@ -28,7 +28,11 @@ redated. The old private installer log/checkpoint cannot override qualification.
 ## Update at a project milestone
 
 1. Update the reviewable harness qualification binding and project checkpoint
-   after collecting actual evidence. Keep the observed result separate from live
+   after collecting actual evidence. GITOPS-01 preparation additionally reads the
+   sanitized `lab/gitops-01-readiness.json` controller binding, whose matching
+   review copy is delivered in the private readiness PR. Only a blocked, unrun
+   preparation is supported; runtime case evaluation requires another schema.
+   Keep the observed result separate from live
    runtime health; a stopped host does not erase a passed historical observation.
 2. Generate the dashboard record from the project workspace:
 

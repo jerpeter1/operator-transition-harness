@@ -1,16 +1,16 @@
 {
   "schema_version": 2,
   "mode": "published-snapshot",
-  "generated_at": "2026-11-05T15:03:01.677677+00:00",
+  "generated_at": "2026-11-05T15:49:50.555546+00:00",
   "project": {
     "observed_at": "2026-11-05T14:33:39.285039+00:00",
     "milestone": "SNO + exploratory GitOps fixture qualification complete",
-    "next": "Agree recovery/outage limits, qualify HA capacity and routing, and validate identity-scoped node joining before any node addition. Bind the remaining operator fixtures.",
+    "next": "Review blocked GITOPS-01 preparation. Decide whether to authorize boot staging only, then independently bind guest keys and qualify capacity/routing; CSR approval and topology confirmation stay separately gated.",
     "scope": "Historical qualification evidence. Current cluster health requires a new observation. A sampled HTTP observation is not a recovery SLA or a transition verdict."
   },
   "host": {
     "state": "stopped",
-    "observed_at": "2026-11-05T15:03:05.890565+00:00",
+    "observed_at": "2026-11-05T15:49:54.987805+00:00",
     "checks": "Host stopped; runtime health checks do not apply."
   },
   "sno": {
@@ -53,7 +53,7 @@
     "detail": "Transition cases not run. The successful fixture observation is separate."
   },
   "jira": {
-    "observed_at": "2026-11-05T15:03:03.329228+00:00"
+    "observed_at": "2026-11-05T15:49:52.440918+00:00"
   },
   "tasks": [
     {
@@ -84,13 +84,13 @@
       "key": "OCPEDGE-3186",
       "title": "Bind releases and acceptance criteria",
       "status": "To Do",
-      "detail": "GitOps image/source binding recorded; outage/recovery limits and other bindings remain open."
+      "detail": "GITOPS-01: exploratory 30-minute convergence limit agreed; outages measured without an outage SLA. Other operator contracts remain open."
     },
     {
       "key": "OCPEDGE-3187",
       "title": "Implement shared harness",
       "status": "In Progress",
-      "detail": "Private PRs: evidence checks, stale-heartbeat guard, GitOps fixture and HTTP acceptance."
+      "detail": "Private PRs: fixture, evidence checks, scoped CSR validator and transition authorization guards. Scoped join integration prepared; live prerequisites remain blocked."
     },
     {
       "key": "OCPEDGE-3188",
@@ -147,5 +147,17 @@
       "cases_total": 3
     }
   ],
-  "revision": "5dcbeb0d22e26232"
+  "preparation": {
+    "status": "Blocked before execution",
+    "observed_at": "2026-11-05T15:29:22.419893+00:00",
+    "contract": "Exploratory \u00b7 30-minute convergence from confirmed CLI invocation \u00b7 outages measured, no outage SLA",
+    "capacity": "Planning only: 57,344 MiB guest RAM on 63,000 MiB host; 1,560 MiB left after 4-GiB host reserve. Three-node runtime remains unqualified.",
+    "blockers": [
+      "Fresh running SNO/GitOps baseline and independently verified node key pins",
+      "Independent guest key binding and separate staging / CSR / confirmation permissions",
+      "Three-node runtime capacity and HA gateway/DNS/routing qualification"
+    ],
+    "boundary": "No nodes added, CSR approvals, network changes or topology transition. Separate staging and confirmation authorizations remain closed."
+  },
+  "revision": "32c745ffd3a5fc47"
 }

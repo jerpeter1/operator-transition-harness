@@ -77,5 +77,33 @@ class RecordTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'Inconsistent'):
                 monitor.project_record(root, {})
 
+    def test_blocked_preparation_preserves_historical_fixture_and_zero_cases(self):
+        workspace = ROOT.parents[1]
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            binding = root / 'repos/operator-transition-harness/fixtures/gitops-http/binding.json'
+            binding.parent.mkdir(parents=True)
+            binding.write_text((workspace / 'repos/operator-transition-harness/fixtures/gitops-http/binding.json').read_text())
+            preparation = {'status': 'Blocked', 'transition_case_status': 'Not run',
+                           'node_addition_ready': False, 'topology_confirmation_ready': False,
+                           'host_inventory_observed_at': '2026-11-05T15:29:22Z',
+                           'contract': {'convergence_seconds': 1800, 'outage_limit_seconds': None},
+                           'capacity': {'guest_memory_mib': 57344, 'host_memory_mib': 63000,
+                                        'memory_margin_after_reserve_mib': 1560},
+                           'private_inventory': 'must never be copied'}
+            target = root / 'lab/gitops-01-readiness.json'
+            target.parent.mkdir()
+            target.write_text(json.dumps(preparation))
+            result = monitor.project_record(root, {})
+            self.assertEqual(result['transitions']['completed'], 0)
+            self.assertEqual(result['http']['successful_samples'], 600)
+            self.assertEqual(result['preparation']['status'], 'Blocked before execution')
+            self.assertNotIn('must never be copied', json.dumps(result))
+            self.assertIn('30-minute', result['preparation']['contract'])
+            preparation['node_addition_ready'] = True
+            target.write_text(json.dumps(preparation))
+            with self.assertRaisesRegex(ValueError, 'inconsistent'):
+                monitor.project_record(root, {})
+
 if __name__ == '__main__':
     unittest.main()

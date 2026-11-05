@@ -80,6 +80,17 @@ function render(data) {
   text('qualification-note', 'Observed ' + formatTime(data.http.finished_at) + '. ' + data.project.scope);
   text('transition-count', data.transitions.completed + ' / ' + data.transitions.total);
   text('transition-detail', data.transitions.detail);
+  const preparation = data.preparation;
+  const preparationPanel = document.getElementById('transition-preparation');
+  if (preparationPanel) preparationPanel.hidden = !preparation;
+  if (preparation) {
+    text('preparation-status', preparation.status);
+    text('preparation-contract', preparation.contract);
+    text('preparation-capacity', preparation.capacity);
+    text('preparation-blockers', preparation.blockers.join(' · '));
+    text('preparation-boundary', preparation.boundary);
+    text('preparation-stamp', 'Host inventory observed ' + formatTime(preparation.observed_at) + '. Preparation does not establish current cluster health.');
+  }
   const done = data.tasks.filter(task => ['Closed', 'Done'].includes(task.status)).length;
   text('delivery-count', done + ' / ' + data.tasks.length);
   $('delivery-progress').style.width = (100 * done / Math.max(1, data.tasks.length)) + '%';

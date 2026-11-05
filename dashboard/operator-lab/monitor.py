@@ -21,8 +21,8 @@ TASK_DETAILS = {
     '3183': 'Pinned-source audit delivered; installed GitOps source now bound separately.',
     '3184': '15-case transition matrix delivered; transition cases remain Not run.',
     '3185': 'SNO prerequisites passed; cleanly stopped. HA capacity and routing remain open.',
-    '3186': 'GitOps image/source binding recorded; outage/recovery limits and other bindings remain open.',
-    '3187': 'Private PRs: evidence checks, stale-heartbeat guard, GitOps fixture and HTTP acceptance.',
+    '3186': 'GITOPS-01: exploratory 30-minute convergence limit agreed; outages measured without an outage SLA. Other operator contracts remain open.',
+    '3187': 'Private PRs: fixture, evidence checks, scoped CSR validator and transition authorization guards. Scoped join integration prepared; live prerequisites remain blocked.',
     '3188': '0/15 transition cases run. The GitOps fixture observation is a prerequisite result.',
     '3189': 'Repeatable CI integration remains to do.',
 }
@@ -124,6 +124,26 @@ def project_record(project_root, previous):
     }
     for operator in data['operators']:
         operator.update(cases_completed=0, cases_total=3)
+    preparation_path = project_root / 'lab/gitops-01-readiness.json'
+    if preparation_path.exists():
+        preparation = json.loads(preparation_path.read_text())
+        if (preparation['status'] != 'Blocked' or preparation['transition_case_status'] != 'Not run'
+                or preparation['node_addition_ready'] is not False
+                or preparation['topology_confirmation_ready'] is not False
+                or preparation['contract']['convergence_seconds'] != 1800
+                or preparation['contract']['outage_limit_seconds'] is not None):
+            raise ValueError('Preparation binding is inconsistent; cannot imply transition readiness')
+        capacity = preparation['capacity']
+        data['preparation'] = {
+            'status': 'Blocked before execution', 'observed_at': preparation['host_inventory_observed_at'],
+            'contract': 'Exploratory · 30-minute convergence from confirmed CLI invocation · outages measured, no outage SLA',
+            'capacity': f"Planning only: {capacity['guest_memory_mib']:,} MiB guest RAM on {capacity['host_memory_mib']:,} MiB host; {capacity['memory_margin_after_reserve_mib']:,} MiB left after 4-GiB host reserve. Three-node runtime remains unqualified.",
+            'blockers': ['Fresh running SNO/GitOps baseline and independently verified node key pins',
+                         'Independent guest key binding and separate staging / CSR / confirmation permissions',
+                         'Three-node runtime capacity and HA gateway/DNS/routing qualification'],
+            'boundary': 'No nodes added, CSR approvals, network changes or topology transition. Separate staging and confirmation authorizations remain closed.',
+        }
+        data['project']['next'] = 'Review blocked GITOPS-01 preparation. Decide whether to authorize boot staging only, then independently bind guest keys and qualify capacity/routing; CSR approval and topology confirmation stay separately gated.'
     data['revision'] = revision(data)
     return data
 
