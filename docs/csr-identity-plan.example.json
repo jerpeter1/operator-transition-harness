@@ -1,0 +1,53 @@
+{
+  "clusterID": null,
+  "eligibilityStartUtc": "2026-11-05T00:00:00Z",
+  "maxAgeSeconds": 1800,
+  "nodes": {
+    "master-1": {
+      "nodeName": "master-1",
+      "signers": {
+        "kubernetes.io/kube-apiserver-client-kubelet": {
+          "spkiSha256": null,
+          "permittedRequesters": ["system:node:master-1"],
+          "permittedGroups": ["system:nodes", "system:authenticated"],
+          "requiredGroups": ["system:nodes"],
+          "usages": ["digital signature", "key encipherment", "client auth"]
+        },
+        "kubernetes.io/kubelet-serving": {
+          "spkiSha256": null,
+          "permittedRequesters": ["system:node:master-1"],
+          "permittedGroups": ["system:nodes", "system:authenticated"],
+          "requiredGroups": ["system:nodes"],
+          "usages": ["digital signature", "key encipherment", "server auth"],
+          "sans": {
+            "dns": ["master-1", "master-1.example.invalid"],
+            "ip": ["192.0.2.21"]
+          }
+        }
+      }
+    },
+    "master-2": {
+      "nodeName": "master-2",
+      "signers": {
+        "kubernetes.io/kube-apiserver-client-kubelet": {
+          "spkiSha256": null,
+          "permittedRequesters": ["system:node:master-2"],
+          "permittedGroups": ["system:nodes", "system:authenticated"],
+          "requiredGroups": ["system:nodes"],
+          "usages": ["digital signature", "key encipherment", "client auth"]
+        },
+        "kubernetes.io/kubelet-serving": {
+          "spkiSha256": null,
+          "permittedRequesters": ["system:node:master-2"],
+          "permittedGroups": ["system:nodes", "system:authenticated"],
+          "requiredGroups": ["system:nodes"],
+          "usages": ["digital signature", "key encipherment", "server auth"],
+          "sans": {
+            "dns": ["master-2", "master-2.example.invalid"],
+            "ip": ["192.0.2.22"]
+          }
+        }
+      }
+    }
+  }
+}

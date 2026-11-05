@@ -1,0 +1,8 @@
+{
+  "toolbox_guarded_commit": "a6a82f83b0774e1f300cc2f8582481dad52972b4",
+  "files": {
+    "lab/approve-node-csrs.py": "8ebee4141b2d02729cd4a258ba0af30f01203bb43734d9da55324ce03cd648fc",
+    "lab/join-node-csrs.py": "d2b0b0268256761f5c512a7ad3a50c2d41e40c14f5c2fc99dd6be37bc8f428f0"
+  },
+  "scope": "Reviewed sources only; no cluster, key pins or host filesystem paths are bound by this file"
+}

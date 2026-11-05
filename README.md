@@ -91,8 +91,15 @@ python3 -m unittest lab/test_check_baseline.py lab/test_qualify_sno.py lab/test_
 
 ## Remaining integration
 
+GITOPS-01 has an agreed exploratory 30-minute convergence contract, scoped CSR
+validator, bounded join observer and offline convergence/HTTP summaries. Read the
+[blocked preparation and staged procedure](docs/gitops-01-readiness.md) and
+[sanitized host assessment](docs/gitops-01-readiness-20261105.json). The join
+observer defaults read-only; its explicit approval option can write certificates
+only under the independently pinned identity policy. No live transition has run.
+
 Operator fixtures/version bindings, per-operator lifecycle hooks and assertions,
-identity-scoped join approval, per-case JUnit, live transition testing, and CI
+remaining operator integration, per-case JUnit, live transition testing, and CI
 integration remain to be completed. Distinguish Passed, Failed, Blocked and Not
 run. Preserve failure evidence before any assisted recovery, including controller
 restarts, ingress resets or manual topology-status changes.

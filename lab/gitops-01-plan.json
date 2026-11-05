@@ -1,0 +1,12 @@
+{
+  "existing_sno": {"vcpus": 8, "memory_mib": 24576, "boot_disk_gib": 120},
+  "added_nodes": [
+    {"name": "master-1", "vcpus": 4, "memory_mib": 16384, "boot_disk_gib": 120},
+    {"name": "master-2", "vcpus": 4, "memory_mib": 16384, "boot_disk_gib": 120}
+  ],
+  "planning_policy": {"host_memory_reserve_mib": 4096, "host_disk_free_reserve_gib": 40, "maximum_vcpu_ratio": 2},
+  "policy_scope": "Planning guards only; no claim of three-node runtime qualification or fully reserved thin-disk growth",
+  "routing_required_ports": [6443, 80, 443, 22623],
+  "identity_pins_bound": false,
+  "runtime_three_node_qualified": false
+}
