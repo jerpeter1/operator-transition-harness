@@ -37,6 +37,7 @@ sno_libvirt_bridge: ostestbm
 
 # RHCOS live ISO path on hypervisor (auto-detected from release image if empty)
 sno_rhcos_live_iso: ""
+sno_expected_iso_sha256: ""
 
 # Timeouts
 sno_dns_transition_timeout_minutes: 20

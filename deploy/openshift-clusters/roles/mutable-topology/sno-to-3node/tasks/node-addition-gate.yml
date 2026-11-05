@@ -4,7 +4,7 @@
       - sno_allow_node_addition | default(false) | bool
     fail_msg: >-
       Node addition is not authorized. No role preflight, DNS repair, ignition,
-      VM cleanup/creation, boot, or topology task has run. The existing
+      VM creation, boot, or topology task has run. The existing
       stop_before_transition_confirm flag stops only in Phase 8, after nodes,
       etcd, HAProxy and DNS have already changed; it is not a dry run.
       Complete the read-only readiness procedure and obtain explicit node-addition

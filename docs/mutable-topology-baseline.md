@@ -44,12 +44,16 @@ Ansible must be available on `PATH`. To select a particular executable, set `SNO
 SNO_TEST_ANSIBLE_PLAYBOOK=/path/to/ansible-playbook python3 hack/test-sno-transition-guards.py
 ```
 
-The suite covers the three default-deny gates, their explicit opt-ins, failed CSR retrieval and malformed CSR responses.
+The suite covers the default-deny gates, scoped CSR failures, staging collisions,
+cluster-operator capture/health checks, and secure boot-path requirements.
 
 ## Node-addition authorization boundary
 
 `sno_allow_node_addition` defaults to false. The first task denies entry before
-preflight itself, which can repair DNS, and before ignition or VM cleanup.
+preflight itself, which can repair DNS, and before ignition or VM creation. When
+the boot checkpoint is enabled, a read-only target collision guard also runs
+before preflight and refuses existing target domains, boot-disk files, or
+conflicting DHCP/DNS reservations. It never deletes or reuses them.
 `stop_before_transition_confirm` remains a separate Phase 8 stop and must never
 be used to qualify an unchanged SNO. Explicit node-addition permission is a
 necessary gate, not evidence that capacity, routing, CSR identities or workload
@@ -61,13 +65,18 @@ The `sno_vm_vcpus`, `sno_vm_ram_mb`, and `sno_vm_disk_gb` variables describe
 `sno_allow_topology_confirmation` also defaults to false and is checked immediately
 before the CLI `--confirm` invocation. Node-addition permission does not authorize
 confirmation. Keep both gates false for read-only preparation. Do not bypass the
-entry gate with task-selection flags. A whole-playbook rerun is not a safe resume:
-VM cleanup and network reconfiguration require review of the actual staged state.
+entry gate with task-selection flags. A whole-playbook rerun is not a safe resume;
+review actual guest and network state before any continuation.
 
 `sno_stop_after_node_boot=true` now ends after boot and before the role's CSR
 approval, etcd wait or network transition. Cluster controllers remain active.
 This checkpoint permits independent guest-key binding without a provisioning
-rerun. A separately authorized standalone bounded join observer in harness PR #1
+rerun. Staging requires a preinstalled `coreos-installer`, explicitly bound ISO
+path and SHA-256, strict MCS CA validation, and KVM-backed guests; installation
+uses the ISO's local payload with `--offline`. Cluster operator capture and
+structure failures always stop preflight, and degraded operators stop unless
+`sno_allow_transition_with_warnings=true` is explicitly set. A separately
+authorized standalone bounded join observer in harness PR #1
 creates no guests and changes no networking/topology.
 
 The optional `sno_use_identity_csr_join=true` path requires private regular

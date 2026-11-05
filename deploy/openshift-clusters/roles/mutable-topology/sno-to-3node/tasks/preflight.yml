@@ -122,26 +122,84 @@
     msg: "{{ etcd_pods_raw.stdout }}"
 
 - name: "[preflight] Check for degraded cluster operators"
-  shell: |
-    DEGRADED=$(oc get co -o json | jq -r '[.items[] | select(.status.conditions[] | select(.type=="Degraded" and .status=="True")) | .metadata.name] | join(", ")')
-    if [ -n "$DEGRADED" ]; then
-      echo "Degraded COs: $DEGRADED"
-      exit 1
-    fi
-    echo "All cluster operators healthy"
+  ansible.builtin.command: oc get co -o json --request-timeout=30s
   environment: "{{ sno_oc_env }}"
-  register: co_check
+  register: co_capture
   changed_when: false
-  failed_when: false
 
-- name: "[preflight] Display CO status"
-  debug:
-    msg: "{{ co_check.stdout }}"
+- name: "[preflight] Parse cluster operator capture"
+  ansible.builtin.set_fact:
+    sno_co_data: "{{ co_capture.stdout | from_json }}"
 
-- name: "[preflight] Warn if COs degraded"
-  debug:
-    msg: "WARNING: Some COs are degraded. Proceeding anyway."
-  when: co_check.rc != 0
+- name: "[preflight] Require a non-empty cluster operator list"
+  ansible.builtin.assert:
+    that:
+      - sno_co_data is mapping
+      - sno_co_data['items'] is defined
+      - sno_co_data['items'] is sequence
+      - sno_co_data['items'] is not string
+      - sno_co_data['items'] | length > 0
+    fail_msg: "Cluster operator capture is empty or malformed; refusing to stage nodes."
+
+- name: "[preflight] Validate captured cluster operator condition structure"
+  ansible.builtin.assert:
+    that:
+      - item is mapping
+      - item.metadata is mapping
+      - item.metadata.name is defined
+      - item.status is mapping
+      - item.status.conditions is defined
+      - item.status.conditions is sequence
+      - item.status.conditions is not string
+      - item.status.conditions | select('mapping') | list | length == item.status.conditions | length
+    fail_msg: "Cluster operator capture contains a malformed operator or conditions list."
+  loop: "{{ sno_co_data['items'] }}"
+
+- name: "[preflight] Flatten captured cluster operator conditions"
+  ansible.builtin.set_fact:
+    sno_co_conditions: "{{ sno_co_data['items'] | map(attribute='status.conditions') | flatten }}"
+
+- name: "[preflight] Validate captured condition fields"
+  ansible.builtin.assert:
+    that:
+      - item is mapping
+      - item.type is defined
+      - item.status is defined
+      - item.status in ['True', 'False', 'Unknown']
+    fail_msg: "Cluster operator capture contains a malformed condition."
+  loop: "{{ sno_co_conditions }}"
+
+- name: "[preflight] Require one Available, Progressing, and Degraded condition per operator"
+  ansible.builtin.assert:
+    that:
+      - item.status.conditions | selectattr('type', 'equalto', 'Available') | list | length == 1
+      - item.status.conditions | selectattr('type', 'equalto', 'Progressing') | list | length == 1
+      - item.status.conditions | selectattr('type', 'equalto', 'Degraded') | list | length == 1
+    fail_msg: "Cluster operator {{ item.metadata.name }} is missing or duplicates required status conditions."
+  loop: "{{ sno_co_data['items'] }}"
+
+- name: "[preflight] Collect operators that are not healthy"
+  ansible.builtin.set_fact:
+    sno_operator_warnings: "{{ sno_operator_warnings | default([]) + [item.metadata.name] }}"
+  loop: "{{ sno_co_data['items'] }}"
+  when: >-
+    (item.status.conditions | selectattr('type', 'equalto', 'Available') | map(attribute='status') | first) != 'True'
+    or (item.status.conditions | selectattr('type', 'equalto', 'Progressing') | map(attribute='status') | first) != 'False'
+    or (item.status.conditions | selectattr('type', 'equalto', 'Degraded') | map(attribute='status') | first) != 'False'
+
+- name: "[preflight] Refuse unhealthy operators unless explicitly overridden"
+  ansible.builtin.assert:
+    that:
+      - (sno_operator_warnings | default([]) | length == 0) or (sno_allow_transition_with_warnings | default(false) | bool)
+    fail_msg: >-
+      Unhealthy cluster operators {{ sno_operator_warnings | default([]) | join(', ') }};
+      refusing to continue unless sno_allow_transition_with_warnings=true.
+
+- name: "[preflight] Display cluster operator status"
+  ansible.builtin.debug:
+    msg: >-
+      {{ 'All cluster operators are healthy.' if sno_operator_warnings | default([]) | length == 0
+         else 'Proceeding with explicit warning override for: ' ~ (sno_operator_warnings | join(', ')) }}
 
 - name: "[preflight] Check if api-int DNS exists"
   shell: |

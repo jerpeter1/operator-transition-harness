@@ -62,6 +62,26 @@ elif args[:2] == ["get", "csr"]:
     }
     response = responses.get(mode, responses["valid"])
     print(response if isinstance(response, str) else json.dumps(response))
+elif args[:2] == ["get", "co"]:
+    mode = os.environ.get("FAKE_CO_MODE", "healthy")
+    if mode == "failed":
+        sys.exit(24)
+    responses = {
+        "healthy": {"items": [{"metadata": {"name": "machine-api"}, "status": {"conditions": [
+            {"type": "Available", "status": "True"},
+            {"type": "Progressing", "status": "False"},
+            {"type": "Degraded", "status": "False"},
+        ]}}]},
+        "degraded": {"items": [{"metadata": {"name": "network"}, "status": {"conditions": [
+            {"type": "Available", "status": "True"},
+            {"type": "Progressing", "status": "False"},
+            {"type": "Degraded", "status": "True"},
+        ]}}]},
+        "malformed": "{not json",
+        "empty": {"items": []},
+    }
+    response = responses[mode]
+    print(response if isinstance(response, str) else json.dumps(response))
 elif args[:2] == ["adm", "certificate"] and len(args) >= 4 and args[2] == "approve":
     print("approved")
 elif args[:2] == ["get", "nodes"] and "--no-headers" in args:
@@ -76,7 +96,15 @@ elif args[:2] == ["patch", "infrastructure"]:
 
 
 class TransitionGuardTests(unittest.TestCase):
-    def run_tasks(self, task_file, variables, csr_mode='valid', start_at=None):
+    def test_boot_stage_requires_bound_media_before_any_guest_action(self):
+        _, returncode, output, commands = self.run_tasks('boot-stage-image.yml', {})
+        self.assertNotEqual(returncode, 0, output)
+        self.assertIn('Boot staging requires an explicitly extracted payload ISO', output)
+        self.assertEqual(commands, '')
+
+    def run_tasks(self, task_file, variables, csr_mode='valid', start_at=None,
+                  co_mode='healthy', domain_collision=False, disk_collision=False,
+                  network_collision=False):
         case_dir = tempfile.TemporaryDirectory(prefix='transition-guard-', dir=tempfile.gettempdir())
         self.addCleanup(case_dir.cleanup)
         case = Path(case_dir.name)
@@ -85,6 +113,19 @@ class TransitionGuardTests(unittest.TestCase):
         fake_oc = fake_bin / 'oc'
         fake_oc.write_text(FAKE_OC)
         fake_oc.chmod(0o755)
+        fake_sudo = fake_bin / 'sudo'
+        fake_sudo.write_text('#!/bin/sh\nexec "$@"\n')
+        fake_sudo.chmod(0o755)
+        fake_virsh = fake_bin / 'virsh'
+        fake_virsh.write_text(
+            '#!/bin/sh\n'
+            'if [ "$1" = "list" ]; then\n'
+            '  printf "%s\\n" "$FAKE_VIRSH_DOMAINS"\n'
+            'elif [ "$1" = "net-dumpxml" ]; then\n'
+            '  printf "%s\\n" "$FAKE_NET_XML"\n'
+            'else exit 2; fi\n'
+        )
+        fake_virsh.chmod(0o755)
         ansible_tmp = case / 'ansible-tmp'
         ansible_tmp.mkdir()
         ansible_home = case / 'ansible-home'
@@ -100,6 +141,12 @@ class TransitionGuardTests(unittest.TestCase):
             'FAKE_OC_LOG': str(log),
             'FAKE_OC_STATE': str(state),
             'FAKE_CSR_MODE': csr_mode,
+            'FAKE_CO_MODE': co_mode,
+            'FAKE_VIRSH_DOMAINS': 'ostest_master_1' if domain_collision else '',
+            'FAKE_NET_XML': (
+                '<network><ip><dhcp><host mac="52:54:00:00:00:01" ip="192.168.111.21" /></dhcp></ip></network>'
+                if network_collision else '<network><ip><dhcp /></ip></network>'
+            ),
             'ANSIBLE_CONFIG': str(config),
             'ANSIBLE_LOCAL_TEMP': str(ansible_tmp),
             'ANSIBLE_HOME': str(ansible_home),
@@ -111,9 +158,18 @@ class TransitionGuardTests(unittest.TestCase):
             '      KUBECONFIG: /mock/kubeconfig',
             '      PATH: "{{ lookup(\'env\', \'PATH\') }}"',
             '    sno_node_join_timeout_minutes: 1',
+            '    sno_new_nodes:',
+            '      - {name: ostest_master_1, hostname: master-1, ip: 192.168.111.21}',
+            '      - {name: ostest_master_2, hostname: master-2, ip: 192.168.111.22}',
+            f'    sno_vm_image_dir: {case / "images"}',
+            '    sno_libvirt_network: ostestbm',
         ]
         var_lines.extend(f'    {key}: {json.dumps(value)}' for key, value in variables.items())
         playbook = case / 'playbook.yml'
+        image_dir = case / 'images'
+        image_dir.mkdir()
+        if disk_collision:
+            (image_dir / 'ostest_master_1.qcow2').write_bytes(b'fixture')
         playbook.write_text(
             '- hosts: localhost\n'
             '  connection: local\n'
@@ -176,6 +232,58 @@ class TransitionGuardTests(unittest.TestCase):
         main = (ROLE_TASKS / 'main.yml').read_text()
         self.assertLess(main.index('import_tasks: node-boot-stop.yml'), main.index('import_tasks: wait-nodes.yml'))
         self.assertLess(main.index('import_tasks: node-boot-stop.yml'), main.index('import_tasks: haproxy-setup.yml'))
+
+    def test_staging_collision_guard_refuses_existing_domains_disks_and_network_records(self):
+        for collision in ('domain', 'disk', 'network'):
+            with self.subTest(collision=collision):
+                _, returncode, output, commands = self.run_tasks(
+                    'target-collision-guard.yml', {},
+                    domain_collision=collision == 'domain',
+                    disk_collision=collision == 'disk',
+                    network_collision=collision == 'network',
+                )
+                self.assertNotEqual(returncode, 0, output)
+                self.assertIn('staging-guard', output)
+
+        main = (ROLE_TASKS / 'main.yml').read_text()
+        self.assertLess(main.index('import_tasks: node-addition-gate.yml'),
+                        main.index('import_tasks: target-collision-guard.yml'))
+        self.assertLess(main.index('import_tasks: target-collision-guard.yml'),
+                        main.index('import_tasks: preflight.yml'))
+
+    def test_operator_capture_failures_and_degradation_fail_closed(self):
+        for mode, expected in (('failed', 'non-zero return code'),
+                               ('malformed', 'from_json'),
+                               ('empty', 'empty or malformed'),
+                               ('degraded', 'Unhealthy cluster operators')):
+            with self.subTest(mode=mode):
+                _, returncode, output, _ = self.run_tasks(
+                    'preflight.yml', {'sno_allow_transition_with_warnings': False},
+                    co_mode=mode,
+                    start_at='[preflight] Check for degraded cluster operators',
+                )
+                self.assertNotEqual(returncode, 0, output)
+                self.assertIn(expected, output)
+
+    def test_boot_path_requires_strict_trust_offline_install_and_kvm(self):
+        boot = (ROLE_TASKS / 'boot-nodes.yml').read_text()
+        create = (ROLE_TASKS / 'create-vms.yml').read_text()
+        ignition = (ROLE_TASKS / 'ignition.yml').read_text()
+        installer = (ROLE_TASKS.parent / 'templates/auto-install.ign.j2').read_text()
+        self.assertEqual(boot.count('--virt-type kvm'), 1)
+        self.assertIn('--cpu host-model', boot)
+        self.assertIn('--virt-type kvm', create)
+        self.assertIn('--cpu host-model', create)
+        self.assertNotIn('--insecure', installer)
+        self.assertIn('--offline', installer)
+        self.assertNotIn('curl -sk', ignition)
+        self.assertIn('--fail', ignition)
+        self.assertIn('--cacert /tmp/sno-mcs-ca.crt', ignition)
+        self.assertIn('--max-time 10', ignition)
+        self.assertIn('mcs_ca_raw.stdout | trim | length > 0', ignition)
+        self.assertIn('failed_when: mcs_health.rc != 0', ignition)
+        self.assertIn('command -v coreos-installer', boot)
+        self.assertNotIn('dnf install', boot)
 
     def test_identity_csr_approval_requires_separate_permission(self):
         _, returncode, output, commands = self.run_tasks(

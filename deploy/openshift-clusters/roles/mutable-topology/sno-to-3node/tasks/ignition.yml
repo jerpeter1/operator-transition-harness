@@ -10,6 +10,18 @@
   set_fact:
     sno_mcs_ca_b64: "{{ mcs_ca_raw.stdout | b64encode }}"
 
+- name: "[ignition] Require a non-empty cluster MCS CA bundle"
+  ansible.builtin.assert:
+    that:
+      - mcs_ca_raw.stdout | trim | length > 0
+    fail_msg: "The cluster returned an empty MCS CA bundle; refusing to stage ignition."
+
+- name: "[ignition] Write cluster MCS CA for strict health check"
+  ansible.builtin.copy:
+    content: "{{ mcs_ca_raw.stdout }}"
+    dest: /tmp/sno-mcs-ca.crt
+    mode: '0600'
+
 - name: "[ignition] Generate master.ign from template"
   template:
     src: master.ign.j2
@@ -18,10 +30,12 @@
 
 - name: "[ignition] Verify MCS reachability"
   shell: |
-    curl -sk --max-time 10 https://api-int.{{ sno_cluster_domain }}:22623/healthz
+    curl --fail --silent --show-error --max-time 10 \
+      --cacert /tmp/sno-mcs-ca.crt \
+      https://api-int.{{ sno_cluster_domain }}:22623/healthz
   register: mcs_health
   changed_when: false
-  failed_when: false
+  failed_when: mcs_health.rc != 0
 
 - name: "[ignition] Display MCS status"
   debug:
