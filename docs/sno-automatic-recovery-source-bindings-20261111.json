@@ -1,6 +1,6 @@
 {
   "prepared_at": "2026-11-11",
-  "status": "Proposed; not executed",
+  "status": "Preparation/source record; subsequently approved and executed; see execution_record",
   "payload_digest": "sha256:7ff38a397758086946e04ec5805dfe1f975bb005bb5853aeed50821fca5a6f1c",
   "provenance": "Payload component source annotations matched to captured static-pod image digests; not reproducible-build attestation",
   "components": {
@@ -87,6 +87,7 @@
     "manual_repairs_and_approvals": false,
     "automatic_certificate_changes_included": true
   },
-  "execution_authorized": false,
-  "compute_last_verified_state": "stopped"
+  "compute_last_verified_state": "stopped",
+  "execution_authorized_at_preparation": false,
+  "execution_record": "sno-automatic-recovery-results-20261111.json"
 }

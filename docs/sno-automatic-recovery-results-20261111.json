@@ -1,0 +1,74 @@
+{
+  "status": "API/KCM recovered automatically; SNO kubelet approval gated",
+  "window_started_utc": "2026-11-11T15:20:14.833223Z",
+  "observation_last_captured_utc": "2026-11-11T15:36:23.316284+00:00",
+  "compute_stopped_utc": "2026-11-11T15:38:07.073114+00:00",
+  "window_elapsed_seconds": 1072.239891,
+  "normal_api_readiness": {
+    "passed": true,
+    "captured_passes": 8,
+    "first_pass_utc": "2026-11-11T15:29:23.310196Z",
+    "last_pass_utc": "2026-11-11T15:36:23.316284+00:00",
+    "full_window_sla_claimed": false
+  },
+  "recovery_tls": {
+    "verified_against_prior_trusted_root": true,
+    "sni_identity": "localhost-recovery",
+    "protected_admin_api_reads": true,
+    "persisted_trust_or_credential_changes": false
+  },
+  "renewed_certificates": {
+    "api_serving": {
+      "chain_hostname_server_purpose_verified": true,
+      "not_before_utc": "2026-11-11T15:29:05Z",
+      "not_after_utc": "2026-11-12T03:29:06Z"
+    },
+    "kcm_client": {
+      "chain_client_purpose_verified": true,
+      "not_before_utc": "2026-11-11T15:29:05Z",
+      "not_after_utc": "2026-11-12T03:29:06Z",
+      "lease_renewal_fresh": true,
+      "exact_audit_credential_fingerprint_match": true,
+      "matching_completed_allowed_updates": 50,
+      "matching_audit_span_seconds": 147.314526
+    }
+  },
+  "pki_management_mode": "Default",
+  "short_cert_rotation_feature": "Disabled",
+  "manual_csr_approvals": 0,
+  "manual_certificate_repairs": 0,
+  "automatic_csr_observation": {
+    "pending_count": 6,
+    "historical_pending_unchanged": 5,
+    "additional_sno_pending_created_utc": "2026-11-11T15:29:11Z",
+    "new_approved_or_issued_requests_observed": 0,
+    "unobserved_intervals_not_qualified": true
+  },
+  "sno": {
+    "registered_nodes": 1,
+    "prior_uid_machine_identity_match": true,
+    "last_ready_heartbeat_utc": "2026-11-05T19:15:49Z",
+    "current_kubelet_client_and_serving_expiry_utc": "2026-11-05T20:28:24Z",
+    "independent_pending_key_possession": "Unestablished",
+    "health_qualified": false
+  },
+  "gitops_health_qualified": false,
+  "transition_cases": "All15 Not run",
+  "topology_confirmed": false,
+  "compute": {
+    "host_state": "stopped",
+    "guests": "all3 clean shutdown",
+    "forced_shutdown": false,
+    "observed_utc": "2026-11-11T15:38:07.073114+00:00",
+    "autostop": "preserved"
+  },
+  "staged_guests": "Stayed off",
+  "interventions": [
+    "Observer startup timing corrected after first cleanly parked attempt; one targeted retry retained original deadline",
+    "Observer log-stream sampling refined; exact audit credential proof resolved extra log-marker false negative; local observer interrupted through finally parking after success"
+  ],
+  "raw_observer_exit": 130,
+  "raw_observer_stop_label": "Instrumentation placeholder; independent decision retained separately",
+  "next_action": "Prepare exact existing-SNO kubelet credential-recovery mutation with explicit trust model and independently verified guest-held key binding; separate authorization required",
+  "private_evidence": "Not exported"
+}

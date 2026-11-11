@@ -1,7 +1,8 @@
 # Proposed SNO automatic certificate-recovery observation
 
 Prepared November 11, 2026 after the [certificate assessment](sno-certificate-assessment-20261111.md).
-**Ready for execution review; not run.** The lab remains stopped. This scope
+**Approved and executed; [results](sno-automatic-recovery-results-20261111.md).**
+The remainder preserves the reviewed scope. The lab is stopped after the run. This scope
 replaces Phase A's stop-on-normal-API-TLS-failure rule only for the bounded run
 below. It permits observing built-in recovery through a separately verified
 recovery TLS identity; it does not permit skipping certificate verification.
