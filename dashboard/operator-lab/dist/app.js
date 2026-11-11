@@ -77,7 +77,24 @@ function render(data) {
   text('gitops-result-detail', data.gitops.detail);
   text('http-result', data.http.successful_samples + ' / ' + data.http.samples);
   text('http-result-detail', data.http.detail);
-  text('qualification-note', 'Observed ' + formatTime(data.http.finished_at) + '. ' + data.project.scope);
+  text('qualification-note', 'Historical fixture observed ' + formatTime(data.http.finished_at) + '. ' + data.project.scope);
+  const enrollment = data.enrollment;
+  const enrollmentPanel = $('latest-enrollment');
+  if (enrollmentPanel) enrollmentPanel.hidden = !enrollment;
+  if (enrollment) {
+    text('enrollment-heading', enrollment.status);
+    text('enrollment-status', 'Passed snapshot · parked');
+    text('enrollment-ready', enrollment.ready_controlplanes + ' / 3 Ready');
+    text('enrollment-etcd', enrollment.etcd_voters + ' healthy etcd voters · observed ' + formatTime(enrollment.etcd_observed_at));
+    text('enrollment-credentials', enrollment.controlled_keys + ' keys · ' + enrollment.controlled_csrs + ' CSRs');
+    text('enrollment-credential-detail', enrollment.protected_serving_approvals + ' protected serving approvals · ' + enrollment.manual_client_approvals + ' manual client approvals · ' + enrollment.stop_start_cycles + ' stop/start cycles');
+    text('enrollment-http', enrollment.http.successful_samples + ' / ' + enrollment.http.samples + ' recorded');
+    text('enrollment-http-detail', '0 failures · 0 missed slots. Planned 2,700-second window incomplete; availability ' + enrollment.http.availability + '.');
+    text('enrollment-topology', 'Observed topology: ' + enrollment.topology + '. Transition cases: ' + enrollment.transition_cases + '.');
+    text('enrollment-boundary', enrollment.boundary);
+    text('enrollment-next', 'Next: ' + enrollment.next);
+    text('enrollment-stamp', 'Enrollment snapshot completed ' + formatTime(enrollment.observed_at) + '. ' + (enrollment.http.historical_fixture ? 'The 600/600 fixture card above remains the separate Nov 5 historical result.' : ''));
+  }
   text('transition-count', data.transitions.completed + ' / ' + data.transitions.total);
   text('transition-detail', data.transitions.detail);
   const preparation = data.preparation;

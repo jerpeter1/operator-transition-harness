@@ -1,21 +1,21 @@
 {
   "schema_version": 2,
   "mode": "published-snapshot",
-  "generated_at": "2026-11-05T21:23:57.804539+00:00",
+  "generated_at": "2026-11-11T19:59:03.911755+00:00",
   "project": {
-    "observed_at": "2026-11-05T21:19:15Z",
-    "milestone": "Trusted guest diagnosis complete; certificate recovery blocked",
-    "next": "Prepare a bounded SNO certificate-recovery procedure, including signing-chain validity and exact identity checks, before requesting recovery authorization. Requalify SNO and GitOps after recovery; new-node approvals and topology confirmation remain separately gated.",
+    "observed_at": "2026-11-11T18:56:33.797719+00:00",
+    "milestone": "Three control planes enrolled; final snapshot passed and lab parked",
+    "next": "Qualify HA routing and DNS, then review the pinned topology schema before any convergence evaluation.",
     "scope": "Historical qualification evidence. Current cluster health requires a new observation. A sampled HTTP observation is not a recovery SLA or a transition verdict."
   },
   "host": {
     "state": "stopped",
-    "observed_at": "2026-11-05T21:24:03.429853+00:00",
+    "observed_at": "2026-11-11T19:59:07.843740+00:00",
     "checks": "Host stopped; runtime health checks do not apply."
   },
   "sno": {
-    "state": "Recovery blocked",
-    "detail": "Read-only offline public SSH host keys established strict access to both staged guests. Kubelet and CRI-O run; first-boot image pull completed successfully. Five pending client CSRs observed: one for SNO and two per new guest. The SNO client certificate expired at 20:28:24 UTC; its cached Ready heartbeat is from 19:15:49 UTC. Current SNO and GitOps health are unqualified. Historical fixture and boot-stage observations remain dated evidence."
+    "state": "Three control planes enrolled \u00b7 parked",
+    "detail": "Existing cluster and node identities preserved. Final Nov 11 platform snapshot passed; all three guests and host were cleanly stopped."
   },
   "kvm": "Guest KVM enabled and verified Nov 5; deeper guest VM execution unqualified.",
   "autostop": "Four-hour safeguard preserved; verified active before clean shutdown.",
@@ -24,12 +24,12 @@
     "observed_at": "2026-11-04T21:25:55Z"
   },
   "qualification": {
-    "status": "Current health unqualified",
-    "detail": "Expired SNO kubelet client certificate. Last Ready heartbeat: 2026-11-05T19:15:49Z. Earlier prerequisite passes remain historical."
+    "status": "Passed Nov 11 snapshot \u00b7 lab now parked",
+    "detail": "Three fresh Ready control planes; healthy completed pinned release and master pool. This dated snapshot is not live health."
   },
   "gitops": {
-    "status": "Current health unqualified",
-    "detail": "Earlier pinned non-HA fixture passed. No fresh Synced/Healthy or HTTP verdict during certificate failure.",
+    "status": "Synced / Healthy at Nov 11 snapshot",
+    "detail": "Exploratory non-HA Application \u00b7 pinned revision and image \u00b7 restricted-v2. Declared 5.1 support remains unestablished.",
     "compatibility": "Explicit user-approved exploratory installation on OpenShift 5.1 nightly; declared compatibility remains unestablished. Installed image/source revisions are bound in the private qualification report."
   },
   "http": {
@@ -53,7 +53,7 @@
     "detail": "Transition cases not run. The successful fixture observation is separate."
   },
   "jira": {
-    "observed_at": "2026-11-05T21:24:00.855343+00:00"
+    "observed_at": "2026-11-11T19:59:05.314171+00:00"
   },
   "tasks": [
     {
@@ -78,7 +78,7 @@
       "key": "OCPEDGE-3185",
       "title": "Provision and qualify the lab",
       "status": "In Progress",
-      "detail": "Historical SNO qualification passed; latest diagnosis found expired kubelet client certificate and stale heartbeat. Compute parked; recovery open."
+      "detail": "Nov 11 snapshot: three Ready control planes and three healthy etcd voters; lab parked cleanly. HA routing and topology qualification remain open."
     },
     {
       "key": "OCPEDGE-3186",
@@ -90,7 +90,7 @@
       "key": "OCPEDGE-3187",
       "title": "Implement shared harness",
       "status": "In Progress",
-      "detail": "Private PRs: fixture, evidence checks, scoped CSR validator and transition authorization guards. Scoped join integration prepared; live prerequisites remain blocked."
+      "detail": "Three control planes enrolled with controlled guest keys and protected serving approvals; client approval remained automatic. HA routing and topology qualification remain open."
     },
     {
       "key": "OCPEDGE-3188",
@@ -147,35 +147,57 @@
       "cases_total": 3
     }
   ],
-  "preparation": {
-    "status": "Diagnosis complete; recovery blocked",
-    "observed_at": "2026-11-05T21:19:15Z",
-    "staging": true,
-    "contract": "Exploratory \u00b7 30-minute convergence starts only at confirmed CLI invocation \u00b7 outages measured, no outage SLA",
-    "capacity": "Boot observations: minimum host available memory 26,923 MiB and root free space 312.7 GiB. Nominal RAM margin after a 4-GiB host reserve remains 1,560 MiB. Full three-control-plane capacity is unqualified; host PSI data is unavailable.",
-    "detail": "Read-only offline public SSH host keys established strict access to both staged guests. Kubelet and CRI-O run; first-boot image pull completed successfully. Five pending client CSRs observed: one for SNO and two per new guest. The SNO client certificate expired at 20:28:24 UTC; its cached Ready heartbeat is from 19:15:49 UTC. Current SNO and GitOps health are unqualified. Historical fixture and boot-stage observations remain dated evidence.",
-    "blockers": [
-      "Expired SNO kubelet client certificate; signing-chain and broader certificate health require assessment before choosing recovery",
-      "New guests lack issued client certificates; pending CSR keys are not independently bound to guest-local persisted keys",
-      "CSR approvals and certificate recovery need a separately reviewed scope; HA routing and full three-node runtime remain unqualified"
-    ],
-    "boundary": "CSR approval commands issued: 0. No recovery, policy change or topology confirmation. All 15 transition cases remain Not run.",
-    "diagnostics": true
-  },
   "new_nodes": [
     {
-      "state": "Created \u00b7 parked"
+      "name": "master-1",
+      "state": "Enrolled \u00b7 parked"
     },
     {
-      "state": "Created \u00b7 parked"
+      "name": "master-2",
+      "state": "Enrolled \u00b7 parked"
     }
   ],
-  "diagnostics": {
-    "ssh_handoff": "2/2 verified with strict SSH",
-    "pending_client_csrs": 5,
-    "sno_certificate_expiry": "2026-11-05T20:28:24Z",
-    "ready_heartbeat": "2026-11-05T19:15:49Z",
-    "observed_at": "2026-11-05T21:19:15Z"
+  "enrollment": {
+    "observed_at": "2026-11-11T18:56:33.797719+00:00",
+    "status": "Three control planes enrolled; cleanly parked",
+    "ready_controlplanes": 3,
+    "etcd_voters": 3,
+    "etcd_observed_at": "2026-11-11T18:53:19.509782+00:00",
+    "enrolled_nodes": [
+      {
+        "name": "master-1",
+        "state": "Enrolled \u00b7 parked"
+      },
+      {
+        "name": "master-2",
+        "state": "Enrolled \u00b7 parked"
+      }
+    ],
+    "controlled_keys": 4,
+    "controlled_csrs": 4,
+    "protected_serving_approvals": 2,
+    "manual_client_approvals": 0,
+    "stop_start_cycles": 2,
+    "http": {
+      "samples": 675,
+      "successful_samples": 675,
+      "failed_samples": 0,
+      "missed_schedule_slots": 0,
+      "planned_window_complete": false,
+      "availability": "Not graded",
+      "first_sample_at": "2026-11-11T18:42:15.339813+00:00",
+      "last_sample_at": "2026-11-11T18:53:29.340385+00:00",
+      "historical_fixture": {
+        "samples": 600,
+        "successful_samples": 600,
+        "finished_at": "2026-11-05T14:33:24.399664+00:00",
+        "status": "Passed"
+      }
+    },
+    "topology": "SingleReplica \u00b7 platform None; topology spec fields absent",
+    "next": "Qualify HA routing and DNS, then review the pinned topology schema before any convergence evaluation.",
+    "transition_cases": "0 / 15 \u00b7 Not run",
+    "boundary": "Three-node platform and exploratory GitOps snapshot passed before shutdown. HA routing, full combined-operator capacity, topology transition, and the 30-minute convergence case remain unqualified."
   },
-  "revision": "fa3678dc6c9d0d3b"
+  "revision": "72de50501ebde2d9"
 }

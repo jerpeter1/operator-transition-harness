@@ -38,6 +38,28 @@ test('new published revision rerenders the visible project status',async()=>{
   assert.match(p.nodes.get('refresh-message').textContent,/newer project record was loaded/);
   assert.equal(p.nodes.get('host-status').textContent,'running');
 });
+test('latest enrollment renders beside the separately dated historical fixture',async()=>{
+  const record=JSON.parse(fs.readFileSync(path.join(root,'dist/status.json'),'utf8'));
+  record.enrollment={status:'Three control planes enrolled; cleanly parked',ready_controlplanes:3,etcd_voters:3,
+    etcd_observed_at:'2026-11-11T18:53:19.509782+00:00',observed_at:'2026-11-11T18:56:33.797719+00:00',
+    controlled_keys:4,controlled_csrs:4,protected_serving_approvals:2,manual_client_approvals:0,stop_start_cycles:2,
+    http:{samples:675,successful_samples:675,availability:'Not graded',historical_fixture:{finished_at:'2026-11-05T12:00:00Z'}},
+    topology:'SingleReplica · platform None; topology spec fields absent',transition_cases:'0 / 15 · Not run',
+    boundary:'HA routing and topology transition remain unqualified.',
+    next:'Qualify HA routing and DNS, then review the pinned topology schema.',
+    http_historical:'Nov 5'};
+  record.new_nodes=[{name:'master-1',state:'Enrolled · parked'},{name:'master-2',state:'Enrolled · parked'}];
+  const p=page(async()=>response(record)); await settle();
+  assert.equal(p.nodes.get('latest-enrollment').hidden,false);
+  assert.equal(p.nodes.get('enrollment-ready').textContent,'3 / 3 Ready');
+  assert.equal(p.nodes.get('enrollment-credentials').textContent,'4 keys · 4 CSRs');
+  assert.equal(p.nodes.get('enrollment-http').textContent,'675 / 675 recorded');
+  assert.match(p.nodes.get('enrollment-http-detail').textContent,/incomplete; availability Not graded/);
+  assert.match(p.nodes.get('enrollment-topology').textContent,/0 \/ 15 · Not run/);
+  assert.match(p.nodes.get('enrollment-stamp').textContent,/separate Nov 5 historical result/);
+  assert.equal(p.nodes.get('new-node-1-state').textContent,'Enrolled · parked');
+  assert.equal(p.nodes.get('http-result').textContent,'600 / 600');
+});
 test('network failure or malformed response keeps prior facts and restores button',async()=>{
   const record=JSON.parse(fs.readFileSync(path.join(root,'dist/status.json'),'utf8'));
   let failure=false; const p=page(async()=>{if(failure)throw Error('offline');return response(record)}); await settle();

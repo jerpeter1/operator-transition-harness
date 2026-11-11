@@ -32,24 +32,31 @@ redated. The old private installer log/checkpoint cannot override qualification.
    sanitized `lab/gitops-01-readiness.json` controller binding, whose matching
    review copy is delivered in the private readiness PR. Only a blocked, unrun
    preparation is supported; runtime case evaluation requires another schema.
-   Keep the observed result separate from live
-   runtime health; a stopped host does not erase a passed historical observation.
+   The latest enrollment milestone additionally reads the allowlisted summaries
+   `lab/staged-node-enrollment-psi-results.json` and
+   `lab/remaining-control-plane-enrollment-results.json`. It validates the
+   three-voter, controlled-CSR, incomplete-HTTP, topology, and transition-case
+   boundaries before showing the latest dated snapshot. Keep observed results
+   separate from live runtime health; a stopped host does not erase a passed
+   historical observation.
 2. Generate the dashboard record from the project workspace:
 
    ```sh
    python3 monitor.py --snapshot --project-root '/Volumes/Projects/Layered Operators Topology Testing'
    ```
 
-   This reads an allowlist from
-   `repos/operator-transition-harness/fixtures/gitops-http/binding.json`, checks AWS
-   without changing it, and reads public Jira issue statuses. It never copies raw
+   This reads allowlists from
+   `repos/operator-transition-harness/fixtures/gitops-http/binding.json` and the
+   enrollment bindings above, checks AWS without changing it, and reads public
+   Jira issue statuses. It never copies raw
    captures, inventories, kubeconfigs, Secret objects or credentials. Failed AWS
    or Jira reads retain the last observation and mark that section unavailable.
    Inconsistent passing HTTP evidence stops generation before replacing the file.
 3. Check the result, especially the stopped/running state, evidence dates, fixture
-   versus transition counts, remaining blockers, and Jira states. The present
-   schema represents the agreed first milestone: SNO + exploratory GitOps fixture,
-   with all 15 transition cases unrun. Extend the generator to bind real per-case
+   versus transition counts, remaining blockers, and Jira states. The Nov 5 SNO +
+   exploratory GitOps fixture remains historical; the Nov 11 three-control-plane
+   snapshot and sampled enrollment HTTP window are separate dated results. All 15
+   transition cases remain unrun. Extend the generator to bind real per-case
    results when that later milestone is implemented; never count a fixture probe
    as GITOPS-01/02/03 execution.
 4. Run the focused checks, review source through a private GitHub PR linked from

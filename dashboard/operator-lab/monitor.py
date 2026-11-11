@@ -20,9 +20,9 @@ TASK_DETAILS = {
     '3182': 'Agreed five-operator scope recorded.',
     '3183': 'Pinned-source audit delivered; installed GitOps source now bound separately.',
     '3184': '15-case transition matrix delivered; transition cases remain Not run.',
-    '3185': 'Historical SNO qualification passed; latest diagnosis found expired kubelet client certificate and stale heartbeat. Compute parked; recovery open.',
+    '3185': 'Nov 11 snapshot: three Ready control planes and three healthy etcd voters; lab parked cleanly. HA routing and topology qualification remain open.',
     '3186': 'GITOPS-01: exploratory 30-minute convergence limit agreed; outages measured without an outage SLA. Other operator contracts remain open.',
-    '3187': 'Private PRs: fixture, evidence checks, scoped CSR validator and transition authorization guards. Scoped join integration prepared; live prerequisites remain blocked.',
+    '3187': 'Three control planes enrolled with controlled guest keys and protected serving approvals; client approval remained automatic. HA routing and topology qualification remain open.',
     '3188': '0/15 transition cases run. The GitOps fixture observation is a prerequisite result.',
     '3189': 'Repeatable CI integration remains to do.',
 }
@@ -78,6 +78,91 @@ def jira_statuses(previous):
             return {'observed_at': previous.get('jira', {}).get('observed_at'), 'error': True}, previous.get('tasks', [])
         tasks.append({'key': key, 'title': title, 'status': status, 'detail': TASK_DETAILS[str(n)]})
     return {'observed_at': now()}, tasks
+
+
+def enrollment_record(project_root):
+    """Allowlist the latest staged enrollment facts and reject scope inflation."""
+    latest_path = project_root / 'lab/remaining-control-plane-enrollment-results.json'
+    staged_path = project_root / 'lab/staged-node-enrollment-psi-results.json'
+    if not latest_path.exists():
+        return None
+    latest = json.loads(latest_path.read_text())
+    staged = json.loads(staged_path.read_text())
+    cumulative = latest['cumulative_staged_enrollment']
+    qualification = latest['final_qualification']
+    pool = qualification['master_pool']
+    etcd = latest['etcd']
+    http = latest['http_observation']
+    compute = latest['compute_final_state']
+    proof = latest['remaining_guest_proof']
+    staged_enrollment = staged['controlled_enrollment']
+
+    if (latest['status'] != 'Completed: remaining master-2 enrolled; final healthy three-control-plane/three-voter snapshot; cleanly parked'
+            or cumulative['completed_guests'] != ['master-1', 'master-2']
+            or cumulative['registered_controlplanes_total'] != 3
+            or qualification['snapshot_prerequisites_pass'] is not True
+            or qualification['registered_fresh_ready_schedulable_pressure_free_controlplanes'] != 3
+            or not qualification['retained_cluster_and_node_identities_preserved']
+            or not qualification['healthy_operators_completed_pinned_release']
+            or pool != {'machineCount': 3, 'readyMachineCount': 3, 'updatedMachineCount': 3,
+                        'unavailableMachineCount': 0, 'degradedMachineCount': 0}
+            or etcd['status'] != 'Passed' or (etcd['members'], etcd['voters'], etcd['learners'], etcd['healthy_endpoints']) != (3, 3, 0, 3)
+            or cumulative['controlled_guest_local_keys'] != 4 or cumulative['controlled_admin_csrs'] != 4
+            or cumulative['protected_operator_serving_approvals'] != 2 or cumulative['manual_client_approvals'] != 0
+            or cumulative['kubelet_stop_start_cycles'] != 2
+            or proof['new_exact_admin_csrs'] != 2 or proof['protected_operator_serving_approvals'] != 1
+            or proof['client_autoapproval_actor'] != 'system:serviceaccount:kube-system:certificate-controller'
+            or proof['operator_client_approvals'] != 0 or proof['kubelet_stop_start_cycles'] != 1
+            or proof['private_key_export'] is not False
+            or staged_enrollment['enrolled_guests'] != ['master-1']
+            or staged_enrollment['operator_generated_guest_local_keys'] != 2
+            or staged_enrollment['new_exact_administrator_csrs'] != 2
+            or staged_enrollment['client_automatic_approval_actor'] != 'system:serviceaccount:kube-system:certificate-controller'
+            or staged_enrollment['protected_operator_serving_approvals'] != 1
+            or staged_enrollment['operator_client_approvals'] != 0
+            or staged_enrollment['planned_kubelet_stop_start_cycles'] != 1
+            or staged_enrollment['private_key_export'] is not False
+            or staged['transition_cases'] != 'All15 Not run'
+            or staged['convergence_clock_started'] is not False
+            or staged['ha_routing_qualified'] is not False):
+        raise ValueError('Enrollment binding is inconsistent with the three-control-plane/CSR evidence')
+    if (latest['transition_cases'] != 'All15 Not run' or latest['convergence_clock_started'] is not False
+            or latest['ha_routing_or_dns_change'] is not False or latest['ha_routing_qualified'] is not False
+            or qualification['infrastructure_topology_status'] != {
+                'controlPlaneTopology': 'SingleReplica', 'infrastructureTopology': 'SingleReplica', 'platform': 'None'}
+            or qualification['infrastructure_topology_spec'] != {
+                'controlPlaneTopology': None, 'infrastructureTopology': None}):
+        raise ValueError('Enrollment binding cannot imply HA, topology confirmation, or transition completion')
+    counts = (http['samples'], http['successful_samples'], http['failed_samples'], http['missed_schedule_slots'])
+    if (counts != (675, 675, 0, 0) or http['planned_window_complete'] is not False
+            or http['intentional_parking_boundary_stop'] is not True or http['availability'] != 'Not graded'
+            or compute['host_state'] != 'stopped' or compute['forced_shutdown'] is not False
+            or not latest['finished_utc']):
+        raise ValueError('Enrollment HTTP or parked-host evidence is inconsistent')
+
+    return {
+        'observed_at': latest['finished_utc'],
+        'status': 'Three control planes enrolled; cleanly parked',
+        'ready_controlplanes': 3, 'etcd_voters': 3,
+        'etcd_observed_at': etcd['observed_utc'],
+        'enrolled_nodes': [
+            {'name': 'master-1', 'state': 'Enrolled · parked'},
+            {'name': 'master-2', 'state': 'Enrolled · parked'},
+        ],
+        'controlled_keys': cumulative['controlled_guest_local_keys'],
+        'controlled_csrs': cumulative['controlled_admin_csrs'],
+        'protected_serving_approvals': cumulative['protected_operator_serving_approvals'],
+        'manual_client_approvals': cumulative['manual_client_approvals'],
+        'stop_start_cycles': cumulative['kubelet_stop_start_cycles'],
+        'http': {'samples': http['samples'], 'successful_samples': http['successful_samples'],
+                 'failed_samples': http['failed_samples'], 'missed_schedule_slots': http['missed_schedule_slots'],
+                 'planned_window_complete': False, 'availability': 'Not graded',
+                 'first_sample_at': http['first_sample_utc'], 'last_sample_at': http['last_sample_utc']},
+        'topology': 'SingleReplica · platform None; topology spec fields absent',
+        'next': 'Qualify HA routing and DNS, then review the pinned topology schema before any convergence evaluation.',
+        'transition_cases': '0 / 15 · Not run',
+        'boundary': 'Three-node platform and exploratory GitOps snapshot passed before shutdown. HA routing, full combined-operator capacity, topology transition, and the 30-minute convergence case remain unqualified.',
+    }
 
 
 def project_record(project_root, previous):
@@ -218,6 +303,28 @@ def project_record(project_root, previous):
         for task in data['tasks']:
             if task['key'] == 'OCPEDGE-3185':
                 task['detail'] = TASK_DETAILS['3185']
+    enrollment = enrollment_record(project_root)
+    if enrollment:
+        data['enrollment'] = enrollment
+        data.pop('preparation', None)
+        data.pop('diagnostics', None)
+        data['project']['observed_at'] = enrollment['observed_at']
+        data['project']['milestone'] = 'Three control planes enrolled; final snapshot passed and lab parked'
+        data['project']['next'] = enrollment['next']
+        data['qualification'] = {'status': 'Passed Nov 11 snapshot · lab now parked',
+                                 'detail': 'Three fresh Ready control planes; healthy completed pinned release and master pool. This dated snapshot is not live health.'}
+        data['gitops'] = {'status': 'Synced / Healthy at Nov 11 snapshot',
+                          'detail': 'Exploratory non-HA Application · pinned revision and image · restricted-v2. Declared 5.1 support remains unestablished.',
+                          'compatibility': data['gitops']['compatibility']}
+        data['new_nodes'] = enrollment['enrolled_nodes']
+        data['sno'] = {'state': 'Three control planes enrolled · parked',
+                       'detail': 'Existing cluster and node identities preserved. Final Nov 11 platform snapshot passed; all three guests and host were cleanly stopped.'}
+        data['enrollment']['http']['historical_fixture'] = {
+            'samples': data['http']['samples'], 'successful_samples': data['http']['successful_samples'],
+            'finished_at': data['http']['finished_at'], 'status': data['http']['status']}
+        for task in data['tasks']:
+            if task['key'] in ('OCPEDGE-3185', 'OCPEDGE-3187', 'OCPEDGE-3188'):
+                task['detail'] = TASK_DETAILS[task['key'].removeprefix('OCPEDGE-')]
     data['revision'] = revision(data)
     return data
 

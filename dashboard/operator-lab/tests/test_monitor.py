@@ -176,5 +176,60 @@ class RecordTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'unauthorized'):
                 monitor.project_record(root, {})
 
+    def test_latest_enrollment_overrides_stale_ui_without_redating_historical_fixture(self):
+        workspace = ROOT.parents[1]
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for relative in ['repos/operator-transition-harness/fixtures/gitops-http/binding.json',
+                             'lab/remaining-control-plane-enrollment-results.json',
+                             'lab/staged-node-enrollment-psi-results.json']:
+                target = root / relative
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_text((workspace / relative).read_text())
+            result = monitor.project_record(root, json.loads((ROOT / 'dist/status.json').read_text()))
+            self.assertEqual(result['project']['observed_at'], '2026-11-11T18:56:33.797719+00:00')
+            self.assertEqual(result['project']['milestone'], 'Three control planes enrolled; final snapshot passed and lab parked')
+            self.assertEqual(result['qualification']['status'], 'Passed Nov 11 snapshot · lab now parked')
+            self.assertNotIn('preparation', result)
+            self.assertNotIn('diagnostics', result)
+            self.assertEqual(result['new_nodes'], [{'name': 'master-1', 'state': 'Enrolled · parked'},
+                                                   {'name': 'master-2', 'state': 'Enrolled · parked'}])
+            self.assertEqual(result['enrollment']['ready_controlplanes'], 3)
+            self.assertEqual(result['enrollment']['etcd_voters'], 3)
+            self.assertEqual(result['enrollment']['controlled_keys'], 4)
+            self.assertEqual(result['enrollment']['controlled_csrs'], 4)
+            self.assertEqual(result['enrollment']['http']['samples'], 675)
+            self.assertFalse(result['enrollment']['http']['planned_window_complete'])
+            self.assertEqual(result['enrollment']['http']['availability'], 'Not graded')
+            self.assertEqual(result['enrollment']['transition_cases'], '0 / 15 · Not run')
+            self.assertEqual(result['http']['successful_samples'], 600)
+            self.assertEqual(result['enrollment']['http']['historical_fixture']['finished_at'], result['http']['finished_at'])
+            self.assertNotIn('d82852c28f42e29fe472f5fdfc11c9c3348e80c3493b2db543882b59691671dd', json.dumps(result))
+
+    def test_latest_enrollment_refuses_contradictory_voter_csr_transition_or_http_claims(self):
+        workspace = ROOT.parents[1]
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for relative in ['repos/operator-transition-harness/fixtures/gitops-http/binding.json',
+                             'lab/remaining-control-plane-enrollment-results.json',
+                             'lab/staged-node-enrollment-psi-results.json']:
+                target = root / relative
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_text((workspace / relative).read_text())
+            latest_path = root / 'lab/remaining-control-plane-enrollment-results.json'
+            base = json.loads(latest_path.read_text())
+            corruptions = [
+                ('etcd', lambda x: x['etcd'].update(voters=2)),
+                ('CSR', lambda x: x['cumulative_staged_enrollment'].update(controlled_admin_csrs=3)),
+                ('transition', lambda x: x.update(transition_cases='All15 Passed')),
+                ('HTTP', lambda x: x['http_observation'].update(successful_samples=674)),
+            ]
+            for expected, corrupt in corruptions:
+                broken = copy.deepcopy(base)
+                corrupt(broken)
+                latest_path.write_text(json.dumps(broken))
+                with self.subTest(expected=expected), self.assertRaisesRegex(ValueError, 'Enrollment'):
+                    monitor.project_record(root, {})
+
 if __name__ == '__main__':
     unittest.main()
