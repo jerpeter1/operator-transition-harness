@@ -1,0 +1,92 @@
+{
+  "prepared_at": "2026-11-11",
+  "status": "Proposed; not executed",
+  "payload_digest": "sha256:7ff38a397758086946e04ec5805dfe1f975bb005bb5853aeed50821fca5a6f1c",
+  "provenance": "Payload component source annotations matched to captured static-pod image digests; not reproducible-build attestation",
+  "components": {
+    "cluster-kube-apiserver-operator": {
+      "image": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:1e5b8ac84bc383d6c2c974ad146b8d8403da05eaf9084be4892f66c5cca9c11b",
+      "commit": "cc0ed4791d5802e613e33e89b97c9b18b1786a8a",
+      "source": "https://github.com/openshift/cluster-kube-apiserver-operator",
+      "library_go_version": "v0.0.0-20261030161254-298cf2d19148",
+      "matches_captured_static_pod_image": true,
+      "reviewed_source": [
+        {
+          "path": "pkg/cmd/certregenerationcontroller/cmd.go",
+          "url": "https://github.com/openshift/cluster-kube-apiserver-operator/blob/cc0ed4791d5802e613e33e89b97c9b18b1786a8a/pkg/cmd/certregenerationcontroller/cmd.go",
+          "sha256": "c6a590ebef79e3f65e8cb1c9e7e5a5631808f5b2be482d2fe70cc8e16ceddc46"
+        },
+        {
+          "path": "pkg/operator/certrotationcontroller/certrotationcontroller.go",
+          "url": "https://github.com/openshift/cluster-kube-apiserver-operator/blob/cc0ed4791d5802e613e33e89b97c9b18b1786a8a/pkg/operator/certrotationcontroller/certrotationcontroller.go",
+          "sha256": "73898a6d9db7a69117874b82ed3fcfd19115ddad1a02c76d344fe3bbe8fb6076"
+        },
+        {
+          "path": "vendor/github.com/openshift/library-go/pkg/operator/certrotation/target.go",
+          "url": "https://github.com/openshift/cluster-kube-apiserver-operator/blob/cc0ed4791d5802e613e33e89b97c9b18b1786a8a/vendor/github.com/openshift/library-go/pkg/operator/certrotation/target.go",
+          "sha256": "170070a0363d49149cf2d336fbdbd6f67e026460cd7a3610078ebc03b977ede8"
+        },
+        {
+          "path": "bindata/assets/kube-apiserver/pod.yaml",
+          "url": "https://github.com/openshift/cluster-kube-apiserver-operator/blob/cc0ed4791d5802e613e33e89b97c9b18b1786a8a/bindata/assets/kube-apiserver/pod.yaml",
+          "sha256": "c0f6cd4e322d8ea18dee07ed778ed94f0c606742dc19ab7e5274045757aea3ea"
+        }
+      ]
+    },
+    "cluster-kube-controller-manager-operator": {
+      "image": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:b64c7341b5edf2e9d85233bfa6f8e38d1a1632dd583b0a5c9da8fa968a71b123",
+      "commit": "c5551c1428d12edd17eb97d80cca43ee45b113cc",
+      "source": "https://github.com/openshift/cluster-kube-controller-manager-operator",
+      "library_go_version": "v0.0.0-20261016185738-b2ae89191cc2",
+      "matches_captured_static_pod_image": true,
+      "reviewed_source": [
+        {
+          "path": "pkg/cmd/recoverycontroller/cmd.go",
+          "url": "https://github.com/openshift/cluster-kube-controller-manager-operator/blob/c5551c1428d12edd17eb97d80cca43ee45b113cc/pkg/cmd/recoverycontroller/cmd.go",
+          "sha256": "aa397e41ce1db022b1b6535f1be93108501ef4296babb6a555c24aab7157d9fb"
+        },
+        {
+          "path": "pkg/cmd/recoverycontroller/csrcontroller.go",
+          "url": "https://github.com/openshift/cluster-kube-controller-manager-operator/blob/c5551c1428d12edd17eb97d80cca43ee45b113cc/pkg/cmd/recoverycontroller/csrcontroller.go",
+          "sha256": "f68941cae3a218f11eb3172799cb4ebe2eaf87a73e34638956171510debe6e23"
+        },
+        {
+          "path": "pkg/operator/certrotationcontroller/certrotationcontroller.go",
+          "url": "https://github.com/openshift/cluster-kube-controller-manager-operator/blob/c5551c1428d12edd17eb97d80cca43ee45b113cc/pkg/operator/certrotationcontroller/certrotationcontroller.go",
+          "sha256": "1ef179969644489015f1449dc859afb6213c233dc7580f7d0a2304a2033f7890"
+        },
+        {
+          "path": "vendor/github.com/openshift/library-go/pkg/operator/certrotation/target.go",
+          "url": "https://github.com/openshift/cluster-kube-controller-manager-operator/blob/c5551c1428d12edd17eb97d80cca43ee45b113cc/vendor/github.com/openshift/library-go/pkg/operator/certrotation/target.go",
+          "sha256": "170070a0363d49149cf2d336fbdbd6f67e026460cd7a3610078ebc03b977ede8"
+        },
+        {
+          "path": "bindata/assets/kube-controller-manager/pod.yaml",
+          "url": "https://github.com/openshift/cluster-kube-controller-manager-operator/blob/c5551c1428d12edd17eb97d80cca43ee45b113cc/bindata/assets/kube-controller-manager/pod.yaml",
+          "sha256": "a5ec0dec2c4eab5f08ef2729d7128e719ac21215d30385f3d1f2cf4fd1e7b100"
+        }
+      ]
+    }
+  },
+  "default_api_leaf_rotation_hours": 12,
+  "default_rotation_note": "Nightly divides rotationDay by60; ShortCertRotation and ConfigurablePKI can affect effective policy; verify issued metadata",
+  "captured_recovery_identity": {
+    "tls_server_name": "localhost-recovery",
+    "not_after_utc": "2036-11-01T21:38:22Z",
+    "offline_chain_hostname_server_purpose_verification": "Passed",
+    "live_endpoint_and_authorization": "Unverified"
+  },
+  "proposed_run": {
+    "wall_clock_limit_minutes": 60,
+    "observation_limit_minutes": 45,
+    "parking_reserve_minutes": 15,
+    "no_progress_limit_minutes": 15,
+    "poll_interval_seconds": 60,
+    "recovery_route_startup_limit_minutes": 5,
+    "staged_guests": "Remain off",
+    "manual_repairs_and_approvals": false,
+    "automatic_certificate_changes_included": true
+  },
+  "execution_authorized": false,
+  "compute_last_verified_state": "stopped"
+}
