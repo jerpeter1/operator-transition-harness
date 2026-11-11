@@ -1,6 +1,6 @@
 # GITOPS-01 preparation — blocked before execution
 
-**Current follow-up:** [November 11 enrollment completion](remaining-control-plane-enrollment-results-20261111.md) records three healthy enrolled control planes/voters and pinned exploratory GitOps checks before clean parking. The November 5 preparation below is historical: boot staging and controlled key binding/enrollment have completed. HA routing and topology confirmation remain unqualified/closed. The captured v5 Infrastructure spec has no explicit topology fields; bind the pinned API/CLI schema before relying on the historical convergence procedure.
+**Current follow-up:** [November 11 enrollment completion](remaining-control-plane-enrollment-results-20261111.md) records three healthy enrolled control planes/voters and pinned exploratory GitOps checks before clean parking. The November 5 preparation below is historical: boot staging and controlled key binding/enrollment have completed. The cached pre-transition Infrastructure object omits topology spec values because these API fields are optional; the pinned v5 API/CLI schema and installed CRD confirm that the fields are supported. Consult the active checkpoint for the current live qualification state.
 
 **Later checkpoint:** boot staging was separately authorized and completed on
 November 5. Read the [boot-stage result](gitops-01-boot-staging-20261105.md) before
@@ -72,6 +72,63 @@ Guarded PR #2 commit: `a6a82f83b0774e1f300cc2f8582481dad52972b4`.
 Never assume the upstream commit contains local safeguards. CLI source commit:
 `2f55121aecb29c388ce2f8a6aab1705d911c494a`; CCO source commit:
 `25d3850c8799c11a0924dcc32576ae44d647ee9f`.
+
+The [pinned CCO `go.mod`](https://github.com/openshift/cluster-config-operator/blob/25d3850c8799c11a0924dcc32576ae44d647ee9f/go.mod)
+resolves `github.com/openshift/api` to
+`v0.0.0-20261016190134-6a1201c52677`, full commit
+`6a1201c52677cb1a3b54e27b24403b2d02e1d924`. Its [generated
+MutableTopology Infrastructure CRD](https://github.com/openshift/api/blob/6a1201c52677cb1a3b54e27b24403b2d02e1d924/config/v1/zz_generated.featuregated-crd-manifests/infrastructures.config.openshift.io/MutableTopology.yaml)
+and [API types](https://github.com/openshift/api/blob/6a1201c52677cb1a3b54e27b24403b2d02e1d924/config/v1/types_infrastructure.go)
+define optional `spec.controlPlaneTopology` and `spec.infrastructureTopology`
+fields gated by `MutableTopology`. Their absence in a pre-transition snapshot is
+expected; it does not show that the API lacks the fields.
+
+The [pinned CCO transition descriptor](https://github.com/openshift/cluster-config-operator/blob/25d3850c8799c11a0924dcc32576ae44d647ee9f/pkg/operator/topology_transition_controller/types.go#L59-L103)
+supports the SNO-to-HA Compact transition on platform `None`. Preflight requires
+three Ready, schedulable control-plane nodes that are workers, three etcd voting
+members and quorum, stable etcd, and no separate infrastructure nodes. After it
+updates both topology status fields, CCO waits at least five minutes and requires
+all post-transition validators: three Ready/schedulable control planes, at least
+two Ready workers, healthy three-member etcd, expected rendered master/worker
+MachineConfigs, three ready master-pool machines, two ingress routers, and
+three-node kube-apiserver and openshift-apiserver placement/readiness. The
+[completion implementation](https://github.com/openshift/cluster-config-operator/blob/25d3850c8799c11a0924dcc32576ae44d647ee9f/pkg/operator/topology_transition_controller/topology_transition_controller.go#L279-L338)
+then sets conditions on the cluster-scoped
+`config.operator.openshift.io/cluster` Config resource:
+`TopologyTransitionControllerUpgradeable=True` and
+`TopologyTransitionControllerProgressing=False`, both with reason
+`TopologyTransitionComplete`. These are distinct from `ClusterOperator/config-operator`
+conditions (whose `Upgradeable` state may remain False for the cluster's feature
+set). The convergence evaluator requires the exact Config conditions from a
+successful `configoperator` capture no more than ten minutes old. The read-only
+collector captures this resource as `configoperator`.
+
+The pinned API documents
+`Infrastructure.status.topologyTransitionStatus.conditions[TopologyTransitionCompleted]`
+as `True` after both targets and post-checks pass. In this pinned CCO source,
+however, the condition is initialized to `Unknown` and the completion path writes
+the `Config` resource conditions above; no CCO code sets the Infrastructure
+condition to `True`. The evaluator therefore records the Infrastructure condition
+as observed (`True`, `False`, `Unknown`, or missing) but does not gate on it. Do
+not patch this status condition. The reusable helper
+`check_pinned_cco_completion(snapshot_dir, at_time)` in
+`lab/check-gitops-01-convergence.py` validates fresh successful Infrastructure
+and Config receipts, both spec/status topologies at HA, and the pinned CCO
+operator Config conditions. It returns the observed Infrastructure completion
+condition for a separate segment report; calling it does not create an overall
+GITOPS-01 verdict.
+
+GITOPS-01 retains its full SNO-to-HA scope. The offline evaluator still requires
+the one-node SNO pre-snapshot and rejects any listed intervention; a separately
+assisted node-addition step therefore cannot receive its unassisted `Converged`
+verdict. A historical SNO snapshot plus later three-node topology snapshots also
+cannot establish an uninterrupted run if there are unobserved intervals between
+them. For a full exploratory record, the SNO snapshot must be fresh at first
+mutation, the HTTP probe must span first mutation through convergence, and all
+assistance must be recorded. The 1,800-second clock starts at the confirmed CLI
+invocation; HTTP availability remains ungraded and sampled gaps remain unknown.
+A topology-only segment may be reported as supplemental evidence, but it does
+not replace or pass the original GITOPS-01 case.
 
 The toolbox entrypoint is `deploy/openshift-clusters/scripts/sno-to-3node.sh`,
 which calls `ansible-playbook sno-to-3node.yml` with `interactive_mode=false`.

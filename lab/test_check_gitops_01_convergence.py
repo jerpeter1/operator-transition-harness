@@ -69,6 +69,19 @@ def snapshots():
     post["infrastructure"]["spec"]["infrastructureTopology"] = "HighlyAvailable"
     post["infrastructure"]["status"]["controlPlaneTopology"] = "HighlyAvailable"
     post["infrastructure"]["status"]["infrastructureTopology"] = "HighlyAvailable"
+    post["infrastructure"]["status"]["topologyTransitionStatus"] = {
+        "conditions": [
+            condition("TopologyTransitionsEvaluated", "True"),
+            condition("TopologyTransitionCompleted", "Unknown", reason="TransitionStatusUnknown"),
+        ]
+    }
+    post["configoperator"] = {
+        "metadata": {"name": "cluster"},
+        "status": {"conditions": [
+            condition("TopologyTransitionControllerUpgradeable", "True", reason="TopologyTransitionComplete"),
+            condition("TopologyTransitionControllerProgressing", "False", reason="TopologyTransitionComplete"),
+        ]},
+    }
     old_node = post["nodes"]["items"][0]
     post_nodes = []
     for index in range(3):
@@ -137,6 +150,59 @@ class ConvergenceTests(unittest.TestCase):
         self.assertFalse(result["security_and_http_content_validated"])
         self.assertEqual(result["verdict_scope"], "convergence-only")
         self.assertIsNone(result["outage_limit_seconds"])
+        self.assertEqual(result["pinned_cco_completion"]["controlPlaneTopology"],
+                         {"spec": "HighlyAvailable", "status": "HighlyAvailable"})
+        self.assertEqual(result["pinned_cco_completion"]["configOperatorConfig"]["TopologyTransitionControllerUpgradeable"],
+                         {"status": "True", "reason": "TopologyTransitionComplete"})
+        self.assertEqual(result["pinned_cco_completion"]["infrastructureCompletionCondition"],
+                         {"status": "Unknown", "reason": "TransitionStatusUnknown"})
+
+    def test_pinned_cco_completion_requires_both_topology_specs_and_statuses(self):
+        for field in ("controlPlaneTopology", "infrastructureTopology"):
+            for section in ("spec", "status"):
+                with self.subTest(field=field, section=section):
+                    self.reset_post()
+                    self.post["infrastructure"][section][field] = "SingleReplica"
+                    self.write_snapshot(self.post_dir, self.post, POST_TIME)
+                    result = self.evaluate()
+                    self.assertEqual(result["status"], "Blocked")
+                    self.assertTrue(any(f"Infrastructure {section}.{field}" in item for item in result["blockers"]))
+
+    def test_pinned_cco_completion_requires_exact_operator_config_conditions(self):
+        for kind, status, reason in (
+                ("TopologyTransitionControllerUpgradeable", "False", "TopologyTransitionComplete"),
+                ("TopologyTransitionControllerProgressing", "True", "TopologyTransitionComplete"),
+                ("TopologyTransitionControllerUpgradeable", "True", "OtherReason"),
+                ("TopologyTransitionControllerProgressing", "False", "OtherReason")):
+            with self.subTest(kind=kind, status=status, reason=reason):
+                self.reset_post()
+                config_conditions = self.post["configoperator"]["status"]["conditions"]
+                item = next(entry for entry in config_conditions if entry["type"] == kind)
+                item["status"] = status
+                item["reason"] = reason
+                self.write_snapshot(self.post_dir, self.post, POST_TIME)
+                result = self.evaluate()
+                self.assertEqual(result["status"], "Blocked")
+
+    def test_pinned_cco_completion_requires_fresh_successful_operator_config_capture(self):
+        for replacement in (
+                lambda rows: rows.replace("configoperator\t", "removed-configoperator\t"),
+                lambda rows: rows.replace("configoperator\t", "configoperator\t2026-11-04T21:00:00Z\t2026-11-04T21:00:05Z\t0\n# stale\t"),
+                lambda rows: rows.replace("configoperator\t", "configoperator\t2026-11-04T21:19:40Z\t2026-11-04T21:19:50Z\t1\n# failed\t")):
+            with self.subTest(replacement=replacement):
+                self.reset_post()
+                manifest = self.post_dir / "capture.tsv"
+                manifest.write_text(replacement(manifest.read_text()))
+                result = self.evaluate()
+                self.assertEqual(result["status"], "Blocked")
+
+    def test_pinned_cco_completion_reads_config_resource_not_clusteroperator(self):
+        self.reset_post()
+        self.post["configoperator"]["metadata"]["name"] = "other"
+        self.write_snapshot(self.post_dir, self.post, POST_TIME)
+        result = self.evaluate()
+        self.assertEqual(result["status"], "Blocked")
+        self.assertTrue(any("Config identity must be cluster-scoped cluster" in item for item in result["blockers"]))
 
     def test_timeout_or_failed_confirmation_blocks(self):
         events = dict(self.events, confirmation_exit_code=1)

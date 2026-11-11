@@ -212,6 +212,79 @@ def _node_checks(nodes, at_time, label):
     return set(names)
 
 
+def check_pinned_cco_completion(snapshot_dir, at_time):
+    """Verify the completion conditions emitted by the pinned CCO source.
+
+    `snapshot_dir` must contain fresh, successful Infrastructure and
+    operator Config captures plus their capture.tsv receipts. This helper is
+    reusable by a separate transition-segment report; it does not relax the
+    full GITOPS-01 pre-state, intervention, timing, or HTTP requirements.
+    """
+    infrastructure = _read_capture(snapshot_dir, "infrastructure", at_time)
+    spec = _object(infrastructure.get("spec"), "Infrastructure.spec")
+    status = _object(infrastructure.get("status"), "Infrastructure.status")
+    for label, fields in (("spec", spec), ("status", status)):
+        for topology in ("controlPlaneTopology", "infrastructureTopology"):
+            if fields.get(topology) != "HighlyAvailable":
+                raise ValueError(f"Infrastructure {label}.{topology} must be HighlyAvailable")
+
+    config_operator = _read_capture(snapshot_dir, "configoperator", at_time)
+    metadata = _object(config_operator.get("metadata"), "config.operator.openshift.io/cluster.metadata")
+    if (metadata.get("name"), metadata.get("namespace")) != ("cluster", None):
+        raise ValueError("config.operator.openshift.io Config identity must be cluster-scoped cluster")
+    conditions = _condition_map(config_operator, "config.operator.openshift.io/cluster")
+    expected_conditions = (
+        ("TopologyTransitionControllerUpgradeable", "True"),
+        ("TopologyTransitionControllerProgressing", "False"),
+    )
+    for kind, expected_status in expected_conditions:
+        condition = conditions.get(kind)
+        if not isinstance(condition, dict) or condition.get("status") != expected_status:
+            raise ValueError(f"config.operator.openshift.io/cluster {kind} must be {expected_status}")
+        if condition.get("reason") != "TopologyTransitionComplete":
+            raise ValueError(f"config.operator.openshift.io/cluster {kind} reason must be TopologyTransitionComplete")
+
+    # The pinned API defines this Infrastructure condition, but the pinned CCO
+    # completion path only initializes it to Unknown. Record what was observed
+    # without making it a gate; CCO's emitted operator conditions are the gate.
+    topology_status = status.get("topologyTransitionStatus")
+    completion_observation = {"status": "Missing", "reason": None}
+    if topology_status is not None:
+        topology_status = _object(topology_status, "Infrastructure.status.topologyTransitionStatus")
+        condition_list = topology_status.get("conditions")
+        if not isinstance(condition_list, list):
+            raise ValueError("Infrastructure topologyTransitionStatus.conditions must be an array")
+        matches = [item for item in condition_list
+                   if isinstance(item, dict) and item.get("type") == "TopologyTransitionCompleted"]
+        if len(matches) > 1:
+            raise ValueError("Infrastructure TopologyTransitionCompleted condition is duplicated")
+        if matches:
+            observed = matches[0]
+            if not isinstance(observed.get("status"), str):
+                raise ValueError("Infrastructure TopologyTransitionCompleted status must be a string")
+            reason = observed.get("reason")
+            if reason is not None and not isinstance(reason, str):
+                raise ValueError("Infrastructure TopologyTransitionCompleted reason must be a string")
+            completion_observation = {"status": observed["status"], "reason": reason}
+
+    return {
+        "verified": True,
+        "controlPlaneTopology": {"spec": spec["controlPlaneTopology"], "status": status["controlPlaneTopology"]},
+        "infrastructureTopology": {"spec": spec["infrastructureTopology"], "status": status["infrastructureTopology"]},
+        "configOperatorConfig": {
+            "TopologyTransitionControllerUpgradeable": {
+                "status": conditions["TopologyTransitionControllerUpgradeable"]["status"],
+                "reason": conditions["TopologyTransitionControllerUpgradeable"]["reason"],
+            },
+            "TopologyTransitionControllerProgressing": {
+                "status": conditions["TopologyTransitionControllerProgressing"]["status"],
+                "reason": conditions["TopologyTransitionControllerProgressing"]["reason"],
+            },
+        },
+        "infrastructureCompletionCondition": completion_observation,
+    }
+
+
 def evaluate(pre_dir, post_dir, contract_path, digest, events):
     failures = []
     result = {
@@ -254,6 +327,7 @@ def evaluate(pre_dir, post_dir, contract_path, digest, events):
             failures.extend("pre: " + failure for failure in pre_failures["failures"])
         post_baseline = _BASELINE.evaluate(post_dir, digest, 3, converged, MAX_CAPTURE_AGE_SECONDS)
         failures.extend("post: " + failure for failure in post_baseline)
+        cco_completion = check_pinned_cco_completion(post_dir, converged)
 
         pre_cv = _read_capture(pre_dir, "clusterversion", first_mutation)
         post_cv = _read_capture(post_dir, "clusterversion", converged)
@@ -362,6 +436,7 @@ def evaluate(pre_dir, post_dir, contract_path, digest, events):
             "runtime_capacity_qualified": False,
             "outage_sla_claimed": False,
             "security_and_http_content_validated": False,
+            "pinned_cco_completion": cco_completion,
         })
     except (OSError, UnicodeError, csv.Error, json.JSONDecodeError, ValueError, TypeError, KeyError, OverflowError) as exc:
         failures.append(str(exc) or "malformed or incomplete observation")

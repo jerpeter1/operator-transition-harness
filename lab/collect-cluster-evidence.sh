@@ -26,6 +26,7 @@ capture() {
 capture client-version version --client -o json
 capture nodes get nodes -o json
 capture infrastructure get infrastructure cluster -o json
+capture configoperator get configs.operator.openshift.io cluster -o json
 capture clusterversion get clusterversion version -o json
 capture clusteroperators get clusteroperators -o json
 capture featuregates get featuregate cluster -o json
@@ -53,6 +54,9 @@ capture localvolumediscoveries get localvolumediscoveries.local.storage.openshif
 capture localvolumediscoveryresults get localvolumediscoveryresults.local.storage.openshift.io -A -o json
 capture argocds get argocds.argoproj.io -A -o json
 capture applications get applications.argoproj.io -A -o json
+capture statefulsets get statefulsets.apps -A -o json
+capture services get services -A -o json
+capture endpointslices get endpointslices.discovery.k8s.io -A -o json
 capture leases get leases.coordination.k8s.io -A -o json
 capture storageclasses get storageclasses -o json
 capture persistentvolumes get persistentvolumes -o json
