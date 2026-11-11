@@ -1,0 +1,62 @@
+{
+  "status": "Assessment complete; broader certificate recovery blocked",
+  "observed_at": "2026-11-11T14:57:00Z",
+  "window_started_utc": "2026-11-11T14:52:32.521957Z",
+  "scope": "Existing host and SNO only; normal automatic controller certificate behavior authorized",
+  "case_status": "Not run",
+  "transition_cases_run": 0,
+  "manual_csr_approvals": 0,
+  "automatic_csr_issuance_status": "Unknown; fresh API snapshot blocked by serving TLS expiry",
+  "manual_repairs": 0,
+  "topology_confirmed": false,
+  "current_health_qualified": false,
+  "current_pending_csrs": null,
+  "existing_guest_identity": {
+    "domain_uuid_and_disk_bindings_match": true,
+    "strict_ssh": true,
+    "machine_id_matches_historical_node": true,
+    "independent_current_csr_key_binding": false
+  },
+  "certificates": {
+    "api_serving_leaf": {
+      "not_after_utc": "2026-11-06T01:52:52Z",
+      "expired": true,
+      "matches_mounted_public_certificate": true,
+      "verified_api_access": false
+    },
+    "mounted_csr_signer": {
+      "not_before_utc": "2026-11-05T18:54:14Z",
+      "not_after_utc": "2026-12-05T18:54:15Z",
+      "chain_verifies_against_mounted_api_client_ca": true,
+      "chain_verifies_against_api_revision10_kubelet_serving_ca": true,
+      "current_issuance_proven": false
+    },
+    "mounted_kcm_client": {
+      "not_after_utc": "2026-11-06T01:52:52Z",
+      "expired": true
+    },
+    "current_kubelet_client_and_serving": {
+      "not_after_utc": "2026-11-05T20:28:24Z",
+      "expired": true
+    },
+    "admin_client": {
+      "time_valid_at_capture": true,
+      "authentication_proven": false
+    }
+  },
+  "public_certificate_blocks_parsed": 551,
+  "blockers": [
+    "API serving certificate expired; current authenticated API state unavailable",
+    "Mounted KCM client certificate expired; usable signer public chain does not prove issuance",
+    "Independent current SNO CSR key binding unresolved"
+  ],
+  "next_action": "Bind installed release certificate recovery-controller behavior and prepare exact API/KCM recovery scope; evaluate a longer normal-recovery observation before manual mutation. No new start or repair authorized by this report.",
+  "compute": {
+    "host_state": "stopped",
+    "guests": "all3 clean shutdown",
+    "forced_shutdown": false,
+    "observed_utc": "2026-11-11T14:57:56.104126+00:00",
+    "autostop": "preserved"
+  },
+  "private_evidence": "Not exported"
+}
