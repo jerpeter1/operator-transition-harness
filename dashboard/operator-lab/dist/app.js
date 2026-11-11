@@ -101,6 +101,17 @@ function render(data) {
     const reportLink = $('latest-gitops-report');
     if (reportLink) reportLink.href = latest.report_url;
   }
+  const freshRun = data.fresh_run;
+  const freshRunPanel = $('fresh-run-progress');
+  if (freshRunPanel) freshRunPanel.hidden = !freshRun;
+  if (freshRun) {
+    text('fresh-run-status', 'Stage update · no API health inferred');
+    text('fresh-run-stage', freshRun.stage);
+    text('fresh-run-detail', 'Initial guest running · installation incomplete · no control-plane guests added · GitOps baseline not qualified · full continuous GITOPS-01 incomplete.');
+    text('fresh-run-booted', formatTime(freshRun.initial_guest_booted_at, true));
+    text('fresh-run-recorded', 'Status recorded ' + formatTime(freshRun.recorded_at, true));
+    text('fresh-run-next', freshRun.next);
+  }
   const enrollment = data.enrollment;
   const enrollmentPanel = $('latest-enrollment');
   if (enrollmentPanel) enrollmentPanel.hidden = !enrollment;

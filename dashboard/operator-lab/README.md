@@ -42,7 +42,10 @@ redated. The old private installer log/checkpoint cannot override qualification.
    adds the Nov 11 platform snapshot, two separate behavior observations, the
    incomplete original GITOPS-01 result, and the interrupted broader HTTP counts.
    It rejects pass/goal-complete inflation and inconsistent per-case placement or
-   probe totals; only summarized fields reach the status record.
+   probe totals; only summarized fields reach the status record. When present,
+   `lab/gitops-fresh-run.json` adds a separate allowlisted installation-stage,
+   boot-time, and next-step card. It does not infer API health or update the
+   prior HA qualification.
 2. Generate the dashboard record from the project workspace:
 
    ```sh

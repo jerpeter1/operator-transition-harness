@@ -25,9 +25,9 @@ test('unchanged refresh visibly confirms check without changing evidence dates',
   await p.refresh();
   assert.match(p.nodes.get('refresh-message').textContent,/No newer published project record/);
   assert.equal(p.nodes.get('updated').textContent,date);
-  assert.equal(p.nodes.get('host-status').textContent,'stopped');
+  assert.equal(p.nodes.get('host-status').textContent,'running');
   assert.equal(p.nodes.get('http-result').textContent,'600 / 600');
-  assert.equal(p.nodes.get('transition-count').textContent,'0 / 15');
+  assert.equal(p.nodes.get('transition-count').textContent,'2 observed · 1 incomplete');
   assert.equal(p.nodes.get('refresh').disabled,false);
 });
 test('new published revision rerenders the visible project status',async()=>{
@@ -77,11 +77,23 @@ test('latest qualification keeps behavior observations separate from the failed 
     report_url:'https://github.com/jerpeter1/operator-transition-harness/blob/codex/operator-baseline-evidence/docs/gitops-qualification-results-20261111.md'};
   record.transitions={completed:0,total:15,detail:'0 passes; 2 observations; 1 incomplete; 12 unrun.'};
   record.host.state='running';
+  record.fresh_run={stage:'Fresh single-node installation started',recorded_at:'2026-11-11T22:51:02.890170+00:00',
+    initial_guest_booted_at:'2026-11-11T22:51:02.890170+00:00',initial_guest_running:true,
+    added_guests_created:0,installation_complete:false,gitops_baseline_qualified:false,
+    continuous_transition_case_complete:false,
+    next:'Verify fresh installation and GitOps baseline, start continuous workload observations, then add control-plane nodes and invoke the pinned topology transition.'};
+  record.project.next=record.fresh_run.next;
   const p=page(async()=>response(record)); await settle();
   assert.equal(p.nodes.get('latest-gitops').hidden,false);
   assert.match(p.nodes.get('latest-gitops-status').textContent,/stopped at 22:20 UTC/);
   assert.match(p.nodes.get('latest-gitops-snapshot').textContent,/later restarted for fresh-fixture preparation/);
   assert.match(p.nodes.get('host-current-note').textContent,/Current AWS host state: running/);
+  assert.equal(p.nodes.get('fresh-run-progress').hidden,false);
+  assert.equal(p.nodes.get('fresh-run-stage').textContent,'Fresh single-node installation started');
+  assert.match(p.nodes.get('fresh-run-detail').textContent,/installation incomplete/);
+  assert.match(p.nodes.get('fresh-run-detail').textContent,/GitOps baseline not qualified/);
+  assert.match(p.nodes.get('fresh-run-status').textContent,/no API health inferred/);
+  assert.match(p.nodes.get('fresh-run-next').textContent,/start continuous workload observations/);
   assert.match(p.nodes.get('latest-case01-detail').textContent,/1,800-second limit was missed/);
   assert.match(p.nodes.get('latest-case02').textContent,/9\.608 seconds/);
   assert.match(p.nodes.get('latest-case02-detail').textContent,/10\/10 expected/);
@@ -100,7 +112,7 @@ test('network failure or malformed response keeps prior facts and restores butto
   let failure=false; const p=page(async()=>{if(failure)throw Error('offline');return response(record)}); await settle();
   failure=true; await p.refresh();
   assert.match(p.nodes.get('refresh-message').textContent,/last displayed record is retained/);
-  assert.equal(p.nodes.get('host-status').textContent,'stopped');
+  assert.equal(p.nodes.get('host-status').textContent,'running');
   assert.equal(p.nodes.get('refresh').disabled,false);
   const revision=vm.runInContext('current.revision',p.context);
   p.context.fetch=async()=>response({schema_version:1}); await p.refresh();

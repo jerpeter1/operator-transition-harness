@@ -67,7 +67,6 @@ class RecordTests(unittest.TestCase):
         latest = result['latest_qualification']
         self.assertEqual(latest['compute_state_at_snapshot_end'], 'stopped')
         self.assertEqual(latest['compute_stop_observed_at'], '2026-11-11T22:20:24.274205+00:00')
-        self.assertIn('restarted host', latest['next'])
         self.assertEqual(latest['case_counts'], {
             'behavior_observations': 2, 'incomplete': 1, 'other_matrix_cases_unrun': 12,
             'completed_transition_passes': 0, 'matrix_total': 15})
@@ -77,6 +76,10 @@ class RecordTests(unittest.TestCase):
         self.assertEqual(latest['broader_http']['failed_samples'], 34)
         self.assertFalse(latest['broader_http']['planned_window_complete'])
         self.assertFalse(latest['goal_complete'])
+        self.assertEqual(result['fresh_run']['stage'], 'Fresh single-node installation started')
+        self.assertFalse(result['fresh_run']['installation_complete'])
+        self.assertFalse(result['fresh_run']['gitops_baseline_qualified'])
+        self.assertEqual(result['project']['next'], result['fresh_run']['next'])
         self.assertNotIn('clusterID', json.dumps(result))
 
     def test_latest_qualification_rejects_scope_inflation_and_missing_failures(self):
@@ -99,6 +102,31 @@ class RecordTests(unittest.TestCase):
                 target.write_text(json.dumps(candidate))
                 with self.assertRaisesRegex(ValueError, message):
                     monitor.latest_qualification_record(root)
+
+    def test_fresh_run_allowlist_rejects_install_or_transition_completion_claims(self):
+        workspace = ROOT.parents[1]
+        original = json.loads((workspace / 'lab/gitops-fresh-run.json').read_text())
+        clean = monitor.fresh_run_record(workspace)
+        self.assertEqual(clean['stage'], 'Fresh single-node installation started')
+        self.assertEqual(clean['recorded_at'], '2026-11-11T22:51:02.890170+00:00')
+        self.assertEqual(clean['added_guests_created'], 0)
+        self.assertNotIn('profile', clean)
+        for mutate in (
+            lambda x: x.update(installation_complete=True),
+            lambda x: x.update(added_guests_created=1),
+            lambda x: x.update(gitops_baseline_qualified=True),
+            lambda x: x.update(continuous_transition_case_complete=True),
+            lambda x: x.update(retained_cluster_offline=False),
+        ):
+            with self.subTest(mutate=mutate), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                target = root / 'lab/gitops-fresh-run.json'
+                target.parent.mkdir(parents=True)
+                candidate = copy.deepcopy(original)
+                mutate(candidate)
+                target.write_text(json.dumps(candidate))
+                with self.assertRaisesRegex(ValueError, 'Fresh-run phase'):
+                    monitor.fresh_run_record(root)
 
     def test_inconsistent_success_evidence_cannot_be_published(self):
         with tempfile.TemporaryDirectory() as directory:

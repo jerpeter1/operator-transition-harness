@@ -263,7 +263,40 @@ def latest_qualification_record(project_root):
         'goal_complete': False,
         'report_url': 'https://github.com/jerpeter1/operator-transition-harness/blob/codex/operator-baseline-evidence/docs/gitops-qualification-results-20261111.md',
         'source_pr': source['source_pr'],
-        'next': 'Fresh SNO fixture preparation is underway on the restarted host; no new VM has been created yet. The full continuous GITOPS-01 case remains incomplete.',
+        'next': 'Continue the separate fresh SNO fixture and complete the full continuous GITOPS-01 sequence; preserve the prior HA and drift/HA behavior evidence as separate dated results.',
+    }
+
+
+def fresh_run_record(project_root):
+    """Allowlist the current fresh-install phase without inferring cluster health."""
+    path = project_root / 'lab/gitops-fresh-run.json'
+    if not path.exists():
+        return None
+    source = json.loads(path.read_text())
+    recorded_at = _utc(source['recorded_utc'], 'fresh-run record time')
+    booted_at = _utc(source['initial_guest_booted_utc'], 'fresh initial guest boot time')
+    if (source.get('phase') != 'Fresh single-node installation started'
+            or booted_at > recorded_at
+            or source.get('retained_cluster_offline') is not True
+            or source.get('new_initial_guest_running') is not True
+            or type(source.get('added_guests_created')) is not int
+            or source.get('added_guests_created') != 0
+            or source.get('installation_complete') is not False
+            or source.get('gitops_baseline_qualified') is not False
+            or source.get('continuous_transition_case_complete') is not False
+            or source.get('profile') != 'Original single-node profile retained: 24 GiB, 8 vCPU, 120 GiB thin disk'
+            or source.get('next') != 'Verify fresh installation and GitOps baseline, start continuous workload observations, then add control-plane nodes and invoke the pinned topology transition.'):
+        raise ValueError('Fresh-run phase contradicts retained-cluster or incomplete-install gates')
+    return {
+        'stage': source['phase'],
+        'recorded_at': source['recorded_utc'],
+        'initial_guest_booted_at': source['initial_guest_booted_utc'],
+        'initial_guest_running': True,
+        'added_guests_created': 0,
+        'installation_complete': False,
+        'gitops_baseline_qualified': False,
+        'continuous_transition_case_complete': False,
+        'next': source['next'],
     }
 
 
@@ -598,6 +631,12 @@ def project_record(project_root, previous):
         for task in data['tasks']:
             if task['key'] in ('OCPEDGE-3185', 'OCPEDGE-3187', 'OCPEDGE-3188'):
                 task['detail'] = TASK_DETAILS[task['key'].removeprefix('OCPEDGE-')]
+    fresh_run = fresh_run_record(project_root)
+    if fresh_run:
+        data['fresh_run'] = fresh_run
+        data['project']['next'] = fresh_run['next']
+        if latest:
+            data['latest_qualification']['next'] = fresh_run['next']
     data['revision'] = revision(data)
     return data
 
