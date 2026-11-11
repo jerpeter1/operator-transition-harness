@@ -60,6 +60,41 @@ test('latest enrollment renders beside the separately dated historical fixture',
   assert.equal(p.nodes.get('new-node-1-state').textContent,'Enrolled · parked');
   assert.equal(p.nodes.get('http-result').textContent,'600 / 600');
 });
+test('latest qualification keeps behavior observations separate from the failed original case',async()=>{
+  const record=JSON.parse(fs.readFileSync(path.join(root,'dist/status.json'),'utf8'));
+  record.latest_qualification={
+    snapshot_at:'2026-11-11T22:08:46Z',version:'5.1.0-0.nightly-2026-11-04-060553',
+    topology:'HighlyAvailable / HighlyAvailable',compute_state_at_snapshot_end:'stopped',
+    compute_stop_observed_at:'2026-11-11T22:20:24Z',
+    original_case:{verification_elapsed_seconds:3189, http:{samples:2389,failed_samples:32,missed_schedule_slots:11}},
+    drift_case:{restoration_elapsed_seconds:9.607726,http:{samples:10,expected_slots:10}},
+    ha_case:{redis_ready_replicas:3,redis_distinct_ready_hosts:3,haproxy_ready_replicas:3,
+      http:{samples:296,expected_slots:296}},
+    broader_http:{samples:4397,successful_samples:4363,failed_samples:34,missed_schedule_slots:20,
+      requested_duration_seconds:10800},
+    case_counts:{behavior_observations:2,incomplete:1,completed_transition_passes:0,other_matrix_cases_unrun:12},
+    next:'Create a separate fresh SNO fixture.',
+    report_url:'https://github.com/jerpeter1/operator-transition-harness/blob/codex/operator-baseline-evidence/docs/gitops-qualification-results-20261111.md'};
+  record.transitions={completed:0,total:15,detail:'0 passes; 2 observations; 1 incomplete; 12 unrun.'};
+  record.host.state='running';
+  const p=page(async()=>response(record)); await settle();
+  assert.equal(p.nodes.get('latest-gitops').hidden,false);
+  assert.match(p.nodes.get('latest-gitops-status').textContent,/stopped at 22:20 UTC/);
+  assert.match(p.nodes.get('latest-gitops-snapshot').textContent,/later restarted for fresh-fixture preparation/);
+  assert.match(p.nodes.get('host-current-note').textContent,/Current AWS host state: running/);
+  assert.match(p.nodes.get('latest-case01-detail').textContent,/1,800-second limit was missed/);
+  assert.match(p.nodes.get('latest-case02').textContent,/9\.608 seconds/);
+  assert.match(p.nodes.get('latest-case02-detail').textContent,/10\/10 expected/);
+  assert.match(p.nodes.get('latest-case03').textContent,/3 Redis replicas on 3 hosts/);
+  assert.match(p.nodes.get('latest-case03-detail').textContent,/296\/296 expected/);
+  assert.match(p.nodes.get('latest-broader-http').textContent,/34 failed · 20 missed/);
+  assert.match(p.nodes.get('latest-broader-http').textContent,/Not graded/);
+  assert.match(p.nodes.get('latest-case-counts').textContent,/0 transition passes · 12 other matrix cases unrun/);
+  assert.equal(p.nodes.get('transition-count').textContent,'2 observed · 1 incomplete');
+  const gitopsCard=p.nodes.get('operator-cards').children.find(card=>card.children[0].textContent==='GitOps');
+  assert.match(gitopsCard.children[3].textContent,/0 transition passes · 2 observations/);
+  assert.match(p.nodes.get('qualification-note').textContent,/Nov 5 historical fixture/);
+});
 test('network failure or malformed response keeps prior facts and restores button',async()=>{
   const record=JSON.parse(fs.readFileSync(path.join(root,'dist/status.json'),'utf8'));
   let failure=false; const p=page(async()=>{if(failure)throw Error('offline');return response(record)}); await settle();

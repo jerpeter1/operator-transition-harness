@@ -7,6 +7,7 @@ from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import hashlib
 import json
+import math
 from pathlib import Path
 import subprocess
 import threading
@@ -19,16 +20,251 @@ CACHE = {'at': 0, 'data': None}
 TASK_DETAILS = {
     '3182': 'Agreed five-operator scope recorded.',
     '3183': 'Pinned-source audit delivered; installed GitOps source now bound separately.',
-    '3184': '15-case transition matrix delivered; transition cases remain Not run.',
-    '3185': 'Nov 11 snapshot: three Ready control planes and three healthy etcd voters; lab parked cleanly. HA routing and topology qualification remain open.',
+    '3184': '15-case transition matrix delivered. Latest qualification records 0 transition passes, 2 separate behavior observations, 1 incomplete original case, and 12 other cases unrun.',
+    '3185': 'Nov 11 platform snapshot passed at 22:08 UTC: three Ready control planes, three healthy etcd voters, and HA topology. The host and guests were cleanly stopped at 22:20 UTC, then the host restarted for fresh-fixture preparation. The original GITOPS-01 deadline failed; a fresh continuous baseline remains needed.',
     '3186': 'GITOPS-01: exploratory 30-minute convergence limit agreed; outages measured without an outage SLA. Other operator contracts remain open.',
-    '3187': 'Three control planes enrolled with controlled guest keys and protected serving approvals; client approval remained automatic. HA routing and topology qualification remain open.',
-    '3188': '0/15 transition cases run. The GitOps fixture observation is a prerequisite result.',
+    '3187': 'GITOPS-02 automatic drift restoration was observed in 9.608 seconds. GITOPS-03 HA behavior was observed with three Redis replicas on distinct hosts and three ready proxy replicas. Separate HTTP intervals were 10/10 and 296/296; behavior observations only, no outage SLA.',
+    '3188': 'Original GITOPS-01 remains incomplete: its 1,800-second deadline failed, and stable completion was verified at 3,189 seconds after assisted corrections. Two separate behavior observations were recorded; 12 other transition-matrix cases remain unrun. A fresh continuous SNO-to-HA fixture is next.',
     '3189': 'Repeatable CI integration remains to do.',
 }
 TASK_TITLES = ['Confirm operator scope', 'Audit transition-sensitive behavior', 'Draft transition matrix',
                'Provision and qualify the lab', 'Bind releases and acceptance criteria',
                'Implement shared harness', 'Execute operator transition baseline', 'Integrate repeatable CI']
+
+
+def _utc(value, label):
+    if not isinstance(value, str):
+        raise ValueError(label + ' must be a timestamp')
+    parsed = dt.datetime.fromisoformat(value.replace('Z', '+00:00'))
+    if parsed.tzinfo is None or parsed.utcoffset() != dt.timedelta(0):
+        raise ValueError(label + ' must include UTC timezone')
+    return parsed.astimezone(dt.timezone.utc)
+
+
+def _same_counts(source, overall):
+    expected = {
+        'samples': overall['samples'],
+        'failed_requests': overall['failed_samples'],
+        'successful_requests': overall['successful_samples'],
+        'reported_missed_schedule_slots': overall['missed_schedule_slots'],
+        'content_mismatches': 0,
+    }
+    if (not isinstance(source, dict)
+            or any(source.get(key) != value for key, value in expected.items())
+            or source.get('requested_window_complete') is not False):
+        raise ValueError('Per-case HTTP source totals differ from the visible broader probe')
+
+
+def _validate_case_http_interval(record, case, status, overall):
+    if (record.get('case') != case or record.get('case_evidence_status') != status
+            or record.get('availability_verdict') != 'Not graded'
+            or record.get('overall_gitops_01_verdict') != 'Not established'
+            or record.get('coverage') != 'Complete scheduled sampling'):
+        raise ValueError(case + ' per-case HTTP evidence is missing or contradictory')
+    interval = record['case_interval']
+    probe = record['probe_span']
+    sampling = record['sampling']
+    requests = record['case_requests']
+    first, last = _utc(interval['start_utc'], case + ' interval start'), _utc(interval['end_utc'], case + ' interval end')
+    if last <= first or not math.isclose(interval['duration_seconds'], (last - first).total_seconds(), abs_tol=0.001):
+        raise ValueError(case + ' interval duration is inconsistent')
+    if (not probe.get('spans_entire_case_interval')
+            or _utc(probe['started_utc'], case + ' probe start') > first
+            or _utc(probe['finished_utc'], case + ' probe finish') < last
+            or probe.get('requested_window_complete') is not False
+            or probe.get('interrupted') is not True
+            or probe.get('observation_complete') is not False
+            or probe.get('requested_duration_seconds') != 10800):
+        raise ValueError(case + ' HTTP probe did not span its interval or broader probe claims completion')
+    expected = (1, 5, 200)
+    actual = (sampling.get('interval_seconds'), sampling.get('timeout_seconds'), sampling.get('expected_http_status'))
+    slots = sampling.get('expected_slots_in_case_interval')
+    if (actual != expected or type(slots) is not int or slots < 1
+            or sampling.get('slots_with_request_started_in_interval') != slots
+            or sampling.get('requests_starting_in_case_interval') != slots
+            or sampling.get('missing_scheduled_slots') != 0
+            or sampling.get('missing_slots_outside_observed_probe_span') != 0
+            or sampling.get('missing_slots_inside_observed_probe_span') != 0
+            or requests.get('failed_requests') != 0
+            or requests.get('content_mismatches') != 0
+            or requests.get('failure_sample_windows') != []):
+        raise ValueError(case + ' HTTP interval sampling counts are incomplete')
+    _same_counts(record.get('source_probe_totals'), overall)
+    return {
+        'samples': slots, 'expected_slots': slots,
+        'failed_requests': 0, 'content_mismatches': 0,
+        'missing_scheduled_slots': 0, 'coverage': 'Complete scheduled sampling',
+        'availability': 'Not graded',
+        'observed_at': interval['end_utc'],
+    }
+
+
+def latest_qualification_record(project_root):
+    """Allowlist the latest sanitized qualification summary; reject scope inflation."""
+    path = project_root / 'lab/gitops-qualification-results.json'
+    if not path.exists():
+        return None
+    source = json.loads(path.read_text())
+    if (source.get('goal_complete') is not False
+            or source.get('status') != 'Existing HA fixture qualified and separate GitOps drift/HA behavior observed; full original GITOPS-01 remains incomplete'
+            or source.get('source_pr') != 'https://github.com/jerpeter1/operator-transition-harness/pull/1'
+            or source.get('source_delivery') != 'Private draft; unmerged; no source ZIP uploads'):
+        raise ValueError('Latest qualification summary is missing or implies overall goal completion')
+
+    qualification = source['qualification']
+    pool = qualification['master_pool']
+    etcd = qualification['etcd']
+    if (qualification['version'] != '5.1.0-0.nightly-2026-11-04-060553'
+            or qualification['payload_digest'] != 'sha256:7ff38a397758086946e04ec5805dfe1f975bb005bb5853aeed50821fca5a6f1c'
+            or qualification['retained_cluster_and_node_identities_verified'] is not True
+            or qualification['ready_schedulable_pressure_free_controlplanes'] != 3
+            or qualification['healthy_operators_completed_release'] is not True
+            or pool != {'machineCount': 3, 'readyMachineCount': 3, 'updatedMachineCount': 3,
+                        'unavailableMachineCount': 0, 'degradedMachineCount': 0}
+            or qualification['topology_spec_and_status'] != 'HighlyAvailable / HighlyAvailable'
+            or (etcd['voters'], etcd['learners'], etcd['healthy_endpoints']) != (3, 0, 3)
+            or qualification['api_backend_paths_verified'] != 3
+            or qualification['ingress_backend_paths_verified'] != 2
+            or qualification['known_route_dns_verified_from_all_guests'] is not True):
+        raise ValueError('Latest platform snapshot contradicts pinned health or HA gates')
+    snapshot_at = _utc(qualification['snapshot_finished_utc'], 'platform snapshot time')
+
+    compute = source['compute_final_state']
+    stopped_at = _utc(compute['observed_utc'], 'compute stop time')
+    if (compute['host_state'] != 'stopped' or compute['guests'] != 'all3 clean shutdown'
+            or compute['forced_shutdown'] is not False or compute['autostop'] != 'preserved'
+            or stopped_at < snapshot_at):
+        raise ValueError('Final compute state is not a clean stopped snapshot')
+
+    overall_http = source['qualification_http']
+    probe_started = _utc(overall_http['started_utc'], 'broader HTTP start')
+    probe_finished = _utc(overall_http['finished_utc'], 'broader HTTP finish')
+    if (probe_finished <= probe_started
+            or (overall_http['samples'], overall_http['successful_samples'], overall_http['failed_samples'],
+                overall_http['missed_schedule_slots']) != (4397, 4363, 34, 20)
+            or overall_http['successful_samples'] + overall_http['failed_samples'] != overall_http['samples']
+            or overall_http['planned_window_complete'] is not False
+            or overall_http['intentional_stop_after_test_completion'] is not True
+            or overall_http['availability'] != 'Not graded'):
+        raise ValueError('Broader HTTP failures or interrupted 10,800-second plan are missing')
+
+    original = source['GITOPS-01']
+    confirmed = _utc(original['confirmed_utc'], 'GITOPS-01 confirmation')
+    deadline = _utc(original['original_deadline_utc'], 'GITOPS-01 deadline')
+    stable = _utc(original['verified_stable_utc'], 'GITOPS-01 stable verification')
+    elapsed = (stable - confirmed).total_seconds()
+    if (original['status'] != 'Full original case not established'
+            or 'assisted corrections' not in original['topology_segment']
+            or original['within_original_1800_second_limit'] is not False
+            or not math.isclose((deadline - confirmed).total_seconds(), 1800, abs_tol=0.001)
+            or not math.isclose(original['verification_elapsed_seconds'], elapsed, abs_tol=0.001)
+            or elapsed <= 1800
+            or original['infrastructure_completion_condition'] != {'status': 'Unknown', 'reason': 'TransitionStatusUnknown'}
+            or 'No continuous fresh one-node baseline' not in original['missing_scope']):
+        raise ValueError('GITOPS-01 contradicts its failed deadline or missing continuous baseline')
+    original_http = original['http']
+    reasons = original_http['failure_reasons']
+    if (original_http['planned_duration_seconds'] != 2400
+            or original_http['planned_window_complete'] is not True
+            or original_http['sample_coverage'] != 'Incomplete;11missedslotsunknownavailability'
+            or original_http['availability'] != 'Not graded'
+            or (original_http['samples'], original_http['successful_samples'], original_http['failed_samples'],
+                original_http['missed_schedule_slots'], original_http['response_content_mismatches'])
+                != (2389, 2357, 32, 11, 0)
+            or sum(item['count'] for item in reasons) != original_http['failed_samples']):
+        raise ValueError('Original GITOPS-01 HTTP failures or incomplete coverage are missing')
+
+    case02 = source['GITOPS-02']
+    if (case02.get('status') != 'Observed' or case02.get('outcome') != 'AutomatedDriftRestored'
+            or case02.get('deadline_verdict') != 'Not graded'
+            or case02.get('availability_verdict') != 'Not evaluated'
+            or case02.get('restoration_elapsed_seconds') != 9.607726
+            or not math.isclose((_utc(case02['restored_utc'], 'GITOPS-02 restore')
+                                 - _utc(case02['drift_observed_utc'], 'GITOPS-02 drift')).total_seconds(),
+                                case02['restoration_elapsed_seconds'], abs_tol=0.001)):
+        raise ValueError('GITOPS-02 is not a separately observed automatic restoration')
+    case02_http = _validate_case_http_interval(case02['http_case_interval'], 'GITOPS-02', 'Observed', overall_http)
+
+    case03 = source['GITOPS-03']
+    if (case03.get('case') != 'GITOPS-03' or case03.get('status') != 'Observed expected HA behavior'
+            or case03.get('failures') != [] or case03.get('availability_verdict') != 'Not graded'
+            or case03.get('elapsed_seconds') != 295.519995
+            or case03.get('patch_started_utc') != '2026-11-11T22:03:40.480005+00:00'
+            or (case03.get('redis_ready_replicas'), case03.get('redis_distinct_ready_hosts'),
+                case03.get('haproxy_ready_replicas')) != (3, 3, 3)
+            or case03.get('required_hostname_anti_affinity_verified') is not True
+            or case03.get('service_endpoint_ownership_verified') is not True
+            or case03.get('only_ha_enabled_changed') is not True
+            or case03.get('pinned_application_synced_healthy_after_change') is not True
+            or case03.get('operator_version') != '1.22.3'
+            or case03.get('compatibility') != 'Previously approved exploratory OpenShift 5.1 nightly; declaredsupport remainsunestablished'):
+        raise ValueError('GITOPS-03 placement or exploratory behavior evidence is incomplete')
+    case03_http = _validate_case_http_interval(case03['http_case_interval'], 'GITOPS-03',
+                                               'Observed expected HA behavior', overall_http)
+    if case03_http['samples'] != 296 or case02_http['samples'] != 10:
+        raise ValueError('Per-case HTTP sample counts differ from the validated intervals')
+
+    record_at = _utc(source['recorded_utc'], 'qualification record time')
+    if record_at < stopped_at or record_at < probe_finished:
+        raise ValueError('Qualification record predates completed evidence or clean parking')
+    remaining = source['remaining']
+    if remaining != [
+            'Execute fulloriginalGITOPS01 on an isolatedfreshSNO fixture with continuousobservations before nodeaddition',
+            'Keepcurrentcluster/domains/disks/networkofflineandretained whilefreshfixtureusesdistinctidentity/subnet/paths on same smallerhost',
+            'RoutineJirasynchronization pending',
+            'Permanentinternalfirewallrules await explicit userauthorization; onlytemporary5400s rules were used']:
+        raise ValueError('Fresh-fixture work is missing from the remaining scope')
+
+    return {
+        'observed_at': source['recorded_utc'],
+        'snapshot_at': qualification['snapshot_finished_utc'],
+        'version': qualification['version'],
+        'ready_controlplanes': 3,
+        'etcd_voters': 3,
+        'etcd_healthy_endpoints': 3,
+        'topology': 'HighlyAvailable / HighlyAvailable',
+        'scope': 'Bounded exploratory fixture on one shared hypervisor; not host-failure HA, stress-capacity qualification, or product support certification.',
+        'compute_state_at_snapshot_end': 'stopped',
+        'compute_stop_observed_at': compute['observed_utc'],
+        'original_case': {
+            'status': 'Incomplete · original deadline failed',
+            'confirmed_at': original['confirmed_utc'],
+            'deadline_at': original['original_deadline_utc'],
+            'stable_at': original['verified_stable_utc'],
+            'verification_elapsed_seconds': round(elapsed, 3),
+            'within_1800_second_limit': False,
+            'assisted': True,
+            'missing_scope': 'No continuous fresh one-node baseline through original node enrollment; the topology-segment observation does not replace the original case.',
+            'http': {
+                'samples': original_http['samples'], 'successful_samples': original_http['successful_samples'],
+                'failed_samples': original_http['failed_samples'], 'missed_schedule_slots': original_http['missed_schedule_slots'],
+                'sample_coverage': 'Incomplete', 'availability': 'Not graded',
+            },
+        },
+        'drift_case': {
+            'status': 'Behavior observed', 'outcome': 'Automatic drift restoration observed',
+            'restoration_elapsed_seconds': case02['restoration_elapsed_seconds'], 'http': case02_http,
+        },
+        'ha_case': {
+            'status': 'Behavior observed', 'redis_ready_replicas': 3, 'redis_distinct_ready_hosts': 3,
+            'required_hostname_anti_affinity': True, 'haproxy_ready_replicas': 3,
+            'service_endpoint_ownership': True, 'application_reconciled_healthy': True,
+            'operator_version': case03['operator_version'], 'http': case03_http,
+        },
+        'broader_http': {
+            'started_at': overall_http['started_utc'], 'finished_at': overall_http['finished_utc'],
+            'requested_duration_seconds': 10800, 'samples': overall_http['samples'],
+            'successful_samples': overall_http['successful_samples'], 'failed_samples': overall_http['failed_samples'],
+            'missed_schedule_slots': overall_http['missed_schedule_slots'],
+            'planned_window_complete': False, 'availability': 'Not graded',
+        },
+        'case_counts': {'behavior_observations': 2, 'incomplete': 1, 'other_matrix_cases_unrun': 12,
+                        'completed_transition_passes': 0, 'matrix_total': 15},
+        'goal_complete': False,
+        'report_url': 'https://github.com/jerpeter1/operator-transition-harness/blob/codex/operator-baseline-evidence/docs/gitops-qualification-results-20261111.md',
+        'source_pr': source['source_pr'],
+        'next': 'Fresh SNO fixture preparation is underway on the restarted host; no new VM has been created yet. The full continuous GITOPS-01 case remains incomplete.',
+    }
 
 
 def now():
@@ -142,12 +378,12 @@ def enrollment_record(project_root):
 
     return {
         'observed_at': latest['finished_utc'],
-        'status': 'Three control planes enrolled; cleanly parked',
+        'status': 'Historical enrollment snapshot',
         'ready_controlplanes': 3, 'etcd_voters': 3,
         'etcd_observed_at': etcd['observed_utc'],
         'enrolled_nodes': [
-            {'name': 'master-1', 'state': 'Enrolled · parked'},
-            {'name': 'master-2', 'state': 'Enrolled · parked'},
+            {'name': 'master-1', 'state': 'Enrolled · at Nov 11 snapshot'},
+            {'name': 'master-2', 'state': 'Enrolled · at Nov 11 snapshot'},
         ],
         'controlled_keys': cumulative['controlled_guest_local_keys'],
         'controlled_csrs': cumulative['controlled_admin_csrs'],
@@ -309,19 +545,56 @@ def project_record(project_root, previous):
         data.pop('preparation', None)
         data.pop('diagnostics', None)
         data['project']['observed_at'] = enrollment['observed_at']
-        data['project']['milestone'] = 'Three control planes enrolled; final snapshot passed and lab parked'
+        data['project']['milestone'] = 'Historical three-control-plane enrollment snapshot recorded Nov 11'
         data['project']['next'] = enrollment['next']
-        data['qualification'] = {'status': 'Passed Nov 11 snapshot · lab now parked',
+        data['qualification'] = {'status': 'Passed dated Nov 11 snapshot · current host reported separately',
                                  'detail': 'Three fresh Ready control planes; healthy completed pinned release and master pool. This dated snapshot is not live health.'}
         data['gitops'] = {'status': 'Synced / Healthy at Nov 11 snapshot',
                           'detail': 'Exploratory non-HA Application · pinned revision and image · restricted-v2. Declared 5.1 support remains unestablished.',
                           'compatibility': data['gitops']['compatibility']}
         data['new_nodes'] = enrollment['enrolled_nodes']
-        data['sno'] = {'state': 'Three control planes enrolled · parked',
-                       'detail': 'Existing cluster and node identities preserved. Final Nov 11 platform snapshot passed; all three guests and host were cleanly stopped.'}
+        data['sno'] = {'state': 'Three control planes enrolled · Nov 11 snapshot',
+                       'detail': 'Existing cluster and node identities preserved. At the Nov 11 snapshot, all three guests and the host were cleanly stopped; the host later restarted for fresh-fixture preparation.'}
         data['enrollment']['http']['historical_fixture'] = {
             'samples': data['http']['samples'], 'successful_samples': data['http']['successful_samples'],
             'finished_at': data['http']['finished_at'], 'status': data['http']['status']}
+        for task in data['tasks']:
+            if task['key'] in ('OCPEDGE-3185', 'OCPEDGE-3187', 'OCPEDGE-3188'):
+                task['detail'] = TASK_DETAILS[task['key'].removeprefix('OCPEDGE-')]
+    latest = latest_qualification_record(project_root)
+    if latest:
+        data['latest_qualification'] = latest
+        data.pop('preparation', None)
+        data.pop('diagnostics', None)
+        data['project'].update(
+            observed_at=latest['observed_at'],
+            milestone='HA platform snapshot and two separate GitOps behavior observations',
+            next=latest['next'],
+            scope=latest['scope'])
+        data['qualification'] = {
+            'status': 'Passed dated HA platform snapshot',
+            'detail': 'Three Ready control planes, three healthy etcd voters, and HighlyAvailable topology were verified at the dated snapshot. Host and guests were cleanly stopped at 22:20 UTC; the host later restarted for fresh-fixture preparation. Current host state is reported separately.'}
+        data['gitops'] = {
+            'status': '2 behavior observations · original case incomplete',
+            'detail': 'GITOPS-02 drift restoration and GITOPS-03 HA placement were observed separately. The original continuous GITOPS-01 case did not meet its deadline.',
+            'compatibility': data['gitops']['compatibility']}
+        data['sno'] = {
+            'state': 'HA platform snapshot · historical',
+            'detail': 'Three-node HA platform snapshot completed Nov 11. Host and all three guests were cleanly stopped at 22:20 UTC; the host has since restarted for fresh-fixture preparation. This dated snapshot does not establish current cluster health.'}
+        data['new_nodes'] = [{'name': node['name'], 'state': 'Enrolled · at Nov 11 snapshot'}
+                             for node in data.get('new_nodes', [])]
+        data['transitions'] = {
+            'completed': 0, 'total': 15, 'behavior_observations': 2, 'incomplete_cases': 1,
+            'other_matrix_cases_unrun': 12,
+            'detail': '0 transition passes · 2 separate behavior observations · 1 original case incomplete · 12 other matrix cases unrun.'}
+        data['operators'] = [
+            {**operator, 'fixture_passed': False,
+             'fixture_status': ('2 behavior observations · original case incomplete'
+                                if operator['name'] == 'GitOps' else operator['fixture_status']),
+             'detail': ('GITOPS-02 drift restoration and GITOPS-03 HA placement were observed; full GITOPS-01 remains incomplete. No transition pass or availability SLA is claimed.'
+                        if operator['name'] == 'GitOps' else operator['detail']),
+             'cases_completed': 0, 'cases_total': 3}
+            for operator in data['operators']]
         for task in data['tasks']:
             if task['key'] in ('OCPEDGE-3185', 'OCPEDGE-3187', 'OCPEDGE-3188'):
                 task['detail'] = TASK_DETAILS[task['key'].removeprefix('OCPEDGE-')]

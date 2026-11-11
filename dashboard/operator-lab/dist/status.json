@@ -1,21 +1,21 @@
 {
   "schema_version": 2,
   "mode": "published-snapshot",
-  "generated_at": "2026-11-11T19:59:03.911755+00:00",
+  "generated_at": "2026-11-11T22:44:09.842493+00:00",
   "project": {
-    "observed_at": "2026-11-11T18:56:33.797719+00:00",
-    "milestone": "Three control planes enrolled; final snapshot passed and lab parked",
-    "next": "Qualify HA routing and DNS, then review the pinned topology schema before any convergence evaluation.",
-    "scope": "Historical qualification evidence. Current cluster health requires a new observation. A sampled HTTP observation is not a recovery SLA or a transition verdict."
+    "observed_at": "2026-11-11T22:27:16.290229+00:00",
+    "milestone": "HA platform snapshot and two separate GitOps behavior observations",
+    "next": "Fresh SNO fixture preparation is underway on the restarted host; no new VM has been created yet. The full continuous GITOPS-01 case remains incomplete.",
+    "scope": "Bounded exploratory fixture on one shared hypervisor; not host-failure HA, stress-capacity qualification, or product support certification."
   },
   "host": {
-    "state": "stopped",
-    "observed_at": "2026-11-11T19:59:07.843740+00:00",
-    "checks": "Host stopped; runtime health checks do not apply."
+    "state": "running",
+    "observed_at": "2026-11-11T22:44:13.696795+00:00",
+    "checks": "Infrastructure state verified; no cluster-health inference."
   },
   "sno": {
-    "state": "Three control planes enrolled \u00b7 parked",
-    "detail": "Existing cluster and node identities preserved. Final Nov 11 platform snapshot passed; all three guests and host were cleanly stopped."
+    "state": "HA platform snapshot \u00b7 historical",
+    "detail": "Three-node HA platform snapshot completed Nov 11. Host and all three guests were cleanly stopped at 22:20 UTC; the host has since restarted for fresh-fixture preparation. This dated snapshot does not establish current cluster health."
   },
   "kvm": "Guest KVM enabled and verified Nov 5; deeper guest VM execution unqualified.",
   "autostop": "Four-hour safeguard preserved; verified active before clean shutdown.",
@@ -24,12 +24,12 @@
     "observed_at": "2026-11-04T21:25:55Z"
   },
   "qualification": {
-    "status": "Passed Nov 11 snapshot \u00b7 lab now parked",
-    "detail": "Three fresh Ready control planes; healthy completed pinned release and master pool. This dated snapshot is not live health."
+    "status": "Passed dated HA platform snapshot",
+    "detail": "Three Ready control planes, three healthy etcd voters, and HighlyAvailable topology were verified at the dated snapshot. Host and guests were cleanly stopped at 22:20 UTC; the host later restarted for fresh-fixture preparation. Current host state is reported separately."
   },
   "gitops": {
-    "status": "Synced / Healthy at Nov 11 snapshot",
-    "detail": "Exploratory non-HA Application \u00b7 pinned revision and image \u00b7 restricted-v2. Declared 5.1 support remains unestablished.",
+    "status": "2 behavior observations \u00b7 original case incomplete",
+    "detail": "GITOPS-02 drift restoration and GITOPS-03 HA placement were observed separately. The original continuous GITOPS-01 case did not meet its deadline.",
     "compatibility": "Explicit user-approved exploratory installation on OpenShift 5.1 nightly; declared compatibility remains unestablished. Installed image/source revisions are bound in the private qualification report."
   },
   "http": {
@@ -50,10 +50,13 @@
   "transitions": {
     "completed": 0,
     "total": 15,
-    "detail": "Transition cases not run. The successful fixture observation is separate."
+    "behavior_observations": 2,
+    "incomplete_cases": 1,
+    "other_matrix_cases_unrun": 12,
+    "detail": "0 transition passes \u00b7 2 separate behavior observations \u00b7 1 original case incomplete \u00b7 12 other matrix cases unrun."
   },
   "jira": {
-    "observed_at": "2026-11-11T19:59:05.314171+00:00"
+    "observed_at": "2026-11-11T22:44:11.302126+00:00"
   },
   "tasks": [
     {
@@ -72,13 +75,13 @@
       "key": "OCPEDGE-3184",
       "title": "Draft transition matrix",
       "status": "Closed",
-      "detail": "15-case transition matrix delivered; transition cases remain Not run."
+      "detail": "15-case transition matrix delivered. Latest qualification records 0 transition passes, 2 separate behavior observations, 1 incomplete original case, and 12 other cases unrun."
     },
     {
       "key": "OCPEDGE-3185",
       "title": "Provision and qualify the lab",
       "status": "In Progress",
-      "detail": "Nov 11 snapshot: three Ready control planes and three healthy etcd voters; lab parked cleanly. HA routing and topology qualification remain open."
+      "detail": "Nov 11 platform snapshot passed at 22:08 UTC: three Ready control planes, three healthy etcd voters, and HA topology. The host and guests were cleanly stopped at 22:20 UTC, then the host restarted for fresh-fixture preparation. The original GITOPS-01 deadline failed; a fresh continuous baseline remains needed."
     },
     {
       "key": "OCPEDGE-3186",
@@ -90,13 +93,13 @@
       "key": "OCPEDGE-3187",
       "title": "Implement shared harness",
       "status": "In Progress",
-      "detail": "Three control planes enrolled with controlled guest keys and protected serving approvals; client approval remained automatic. HA routing and topology qualification remain open."
+      "detail": "GITOPS-02 automatic drift restoration was observed in 9.608 seconds. GITOPS-03 HA behavior was observed with three Redis replicas on distinct hosts and three ready proxy replicas. Separate HTTP intervals were 10/10 and 296/296; behavior observations only, no outage SLA."
     },
     {
       "key": "OCPEDGE-3188",
       "title": "Execute operator transition baseline",
       "status": "To Do",
-      "detail": "0/15 transition cases run. The GitOps fixture observation is a prerequisite result."
+      "detail": "Original GITOPS-01 remains incomplete: its 1,800-second deadline failed, and stable completion was verified at 3,189 seconds after assisted corrections. Two separate behavior observations were recorded; 12 other transition-matrix cases remain unrun. A fresh continuous SNO-to-HA fixture is next."
     },
     {
       "key": "OCPEDGE-3189",
@@ -140,9 +143,9 @@
     },
     {
       "name": "GitOps",
-      "fixture_status": "Historical fixture pass \u00b7 exploratory",
-      "fixture_passed": true,
-      "detail": "Earlier non-HA Application was Synced/Healthy; 600/600 HTTP responses passed. Current health unqualified; transition cases Not run.",
+      "fixture_status": "2 behavior observations \u00b7 original case incomplete",
+      "fixture_passed": false,
+      "detail": "GITOPS-02 drift restoration and GITOPS-03 HA placement were observed; full GITOPS-01 remains incomplete. No transition pass or availability SLA is claimed.",
       "cases_completed": 0,
       "cases_total": 3
     }
@@ -150,27 +153,27 @@
   "new_nodes": [
     {
       "name": "master-1",
-      "state": "Enrolled \u00b7 parked"
+      "state": "Enrolled \u00b7 at Nov 11 snapshot"
     },
     {
       "name": "master-2",
-      "state": "Enrolled \u00b7 parked"
+      "state": "Enrolled \u00b7 at Nov 11 snapshot"
     }
   ],
   "enrollment": {
     "observed_at": "2026-11-11T18:56:33.797719+00:00",
-    "status": "Three control planes enrolled; cleanly parked",
+    "status": "Historical enrollment snapshot",
     "ready_controlplanes": 3,
     "etcd_voters": 3,
     "etcd_observed_at": "2026-11-11T18:53:19.509782+00:00",
     "enrolled_nodes": [
       {
         "name": "master-1",
-        "state": "Enrolled \u00b7 parked"
+        "state": "Enrolled \u00b7 at Nov 11 snapshot"
       },
       {
         "name": "master-2",
-        "state": "Enrolled \u00b7 parked"
+        "state": "Enrolled \u00b7 at Nov 11 snapshot"
       }
     ],
     "controlled_keys": 4,
@@ -199,5 +202,92 @@
     "transition_cases": "0 / 15 \u00b7 Not run",
     "boundary": "Three-node platform and exploratory GitOps snapshot passed before shutdown. HA routing, full combined-operator capacity, topology transition, and the 30-minute convergence case remain unqualified."
   },
-  "revision": "72de50501ebde2d9"
+  "latest_qualification": {
+    "observed_at": "2026-11-11T22:27:16.290229+00:00",
+    "snapshot_at": "2026-11-11T22:08:46Z",
+    "version": "5.1.0-0.nightly-2026-11-04-060553",
+    "ready_controlplanes": 3,
+    "etcd_voters": 3,
+    "etcd_healthy_endpoints": 3,
+    "topology": "HighlyAvailable / HighlyAvailable",
+    "scope": "Bounded exploratory fixture on one shared hypervisor; not host-failure HA, stress-capacity qualification, or product support certification.",
+    "compute_state_at_snapshot_end": "stopped",
+    "compute_stop_observed_at": "2026-11-11T22:20:24.274205+00:00",
+    "original_case": {
+      "status": "Incomplete \u00b7 original deadline failed",
+      "confirmed_at": "2026-11-11T21:08:05.166080+00:00",
+      "deadline_at": "2026-11-11T21:38:05.166080+00:00",
+      "stable_at": "2026-11-11T22:01:14.166672+00:00",
+      "verification_elapsed_seconds": 3189.001,
+      "within_1800_second_limit": false,
+      "assisted": true,
+      "missing_scope": "No continuous fresh one-node baseline through original node enrollment; the topology-segment observation does not replace the original case.",
+      "http": {
+        "samples": 2389,
+        "successful_samples": 2357,
+        "failed_samples": 32,
+        "missed_schedule_slots": 11,
+        "sample_coverage": "Incomplete",
+        "availability": "Not graded"
+      }
+    },
+    "drift_case": {
+      "status": "Behavior observed",
+      "outcome": "Automatic drift restoration observed",
+      "restoration_elapsed_seconds": 9.607726,
+      "http": {
+        "samples": 10,
+        "expected_slots": 10,
+        "failed_requests": 0,
+        "content_mismatches": 0,
+        "missing_scheduled_slots": 0,
+        "coverage": "Complete scheduled sampling",
+        "availability": "Not graded",
+        "observed_at": "2026-11-11T22:01:30.480618Z"
+      }
+    },
+    "ha_case": {
+      "status": "Behavior observed",
+      "redis_ready_replicas": 3,
+      "redis_distinct_ready_hosts": 3,
+      "required_hostname_anti_affinity": true,
+      "haproxy_ready_replicas": 3,
+      "service_endpoint_ownership": true,
+      "application_reconciled_healthy": true,
+      "operator_version": "1.22.3",
+      "http": {
+        "samples": 296,
+        "expected_slots": 296,
+        "failed_requests": 0,
+        "content_mismatches": 0,
+        "missing_scheduled_slots": 0,
+        "coverage": "Complete scheduled sampling",
+        "availability": "Not graded",
+        "observed_at": "2026-11-11T22:08:36Z"
+      }
+    },
+    "broader_http": {
+      "started_at": "2026-11-11T21:03:29.795936+00:00",
+      "finished_at": "2026-11-11T22:17:06.446921+00:00",
+      "requested_duration_seconds": 10800,
+      "samples": 4397,
+      "successful_samples": 4363,
+      "failed_samples": 34,
+      "missed_schedule_slots": 20,
+      "planned_window_complete": false,
+      "availability": "Not graded"
+    },
+    "case_counts": {
+      "behavior_observations": 2,
+      "incomplete": 1,
+      "other_matrix_cases_unrun": 12,
+      "completed_transition_passes": 0,
+      "matrix_total": 15
+    },
+    "goal_complete": false,
+    "report_url": "https://github.com/jerpeter1/operator-transition-harness/blob/codex/operator-baseline-evidence/docs/gitops-qualification-results-20261111.md",
+    "source_pr": "https://github.com/jerpeter1/operator-transition-harness/pull/1",
+    "next": "Fresh SNO fixture preparation is underway on the restarted host; no new VM has been created yet. The full continuous GITOPS-01 case remains incomplete."
+  },
+  "revision": "2f14d237634c11e7"
 }

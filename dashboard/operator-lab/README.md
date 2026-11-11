@@ -37,8 +37,12 @@ redated. The old private installer log/checkpoint cannot override qualification.
    `lab/remaining-control-plane-enrollment-results.json`. It validates the
    three-voter, controlled-CSR, incomplete-HTTP, topology, and transition-case
    boundaries before showing the latest dated snapshot. Keep observed results
-   separate from live runtime health; a stopped host does not erase a passed
-   historical observation.
+   separate from live runtime health; a later host-state change does not erase a
+   passed historical observation. The allowlisted `lab/gitops-qualification-results.json`
+   adds the Nov 11 platform snapshot, two separate behavior observations, the
+   incomplete original GITOPS-01 result, and the interrupted broader HTTP counts.
+   It rejects pass/goal-complete inflation and inconsistent per-case placement or
+   probe totals; only summarized fields reach the status record.
 2. Generate the dashboard record from the project workspace:
 
    ```sh
@@ -46,19 +50,28 @@ redated. The old private installer log/checkpoint cannot override qualification.
    ```
 
    This reads allowlists from
-   `repos/operator-transition-harness/fixtures/gitops-http/binding.json` and the
-   enrollment bindings above, checks AWS without changing it, and reads public
-   Jira issue statuses. It never copies raw
+   `repos/operator-transition-harness/fixtures/gitops-http/binding.json`, the
+   enrollment bindings above, and the latest qualification summary; checks AWS
+   without changing it, and reads public Jira issue statuses. It never copies raw
    captures, inventories, kubeconfigs, Secret objects or credentials. Failed AWS
    or Jira reads retain the last observation and mark that section unavailable.
    Inconsistent passing HTTP evidence stops generation before replacing the file.
 3. Check the result, especially the stopped/running state, evidence dates, fixture
    versus transition counts, remaining blockers, and Jira states. The Nov 5 SNO +
-   exploratory GitOps fixture remains historical; the Nov 11 three-control-plane
-   snapshot and sampled enrollment HTTP window are separate dated results. All 15
-   transition cases remain unrun. Extend the generator to bind real per-case
-   results when that later milestone is implemented; never count a fixture probe
-   as GITOPS-01/02/03 execution.
+   exploratory GitOps fixture and enrollment evidence remain dated historical
+   provenance. The Nov 11 platform snapshot is qualified; its clean shutdown at
+   22:20 UTC is historical, and the host later restarted for fresh-fixture
+   preparation. GITOPS-02
+   drift restoration and GITOPS-03 HA placement are separate behavior observations;
+   neither is a transition pass or an availability SLA. The original GITOPS-01
+   1,800-second deadline failed, and assisted stability at 3,189 seconds does not
+   establish the missing continuous fresh one-node baseline through enrollment.
+   Of the 15-case matrix, zero transition passes are recorded, one original case
+   is incomplete, and 12 other matrix cases remain unrun. The broader 10,800-second
+   HTTP observation has 4,397 samples, 34 failures and 20 missed slots, was
+   interrupted, and is Not graded. Keep these facts visible alongside successful
+   case-interval HTTP counts; never infer a full GITOPS-01 pass from a topology
+   segment or a separate behavior observation.
 4. Run the focused checks, review source through a private GitHub PR linked from
    Jira, and publish through the existing Site's source workflow. Preserve the
    `.openai/hosting.json` Site ID and audience. A local JSON change alone does not
@@ -80,9 +93,11 @@ python3 -m http.server 8766 --bind 127.0.0.1 --directory dist
 The static preview falls back to the published JSON when `/api/status` is absent.
 All relevant status labels, task rows and operator cards render from that one
 record. Jira issue states are verified independently of completed milestones;
-OCPEDGE-3185/3187 can remain In Progress despite a passing fixture milestone.
-Planning artifacts retain their historical context. The qualification report is
-linked from private GitHub; raw results stay private. Cost rates are dated
+an issue may remain In Progress alongside dated evidence, and its Jira status does
+not signal a transition pass.
+The 15-case matrix is a historical plan, not a record that all cases ran or passed.
+Planning artifacts retain their historical context. The latest qualification
+report is linked from private GitHub; raw results stay private. Cost rates are dated
 illustrations, not billing telemetry or measured savings.
 
 

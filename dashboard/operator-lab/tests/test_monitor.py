@@ -62,9 +62,43 @@ class RecordTests(unittest.TestCase):
         self.assertEqual(result['transitions']['completed'], 0)
         self.assertEqual(result['http']['successful_samples'], 600)
         gitops = next(x for x in result['operators'] if x['name'] == 'GitOps')
-        self.assertTrue(gitops['fixture_passed'])
+        self.assertFalse(gitops['fixture_passed'])
         self.assertEqual(gitops['cases_completed'], 0)
+        latest = result['latest_qualification']
+        self.assertEqual(latest['compute_state_at_snapshot_end'], 'stopped')
+        self.assertEqual(latest['compute_stop_observed_at'], '2026-11-11T22:20:24.274205+00:00')
+        self.assertIn('restarted host', latest['next'])
+        self.assertEqual(latest['case_counts'], {
+            'behavior_observations': 2, 'incomplete': 1, 'other_matrix_cases_unrun': 12,
+            'completed_transition_passes': 0, 'matrix_total': 15})
+        self.assertEqual(latest['drift_case']['http']['samples'], 10)
+        self.assertEqual(latest['ha_case']['redis_distinct_ready_hosts'], 3)
+        self.assertEqual(latest['ha_case']['http']['samples'], 296)
+        self.assertEqual(latest['broader_http']['failed_samples'], 34)
+        self.assertFalse(latest['broader_http']['planned_window_complete'])
+        self.assertFalse(latest['goal_complete'])
         self.assertNotIn('clusterID', json.dumps(result))
+
+    def test_latest_qualification_rejects_scope_inflation_and_missing_failures(self):
+        workspace = ROOT.parents[1]
+        original = json.loads((workspace / 'lab/gitops-qualification-results.json').read_text())
+        for mutate, message in [
+            (lambda x: x.update(goal_complete=True), 'overall goal completion'),
+            (lambda x: x['GITOPS-01'].update(status='Passed'), 'failed deadline'),
+            (lambda x: x['GITOPS-01'].update(within_original_1800_second_limit=True), 'failed deadline'),
+            (lambda x: x['qualification_http'].update(failed_samples=0), 'Broader HTTP failures'),
+            (lambda x: x['GITOPS-03'].update(redis_distinct_ready_hosts=2), 'placement or exploratory'),
+            (lambda x: x['GITOPS-02']['http_case_interval']['source_probe_totals'].update(failed_requests=0), 'source totals'),
+        ]:
+            with self.subTest(message=message), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                target = root / 'lab/gitops-qualification-results.json'
+                target.parent.mkdir(parents=True)
+                candidate = copy.deepcopy(original)
+                mutate(candidate)
+                target.write_text(json.dumps(candidate))
+                with self.assertRaisesRegex(ValueError, message):
+                    monitor.latest_qualification_record(root)
 
     def test_inconsistent_success_evidence_cannot_be_published(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -188,12 +222,12 @@ class RecordTests(unittest.TestCase):
                 target.write_text((workspace / relative).read_text())
             result = monitor.project_record(root, json.loads((ROOT / 'dist/status.json').read_text()))
             self.assertEqual(result['project']['observed_at'], '2026-11-11T18:56:33.797719+00:00')
-            self.assertEqual(result['project']['milestone'], 'Three control planes enrolled; final snapshot passed and lab parked')
-            self.assertEqual(result['qualification']['status'], 'Passed Nov 11 snapshot · lab now parked')
+            self.assertEqual(result['project']['milestone'], 'Historical three-control-plane enrollment snapshot recorded Nov 11')
+            self.assertEqual(result['qualification']['status'], 'Passed dated Nov 11 snapshot · current host reported separately')
             self.assertNotIn('preparation', result)
             self.assertNotIn('diagnostics', result)
-            self.assertEqual(result['new_nodes'], [{'name': 'master-1', 'state': 'Enrolled · parked'},
-                                                   {'name': 'master-2', 'state': 'Enrolled · parked'}])
+            self.assertEqual(result['new_nodes'], [{'name': 'master-1', 'state': 'Enrolled · at Nov 11 snapshot'},
+                                                   {'name': 'master-2', 'state': 'Enrolled · at Nov 11 snapshot'}])
             self.assertEqual(result['enrollment']['ready_controlplanes'], 3)
             self.assertEqual(result['enrollment']['etcd_voters'], 3)
             self.assertEqual(result['enrollment']['controlled_keys'], 4)

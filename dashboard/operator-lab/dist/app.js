@@ -49,7 +49,9 @@ function operatorsRender() {
     pill.textContent = operator.fixture_status;
     const detail = document.createElement('p'); detail.textContent = operator.detail;
     const count = document.createElement('div'); count.className = 'count';
-    count.textContent = operator.cases_completed + ' / ' + operator.cases_total + ' transition cases';
+    count.textContent = current.latest_qualification && operator.name === 'GitOps'
+      ? '0 transition passes · 2 observations · original case incomplete'
+      : operator.cases_completed + ' / ' + operator.cases_total + ' transition cases';
     card.append(title, pill, detail, count); $('operator-cards').append(card);
   }
 }
@@ -63,7 +65,9 @@ function render(data) {
   text('host-status', data.host.state);
   text('host-detail', 'r7i.2xlarge · verified ' + formatTime(data.host.observed_at));
   text('host-observation', data.host.checks);
-  text('host-current-note', data.host.state === 'stopped' ? 'Lab parked to avoid idle compute. The cluster is offline; each health result retains its own observation date.' : 'Infrastructure state and recorded qualification results have separate observation times.');
+  text('host-current-note', data.host.error
+    ? 'AWS could not confirm the current host state. The dated workload qualification is shown separately.'
+    : 'Current AWS host state: ' + data.host.state + '. This infrastructure observation does not establish cluster health; qualification results retain their own dates.');
   text('sno-state', data.sno.state);
   text('sno-description', data.sno.detail);
   text('kvm', data.kvm);
@@ -77,13 +81,32 @@ function render(data) {
   text('gitops-result-detail', data.gitops.detail);
   text('http-result', data.http.successful_samples + ' / ' + data.http.samples);
   text('http-result-detail', data.http.detail);
-  text('qualification-note', 'Historical fixture observed ' + formatTime(data.http.finished_at) + '. ' + data.project.scope);
+  text('qualification-note', 'Nov 5 historical fixture observed ' + formatTime(data.http.finished_at) + '. ' + data.project.scope);
+  const latest = data.latest_qualification;
+  const latestPanel = $('latest-gitops');
+  if (latestPanel) latestPanel.hidden = !latest;
+  if (latest) {
+    text('latest-gitops-status', 'Dated snapshot · stopped at 22:20 UTC');
+    text('latest-case01', 'Deadline failed · stable at ' + latest.original_case.verification_elapsed_seconds.toLocaleString() + ' seconds');
+    text('latest-case01-detail', 'The 1,800-second limit was missed; stable completion followed assisted corrections. No continuous fresh one-node baseline through node enrollment was established. Separate 2,400-second HTTP window: ' + latest.original_case.http.samples + ' requests, ' + latest.original_case.http.failed_samples + ' failed, ' + latest.original_case.http.missed_schedule_slots + ' missed; coverage incomplete, availability Not graded.');
+    text('latest-case02', latest.drift_case.restoration_elapsed_seconds.toFixed(3) + ' seconds to automatic restoration');
+    text('latest-case02-detail', latest.drift_case.http.samples + '/' + latest.drift_case.http.expected_slots + ' expected HTTP samples during the full case interval; 0 failed, 0 missed. Availability Not graded.');
+    text('latest-case03', latest.ha_case.redis_ready_replicas + ' Redis replicas on ' + latest.ha_case.redis_distinct_ready_hosts + ' hosts · ' + latest.ha_case.haproxy_ready_replicas + ' proxy replicas');
+    text('latest-case03-detail', latest.ha_case.http.samples + '/' + latest.ha_case.http.expected_slots + ' expected HTTP samples during the full case interval; service endpoints owned, HA placement observed. Availability Not graded.');
+    const broader = latest.broader_http;
+    text('latest-broader-http', broader.samples.toLocaleString() + ' samples · ' + broader.successful_samples.toLocaleString() + ' successful · ' + broader.failed_samples + ' failed · ' + broader.missed_schedule_slots + ' missed. The requested ' + broader.requested_duration_seconds.toLocaleString() + '-second observation was interrupted before completion; availability is Not graded.');
+    text('latest-case-counts', latest.case_counts.behavior_observations + ' behavior observations · ' + latest.case_counts.incomplete + ' original case incomplete · ' + latest.case_counts.completed_transition_passes + ' transition passes · ' + latest.case_counts.other_matrix_cases_unrun + ' other matrix cases unrun.');
+    text('latest-gitops-snapshot', 'Platform snapshot: OpenShift ' + latest.version + ' · three Ready control planes · three healthy etcd voters · ' + latest.topology + '. Snapshot ' + formatTime(latest.snapshot_at) + '; host and guests cleanly stopped at ' + formatTime(latest.compute_stop_observed_at) + '. The host later restarted for fresh-fixture preparation; current host state is shown separately.');
+    text('latest-gitops-next', latest.next);
+    const reportLink = $('latest-gitops-report');
+    if (reportLink) reportLink.href = latest.report_url;
+  }
   const enrollment = data.enrollment;
   const enrollmentPanel = $('latest-enrollment');
   if (enrollmentPanel) enrollmentPanel.hidden = !enrollment;
   if (enrollment) {
     text('enrollment-heading', enrollment.status);
-    text('enrollment-status', 'Passed snapshot · parked');
+    text('enrollment-status', 'Historical enrollment');
     text('enrollment-ready', enrollment.ready_controlplanes + ' / 3 Ready');
     text('enrollment-etcd', enrollment.etcd_voters + ' healthy etcd voters · observed ' + formatTime(enrollment.etcd_observed_at));
     text('enrollment-credentials', enrollment.controlled_keys + ' keys · ' + enrollment.controlled_csrs + ' CSRs');
@@ -95,7 +118,7 @@ function render(data) {
     text('enrollment-next', 'Next: ' + enrollment.next);
     text('enrollment-stamp', 'Enrollment snapshot completed ' + formatTime(enrollment.observed_at) + '. ' + (enrollment.http.historical_fixture ? 'The 600/600 fixture card above remains the separate Nov 5 historical result.' : ''));
   }
-  text('transition-count', data.transitions.completed + ' / ' + data.transitions.total);
+  text('transition-count', latest ? latest.case_counts.behavior_observations + ' observed · ' + latest.case_counts.incomplete + ' incomplete' : data.transitions.completed + ' / ' + data.transitions.total);
   text('transition-detail', data.transitions.detail);
   const preparation = data.preparation;
   const preparationPanel = document.getElementById('transition-preparation');
@@ -121,7 +144,7 @@ function render(data) {
   text('delivery-count', done + ' / ' + data.tasks.length);
   $('delivery-progress').style.width = (100 * done / Math.max(1, data.tasks.length)) + '%';
   text('jira-stamp', (data.jira.error ? 'Jira refresh unavailable. Last verified ' : 'Jira statuses verified ') + formatTime(data.jira.observed_at) + '. Issue statuses are separate from completed project milestones.');
-  text('coverage-note', (data.operators.find(operator => operator.name === 'GitOps')?.fixture_passed ? 'GitOps fixture passed · ' : 'GitOps fixture pending · ') + data.transitions.completed + '/' + data.transitions.total + ' transition cases');
+  text('coverage-note', latest ? '2 behavior observations · original case incomplete' : (data.operators.find(operator => operator.name === 'GitOps')?.fixture_passed ? 'GitOps fixture passed · ' : 'GitOps fixture pending · ') + data.transitions.completed + '/' + data.transitions.total + ' transition cases');
   text('payload', data.platform.version); text('payload-digest', data.platform.digest);
   text('provenance-note', data.gitops.compatibility);
   tasksRender(); operatorsRender();
