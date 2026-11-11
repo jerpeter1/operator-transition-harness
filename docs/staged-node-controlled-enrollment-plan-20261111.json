@@ -1,5 +1,5 @@
 {
-  "status": "Attempted; blocked before enrollment and cleanly parked",
+  "status": "Partial execution complete: first guest enrolled; second not attempted before cutoff; healthy two-node snapshot and clean parking",
   "prepared_date": "2026-11-11",
   "purpose": "Independently bind and enroll the two existing staged guests; no topology confirmation",
   "prior_milestone": "sno-controlled-kubelet-recovery-results-20261111.json",
@@ -97,6 +97,10 @@
     "passed": 8,
     "scope": "Offline readiness/observer behavior; not live enrollment validation"
   },
-  "execution_record": "staged-node-enrollment-results-20261111.json",
-  "host_psi_boot_setting_change_authorized": false
+  "execution_record": "staged-node-enrollment-psi-results-20261111.json",
+  "host_psi_boot_setting_change_authorized": true,
+  "execution_records": [
+    "staged-node-enrollment-results-20261111.json",
+    "staged-node-enrollment-psi-results-20261111.json"
+  ]
 }

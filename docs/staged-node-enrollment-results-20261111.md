@@ -1,5 +1,7 @@
 # Staged-node enrollment attempt — blocked before enrollment
 
+> Historical first attempt. The [later authorized PSI retry](staged-node-enrollment-psi-results-20261111.md) enabled monitoring and enrolled the first guest; read that checkpoint for current state.
+
 The authorized November11 attempt stopped at its required host pressure-evidence gate. **Neither staged guest was started. No enrollment keys, controlled CSRs, CSR approvals or credential installations were created.** All15 topology transition cases remain Not run; the convergence clock did not start. [Structured results](staged-node-enrollment-results-20261111.json) bind the observations and limits.
 
 The existing smaller host and SNO started after strict identity, preserved-domain/disk/allocation, synchronized-clock and active-timer checks. The original60-minute window began17:14:05UTC. A read-only resource capture succeeded for host memory, disk, CPU and vmstat, but CPU/memory/I/O PSI reads each failed because their files did not exist. A focused capability inspection found kernel `5.14.0-687.65.1.el9_8.x86_64`, `CONFIG_PSI=y` and `CONFIG_PSI_DEFAULT_DISABLED=y`, no explicit PSI boot parameter, and neither `/proc/pressure` nor cgroup pressure files. This confirms missing required evidence, not exhausted capacity.

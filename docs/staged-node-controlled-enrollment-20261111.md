@@ -1,6 +1,6 @@
-# Controlled enrollment of the two staged guests — prepared scope
+# Controlled enrollment of staged guests — executed scope
 
-Prepared November 11, 2026 after [successful SNO recovery and qualification](sno-controlled-kubelet-recovery-results-20261111.md). **Authorized attempt stopped at its required host pressure-evidence gate; no node enrollment occurred.** See [attempt results](staged-node-enrollment-results-20261111.md). The lab is parked. This proposal addresses independent key possession; it does not authorize topology confirmation. [Structured limits and gates](staged-node-controlled-enrollment-plan-20261111.json) define the bounded attempt.
+Prepared and authorized November11,2026 after successful SNO recovery. The PSI-enabled retry **enrolled master-1**; master-2 was not attempted before the sequential gate cutoff. Fresh two-node/GitOps evidence passed and the lab parked cleanly. See [latest results](staged-node-enrollment-psi-results-20261111.md), [earlier pressure-gate attempt](staged-node-enrollment-results-20261111.md) and [structured limits](staged-node-controlled-enrollment-plan-20261111.json). The procedure below preserves the authorized conditional scope; no topology confirmation was performed.
 
 ## Why this path
 
@@ -40,6 +40,6 @@ After success, require exactly three intended Ready schedulable pressure-free co
 
 The bounded join observer used a120-second Ready heartbeat threshold despite the established600-second qualification policy and five-minute kubelet report interval. It now uses600seconds. Eight focused tests pass, including five-minute/600-second acceptance, stale/future rejection, pressure and unschedulable rejection, bounded polling and failed setup. Its [source hash binding](gitops-01-source-bindings.json) is updated. Any later host deployment must use the new matching runner hash; old installed copies are not silently trusted. This observer change neither issues credentials nor establishes live node readiness.
 
-## Authorization and remaining gate
+## Recorded authorization and remaining guest
 
-The user authorized this bounded assisted enrollment, including normal consequent controller/etcd reconciliation, with the four-CSR/two-serving-approval limits and topology confirmation closed. The attempted preflight found host PSI disabled by default and stopped before staged guest boot, keys or requests. The [attempt results](staged-node-enrollment-results-20261111.md) prepare a narrow monitoring boot-setting change for a focused decision. Enrollment authorization remains recorded; runtime gates and the fresh bounded window still apply.
+The user authorized controlled enrollment including normal controller/etcd consequences, then explicitly authorized the single host PSI boot-setting change and clean reboot. Both authorizations are recorded. Only master-1 was enrolled before the fixed second-node cutoff; no second-guest keys or requests were created. The cluster settled to a healthy two-node snapshot afterward and parked. Remaining guest enrollment requires a fresh bounded attempt and current runtime gates. Start both enrolled etcd voters together on the next boot. Topology confirmation and HA configuration remain closed; no repeat approval is required for completed PSI enablement.
