@@ -1,0 +1,384 @@
+{
+  "status": "Existing HA fixture qualified and separate GitOps drift/HA behavior observed; full original GITOPS-01 remains incomplete",
+  "recorded_utc": "2026-11-11T22:27:16.290229+00:00",
+  "goal_complete": false,
+  "qualification": {
+    "snapshot_finished_utc": "2026-11-11T22:08:46Z",
+    "payload_digest": "sha256:7ff38a397758086946e04ec5805dfe1f975bb005bb5853aeed50821fca5a6f1c",
+    "version": "5.1.0-0.nightly-2026-11-04-060553",
+    "retained_cluster_and_node_identities_verified": true,
+    "ready_schedulable_pressure_free_controlplanes": 3,
+    "healthy_operators_completed_release": true,
+    "master_pool": {
+      "machineCount": 3,
+      "readyMachineCount": 3,
+      "updatedMachineCount": 3,
+      "unavailableMachineCount": 0,
+      "degradedMachineCount": 0
+    },
+    "topology_spec_and_status": "HighlyAvailable / HighlyAvailable",
+    "etcd": {
+      "observed_utc": "2026-11-11T22:10:18.767066+00:00",
+      "voters": 3,
+      "learners": 0,
+      "healthy_endpoints": 3
+    },
+    "api_backend_paths_verified": 3,
+    "ingress_backend_paths_verified": 2,
+    "known_route_dns_verified_from_all_guests": true,
+    "scope": "Bounded exploratory GitOps fixture on one shared hypervisor; not host-failure HA, multi-operator stress capacity or product support certification"
+  },
+  "GITOPS-01": {
+    "status": "Full original case not established",
+    "topology_segment": "Executed with assisted corrections; original 1800-second convergence deadline failed",
+    "confirmed_utc": "2026-11-11T21:08:05.166080+00:00",
+    "original_deadline_utc": "2026-11-11T21:38:05.166080+00:00",
+    "verified_stable_utc": "2026-11-11T22:01:14.166672+00:00",
+    "verification_elapsed_seconds": 3189.000592,
+    "within_original_1800_second_limit": false,
+    "infrastructure_completion_condition": {
+      "status": "Unknown",
+      "reason": "TransitionStatusUnknown"
+    },
+    "missing_scope": "No continuous fresh one-node baseline through original assisted node enrollment; a topology-segment result does not replace that test",
+    "http": {
+      "observation_started_utc": "2026-11-11T21:07:33.361712+00:00",
+      "observation_finished_utc": "2026-11-11T21:47:33.362794+00:00",
+      "planned_duration_seconds": 2400,
+      "planned_window_complete": true,
+      "interrupted": false,
+      "samples": 2389,
+      "successful_samples": 2357,
+      "failed_samples": 32,
+      "missed_schedule_slots": 11,
+      "max_sample_start_gap_seconds": 3.999997534999693,
+      "sample_coverage": "Incomplete;11missedslotsunknownavailability",
+      "availability": "Not graded",
+      "response_content_mismatches": 0,
+      "failure_reasons": [
+        {
+          "http_status": null,
+          "error": "request_failed",
+          "count": 3
+        },
+        {
+          "http_status": 503,
+          "error": "unexpected_status",
+          "count": 29
+        }
+      ],
+      "failure_sample_windows": [
+        {
+          "first_failed_utc": "2026-11-11T21:32:02.362712+00:00",
+          "last_failed_utc": "2026-11-11T21:32:02.362712+00:00",
+          "last_sequence": 1469,
+          "samples": 1
+        },
+        {
+          "first_failed_utc": "2026-11-11T21:32:07.362796+00:00",
+          "last_failed_utc": "2026-11-11T21:32:07.362796+00:00",
+          "last_sequence": 1471,
+          "samples": 1
+        },
+        {
+          "first_failed_utc": "2026-11-11T21:39:46.362720+00:00",
+          "last_failed_utc": "2026-11-11T21:39:46.362720+00:00",
+          "last_sequence": 1925,
+          "samples": 1
+        },
+        {
+          "first_failed_utc": "2026-11-11T21:41:38.362718+00:00",
+          "last_failed_utc": "2026-11-11T21:42:06.362732+00:00",
+          "last_sequence": 2062,
+          "samples": 29
+        }
+      ],
+      "scope": "Observed requests during existing-three-node topology attempt and recorded assisted qualification; not exactcontinuousoutages/fulloriginalGITOPS01pass/SLA"
+    }
+  },
+  "GITOPS-02": {
+    "status": "Observed",
+    "outcome": "AutomatedDriftRestored",
+    "drift_observed_utc": "2026-11-11T22:01:20.736558Z",
+    "restored_utc": "2026-11-11T22:01:30.344284Z",
+    "restoration_elapsed_seconds": 9.607726,
+    "automated_sync_started_utc": "2026-11-11T22:01:21Z",
+    "automated_sync_finished_utc": "2026-11-11T22:01:27Z",
+    "deadline_verdict": "Not graded",
+    "availability_verdict": "Not evaluated",
+    "scope": "Offline evidence of one controlled replica drift and automatic reconciliation only; no deadline, outage SLA, topology, or overall GITOPS-01 verdict.",
+    "http_case_interval": {
+      "case": "GITOPS-02",
+      "case_evidence_status": "Observed",
+      "case_interval": {
+        "start_utc": "2026-11-11T22:01:20.596133Z",
+        "end_utc": "2026-11-11T22:01:30.480618Z",
+        "definition": "controlled drift patch start through restored Application capture",
+        "duration_seconds": 9.884485
+      },
+      "probe_span": {
+        "started_utc": "2026-11-11T21:03:29.795936Z",
+        "finished_utc": "2026-11-11T22:17:06.446921Z",
+        "requested_duration_seconds": 10800.0,
+        "observed_duration_seconds": 4416.650985,
+        "interrupted": true,
+        "observation_complete": false,
+        "spans_entire_case_interval": true,
+        "requested_window_complete": false
+      },
+      "sampling": {
+        "interval_seconds": 1,
+        "timeout_seconds": 5,
+        "expected_http_status": 200,
+        "expected_body_sha256": "caca1e3d4ec63e9e388b25784ad9af21e7ce341bbb0054b86f8b7cb3daf1d34c",
+        "expected_slots_in_case_interval": 10,
+        "slots_with_request_started_in_interval": 10,
+        "missing_scheduled_slots": 0,
+        "missing_slots_outside_observed_probe_span": 0,
+        "missing_slots_inside_observed_probe_span": 0,
+        "requests_starting_in_case_interval": 10,
+        "requests_overlapping_start_boundary": 0,
+        "requests_overlapping_end_boundary": 0,
+        "max_sample_start_offset_within_slot_seconds": 0.0016829999999572465
+      },
+      "case_requests": {
+        "failed_requests": 0,
+        "content_mismatches": 0,
+        "failure_sample_windows": []
+      },
+      "source_probe_totals": {
+        "samples": 4397,
+        "failed_requests": 34,
+        "content_mismatches": 0,
+        "successful_requests": 4363,
+        "reported_missed_schedule_slots": 20,
+        "requested_window_complete": false
+      },
+      "coverage": "Complete scheduled sampling",
+      "availability_verdict": "Not graded",
+      "overall_gitops_01_verdict": "Not established",
+      "scope": "Per-case HTTP samples over the complete evaluator-defined interval only. Missing/late slots and boundary gaps are unknown availability; sample windows are not continuous outage durations. The broader probe result is retained above. This report does not pass or replace the original continuous GITOPS-01 case."
+    }
+  },
+  "GITOPS-03": {
+    "case": "GITOPS-03",
+    "status": "Observed expected HA behavior",
+    "failures": [],
+    "elapsed_seconds": 295.519995,
+    "availability_verdict": "Not graded",
+    "scope": "Separate exploratory HA enablement: replica readiness, required placement, service endpoints and pinned Application reconciliation. HTTP and platform/headroom evidence are evaluated separately. No outage SLA or full SNO-to-HA GITOPS-01 verdict.",
+    "patch_started_utc": "2026-11-11T22:03:40.480005+00:00",
+    "redis_ready_replicas": 3,
+    "redis_distinct_ready_hosts": 3,
+    "required_hostname_anti_affinity_verified": true,
+    "haproxy_ready_replicas": 3,
+    "service_endpoint_ownership_verified": true,
+    "only_ha_enabled_changed": true,
+    "pinned_application_synced_healthy_after_change": true,
+    "operator_version": "1.22.3",
+    "compatibility": "Previously approved exploratory OpenShift 5.1 nightly; declaredsupport remainsunestablished",
+    "http_case_interval": {
+      "case": "GITOPS-03",
+      "case_evidence_status": "Observed expected HA behavior",
+      "case_interval": {
+        "start_utc": "2026-11-11T22:03:40.480005Z",
+        "end_utc": "2026-11-11T22:08:36Z",
+        "definition": "HA patch start through final evidence capture",
+        "duration_seconds": 295.519995
+      },
+      "probe_span": {
+        "started_utc": "2026-11-11T21:03:29.795936Z",
+        "finished_utc": "2026-11-11T22:17:06.446921Z",
+        "requested_duration_seconds": 10800.0,
+        "observed_duration_seconds": 4416.650985,
+        "interrupted": true,
+        "observation_complete": false,
+        "spans_entire_case_interval": true,
+        "requested_window_complete": false
+      },
+      "sampling": {
+        "interval_seconds": 1,
+        "timeout_seconds": 5,
+        "expected_http_status": 200,
+        "expected_body_sha256": "caca1e3d4ec63e9e388b25784ad9af21e7ce341bbb0054b86f8b7cb3daf1d34c",
+        "expected_slots_in_case_interval": 296,
+        "slots_with_request_started_in_interval": 296,
+        "missing_scheduled_slots": 0,
+        "missing_slots_outside_observed_probe_span": 0,
+        "missing_slots_inside_observed_probe_span": 0,
+        "requests_starting_in_case_interval": 296,
+        "requests_overlapping_start_boundary": 0,
+        "requests_overlapping_end_boundary": 0,
+        "max_sample_start_offset_within_slot_seconds": 0.0036829999999099527
+      },
+      "case_requests": {
+        "failed_requests": 0,
+        "content_mismatches": 0,
+        "failure_sample_windows": []
+      },
+      "source_probe_totals": {
+        "samples": 4397,
+        "failed_requests": 34,
+        "content_mismatches": 0,
+        "successful_requests": 4363,
+        "reported_missed_schedule_slots": 20,
+        "requested_window_complete": false
+      },
+      "coverage": "Complete scheduled sampling",
+      "availability_verdict": "Not graded",
+      "overall_gitops_01_verdict": "Not established",
+      "scope": "Per-case HTTP samples over the complete evaluator-defined interval only. Missing/late slots and boundary gaps are unknown availability; sample windows are not continuous outage durations. The broader probe result is retained above. This report does not pass or replace the original continuous GITOPS-01 case."
+    }
+  },
+  "images": {
+    "csv": "openshift-gitops-operator.v1.22.3",
+    "observed_container_and_init_rows": 19,
+    "all_requested_refs_matched_installed_csv_related_images": true,
+    "all_runtime_digests_recorded": true,
+    "entries": [
+      {
+        "container": "argocd-application-controller",
+        "kind": "container",
+        "requested_image": "registry.redhat.io/openshift-gitops-1/argocd-rhel9@sha256:f63aa7526ebd6f6413a44dc43b111b5b77c2e27d9c1813a1655f1c9e999076ca",
+        "runtime_digest": "sha256:a4492e603ffa70327ac27094723819e55f2b2b038338eea8eac2e7c2f425a420"
+      },
+      {
+        "container": "argocd-repo-server",
+        "kind": "container",
+        "requested_image": "registry.redhat.io/openshift-gitops-1/argocd-rhel9@sha256:f63aa7526ebd6f6413a44dc43b111b5b77c2e27d9c1813a1655f1c9e999076ca",
+        "runtime_digest": "sha256:a4492e603ffa70327ac27094723819e55f2b2b038338eea8eac2e7c2f425a420"
+      },
+      {
+        "container": "argocd-server",
+        "kind": "container",
+        "requested_image": "registry.redhat.io/openshift-gitops-1/argocd-rhel9@sha256:f63aa7526ebd6f6413a44dc43b111b5b77c2e27d9c1813a1655f1c9e999076ca",
+        "runtime_digest": "sha256:a4492e603ffa70327ac27094723819e55f2b2b038338eea8eac2e7c2f425a420"
+      },
+      {
+        "container": "config-init",
+        "kind": "init",
+        "requested_image": "registry.redhat.io/openshift4/ose-haproxy-router-rhel9@sha256:41a41596377c3bb6809988d29551dd2ba80d00599c5cfbb25c7577cc4b1030a2",
+        "runtime_digest": "sha256:41a41596377c3bb6809988d29551dd2ba80d00599c5cfbb25c7577cc4b1030a2"
+      },
+      {
+        "container": "config-init",
+        "kind": "init",
+        "requested_image": "registry.redhat.io/rhel9/redis-7@sha256:3ca6bea67f33241baba2ec27f90b270d368fe2de7ac94fac4b53fe6a221175ee",
+        "runtime_digest": "sha256:3ca6bea67f33241baba2ec27f90b270d368fe2de7ac94fac4b53fe6a221175ee"
+      },
+      {
+        "container": "copyutil",
+        "kind": "init",
+        "requested_image": "registry.redhat.io/openshift-gitops-1/argocd-rhel9@sha256:f63aa7526ebd6f6413a44dc43b111b5b77c2e27d9c1813a1655f1c9e999076ca",
+        "runtime_digest": "sha256:a4492e603ffa70327ac27094723819e55f2b2b038338eea8eac2e7c2f425a420"
+      },
+      {
+        "container": "haproxy",
+        "kind": "container",
+        "requested_image": "registry.redhat.io/openshift4/ose-haproxy-router-rhel9@sha256:41a41596377c3bb6809988d29551dd2ba80d00599c5cfbb25c7577cc4b1030a2",
+        "runtime_digest": "sha256:41a41596377c3bb6809988d29551dd2ba80d00599c5cfbb25c7577cc4b1030a2"
+      },
+      {
+        "container": "redis",
+        "kind": "container",
+        "requested_image": "registry.redhat.io/rhel9/redis-7@sha256:3ca6bea67f33241baba2ec27f90b270d368fe2de7ac94fac4b53fe6a221175ee",
+        "runtime_digest": "sha256:3ca6bea67f33241baba2ec27f90b270d368fe2de7ac94fac4b53fe6a221175ee"
+      },
+      {
+        "container": "sentinel",
+        "kind": "container",
+        "requested_image": "registry.redhat.io/rhel9/redis-7@sha256:3ca6bea67f33241baba2ec27f90b270d368fe2de7ac94fac4b53fe6a221175ee",
+        "runtime_digest": "sha256:3ca6bea67f33241baba2ec27f90b270d368fe2de7ac94fac4b53fe6a221175ee"
+      }
+    ]
+  },
+  "resource_observation": {
+    "captures": 65,
+    "host_min_available_mib_before_and_after_corrections": 3995.28515625,
+    "host_4096mib_floor_breached_before_correction": true,
+    "post_reclaim_min_host_available_mib": 4536.28125,
+    "min_host_root_free_gib": 232.8363800048828,
+    "kernel_oom_observed": false,
+    "runtime_sno_balloon_target_gib": 20,
+    "persistent_sno_allocation_and_max_gib": 24,
+    "added_controlplane_memory_gib_each": 16,
+    "cloud_host_resized": false,
+    "scope": "Measured fixture headroom only; previous floor failures retained; no full combined-operator capacity verdict"
+  },
+  "qualification_http": {
+    "started_utc": "2026-11-11T21:03:29.795936+00:00",
+    "finished_utc": "2026-11-11T22:17:06.446921+00:00",
+    "samples": 4397,
+    "successful_samples": 4363,
+    "failed_samples": 34,
+    "missed_schedule_slots": 20,
+    "planned_window_complete": false,
+    "intentional_stop_after_test_completion": true,
+    "availability": "Not graded",
+    "scope": "Broader qualification record includes routing/capacity corrections and separate cases; original10800s plan intentionally interrupted after test evidence closed"
+  },
+  "interventions": [
+    {
+      "type": "Temporary internal bridge proxy reachability correction",
+      "started_utc": "2026-11-11T21:23:22.447269+00:00",
+      "finished_utc": "2026-11-11T21:23:24.019377+00:00",
+      "scope": "Only lab subnet to internal bridge destination on6443/22623; no public-zone/security-group change",
+      "baseline_effect": "Assisted topology convergence; not unassisted GITOPS-01 pass"
+    },
+    {
+      "type": "API readiness health-selection correction",
+      "started_utc": "2026-11-11T21:28:53.809184+00:00",
+      "finished_utc": "2026-11-11T21:28:53.943056+00:00",
+      "scope": "Only API backend health selection changed; CA and hostname verification required; no listener/firewall/guest policy change",
+      "baseline_effect": "Assisted transition; no unassisted case pass"
+    },
+    {
+      "type": "Post-deadline capacity correction",
+      "started_utc": "2026-11-11T21:41:16.039244+00:00",
+      "finished_utc": "2026-11-11T21:42:03.702493+00:00",
+      "scope": "Runtime-only guest0balloon24GiBto20GiB; persistentmax/currentallocationsunchanged; no reboot orcloudresize",
+      "baseline_effect": "Separate assisted qualification afteroriginal1800seconddeadline; no clockreset"
+    },
+    {
+      "type": "Post-deadline ingress readiness selection qualification",
+      "started_utc": "2026-11-11T21:45:25.620165+00:00",
+      "finished_utc": "2026-11-11T21:45:25.752227+00:00",
+      "scope": "Only HTTP/HTTPS backend readiness changed; TCP data passthrough/listeners/firewalls unchanged",
+      "baseline_effect": "Assisted qualification; no clockreset"
+    },
+    {
+      "type": "Post-deadline stale SNO route alias correction",
+      "started_utc": "2026-11-11T21:52:33.166927+00:00",
+      "finished_utc": "2026-11-11T21:52:33.286783+00:00",
+      "scope": "Removed only12stale aliases for4knownlabapps fromhosthosts; preservedotherentries/mode/owner; DNS-onlyreload",
+      "baseline_effect": "Assisted qualification; no clockreset"
+    },
+    {
+      "type": "Complete stale route alias correction by reloading existing virtual-network DNS hosts cache",
+      "started_utc": "2026-11-11T21:54:58.699730+00:00",
+      "finished_utc": "2026-11-11T21:54:58.848395+00:00",
+      "scope": "Only ostestbm DNS host/cache reload; no network/interface/service restart or unrelated DNS instance touched",
+      "baseline_effect": "Assisted qualification; no clockreset"
+    }
+  ],
+  "compute_final_state": {
+    "host_state": "stopped",
+    "guests": "all3 clean shutdown",
+    "forced_shutdown": false,
+    "observed_utc": "2026-11-11T22:20:24.274205+00:00",
+    "autostop": "preserved"
+  },
+  "startup_requirements": [
+    "Start all3enrolledguests only after existingautostartnetwork/proxy and authorizedtemporaryinternalAPI/MCSaccess areactive",
+    "Recheckcurrentcertificates,identities,health and actualhost/guestheadroom; persistentSNO allocation remains24GiB whilequalifiedruntimeused20GiBballoon",
+    "GuestMCSoutputblocking isintentionalrelease-pinnedOVNprotection; do notweakenit"
+  ],
+  "remaining": [
+    "Execute fulloriginalGITOPS01 on an isolatedfreshSNO fixture with continuousobservations before nodeaddition",
+    "Keepcurrentcluster/domains/disks/networkofflineandretained whilefreshfixtureusesdistinctidentity/subnet/paths on same smallerhost",
+    "RoutineJirasynchronization pending",
+    "Permanentinternalfirewallrules await explicit userauthorization; onlytemporary5400s rules were used"
+  ],
+  "source_pr": "https://github.com/jerpeter1/operator-transition-harness/pull/1",
+  "source_delivery": "Private draft; unmerged; no source ZIP uploads"
+}
