@@ -1,11 +1,11 @@
 # GITOPS-01 preparation — blocked before execution
 
-**Current follow-up:** [SNO recovery and qualification passed November 11](sno-controlled-kubelet-recovery-results-20261111.md). The [bounded staged-node enrollment proposal](staged-node-controlled-enrollment-20261111.md) addresses the remaining key-possession gate; it has not executed.
+**Current follow-up:** [November 11 enrollment completion](remaining-control-plane-enrollment-results-20261111.md) records three healthy enrolled control planes/voters and pinned exploratory GitOps checks before clean parking. The November 5 preparation below is historical: boot staging and controlled key binding/enrollment have completed. HA routing and topology confirmation remain unqualified/closed. The captured v5 Infrastructure spec has no explicit topology fields; bind the pinned API/CLI schema before relying on the historical convergence procedure.
 
 **Later checkpoint:** boot staging was separately authorized and completed on
 November 5. Read the [boot-stage result](gitops-01-boot-staging-20261105.md) before
 using this historical preparation. The guests now exist; do not rerun their
-provisioning. CSR approval and topology confirmation remain separately closed.
+provisioning. At that boot-stage milestone, CSR approval and topology confirmation remained separately closed.
 
 Observed November 5, 2026. All 15 transition cases remain **Not run**. This
 procedure is reviewable preparation, not permission to execute its mutating steps.
@@ -195,7 +195,7 @@ etcd members and stable operators are prerequisites before confirmation. No
     compute without deleting guests/disks or weakening the auto-stop. Update
     checkpoint/dashboard and link sanitized findings + private PRs from Jira.
 
-## Current blockers and next decision
+## Historical blockers and decision — November 5
 
 No authorization for nodes, scoped CSR approvals or confirmation is recorded.
 The scoped validator, bounded join integration, offline convergence evaluator and

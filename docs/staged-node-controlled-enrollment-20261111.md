@@ -1,6 +1,6 @@
 # Controlled enrollment of staged guests — executed scope
 
-Prepared and authorized November11,2026 after successful SNO recovery. The PSI-enabled retry **enrolled master-1**; master-2 was not attempted before the sequential gate cutoff. Fresh two-node/GitOps evidence passed and the lab parked cleanly. See [latest results](staged-node-enrollment-psi-results-20261111.md), [earlier pressure-gate attempt](staged-node-enrollment-results-20261111.md) and [structured limits](staged-node-controlled-enrollment-plan-20261111.json). The procedure below preserves the authorized conditional scope; no topology confirmation was performed.
+Prepared and authorized November 11, 2026. Both existing staged guests are now controlled-enrolled across bounded attempts. [Remaining-node completion](remaining-control-plane-enrollment-results-20261111.md) records a healthy three-control-plane/three-voter snapshot, pinned GitOps checks and clean parking; [earlier first-node results](staged-node-enrollment-psi-results-20261111.md) preserve the partial checkpoint. The text below records the authorized conditional method. No HA routing change or topology confirmation was performed.
 
 ## Why this path
 
@@ -40,6 +40,8 @@ After success, require exactly three intended Ready schedulable pressure-free co
 
 The bounded join observer used a120-second Ready heartbeat threshold despite the established600-second qualification policy and five-minute kubelet report interval. It now uses600seconds. Eight focused tests pass, including five-minute/600-second acceptance, stale/future rejection, pressure and unschedulable rejection, bounded polling and failed setup. Its [source hash binding](gitops-01-source-bindings.json) is updated. Any later host deployment must use the new matching runner hash; old installed copies are not silently trusted. This observer change neither issues credentials nor establishes live node readiness.
 
-## Recorded authorization and remaining guest
+## Completed enrollment and next boundary
 
-The user authorized controlled enrollment including normal controller/etcd consequences, then explicitly authorized the single host PSI boot-setting change and clean reboot. Both authorizations are recorded. Only master-1 was enrolled before the fixed second-node cutoff; no second-guest keys or requests were created. The cluster settled to a healthy two-node snapshot afterward and parked. Remaining guest enrollment requires a fresh bounded attempt and current runtime gates. Start both enrolled etcd voters together on the next boot. Topology confirmation and HA configuration remain closed; no repeat approval is required for completed PSI enablement.
+Both staged guests are enrolled. Across their authorized bounded attempts, actual controlled totals are four guest-local keys, four administrator CSRs, two automatic client approvals, two protected serving approvals and one planned kubelet stop/start per guest. Fresh three-node/three-voter/GitOps prerequisites passed before clean parking. No gate or cutoff was waived; the first partial window held its cutoff and remaining enrollment used a fresh authorized window.
+
+Start all three enrolled guests at the next boot after bringing up only the existing autostart network. HA routing/DNS qualification and pinned topology-schema/preview work remain; topology confirmation and merging stay closed.

@@ -1,5 +1,5 @@
 {
-  "status": "Partial execution complete: first guest enrolled; second not attempted before cutoff; healthy two-node snapshot and clean parking",
+  "status": "Completed across authorized bounded attempts: both staged guests enrolled; healthy three-node/three-voter snapshot and clean parking",
   "prepared_date": "2026-11-11",
   "purpose": "Independently bind and enroll the two existing staged guests; no topology confirmation",
   "prior_milestone": "sno-controlled-kubelet-recovery-results-20261111.json",
@@ -97,10 +97,24 @@
     "passed": 8,
     "scope": "Offline readiness/observer behavior; not live enrollment validation"
   },
-  "execution_record": "staged-node-enrollment-psi-results-20261111.json",
+  "execution_record": "remaining-control-plane-enrollment-results-20261111.json",
   "host_psi_boot_setting_change_authorized": true,
   "execution_records": [
     "staged-node-enrollment-results-20261111.json",
-    "staged-node-enrollment-psi-results-20261111.json"
-  ]
+    "staged-node-enrollment-psi-results-20261111.json",
+    "remaining-control-plane-enrollment-results-20261111.json"
+  ],
+  "cumulative_actual_staged_enrollment": {
+    "completed_guests": [
+      "master-1",
+      "master-2"
+    ],
+    "registered_controlplanes_total": 3,
+    "controlled_guest_local_keys": 4,
+    "controlled_admin_csrs": 4,
+    "protected_operator_serving_approvals": 2,
+    "manual_client_approvals": 0,
+    "kubelet_stop_start_cycles": 2,
+    "scope": "Totals for the two staged guests across separately authorized bounded attempts; earlier existing-SNO recovery is separate"
+  }
 }

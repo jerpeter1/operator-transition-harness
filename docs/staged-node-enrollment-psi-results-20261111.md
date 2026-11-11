@@ -1,5 +1,7 @@
 # PSI enablement and first staged-node enrollment — November 11, 2026
 
+> Historical partial checkpoint. [Remaining-node completion](remaining-control-plane-enrollment-results-20261111.md) now records three enrolled control planes and voters. Start all three on the next boot; the two-voter instructions below applied only to this earlier checkpoint.
+
 The approved retry enabled host pressure monitoring and enrolled **master-1**. Its exact new client/serving credentials are proven in native use. The second guest, **master-2**, received no new keys, controlled CSRs or approvals because the current platform gate did not clear with the required installation budget before 17:54:10UTC. The platform settled just afterward: a fresh two-node snapshot and pinned exploratory GitOps fixture passed, and both etcd voters were healthy.
 
 All three guests shut down cleanly; AWS was verified **stopped at 17:58:08UTC**, within the original 17:22:10–18:22:10 window. All 15 topology transition cases remain **Not run**; the convergence clock has not started. [Structured sanitized results](staged-node-enrollment-psi-results-20261111.json) provide the exact limits and observations. The [earlier pressure-gate attempt](staged-node-enrollment-results-20261111.md) remains separate historical evidence.
