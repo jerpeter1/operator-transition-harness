@@ -1,11 +1,11 @@
 {
-  "status": "Prepared; enrollment not executed",
+  "status": "Attempted; blocked before enrollment and cleanly parked",
   "prepared_date": "2026-11-11",
   "purpose": "Independently bind and enroll the two existing staged guests; no topology confirmation",
   "prior_milestone": "sno-controlled-kubelet-recovery-results-20261111.json",
   "authorization": {
     "preparation": true,
-    "node_enrollment_and_consequent_controller_reconciliation": "Pending focused user decision",
+    "node_enrollment_and_consequent_controller_reconciliation": "User explicitly authorized; attempted under runtime gates",
     "topology_confirmation": false,
     "ha_routing_changes": false
   },
@@ -96,5 +96,7 @@
   "focused_join_tests": {
     "passed": 8,
     "scope": "Offline readiness/observer behavior; not live enrollment validation"
-  }
+  },
+  "execution_record": "staged-node-enrollment-results-20261111.json",
+  "host_psi_boot_setting_change_authorized": false
 }

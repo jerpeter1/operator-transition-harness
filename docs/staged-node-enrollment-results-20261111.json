@@ -1,0 +1,72 @@
+{
+  "status": "Blocked at host pressure-evidence gate; cleanly parked",
+  "execution_authorized": true,
+  "started_utc": "2026-11-11T17:14:05.112059+00:00",
+  "finished_utc": "2026-11-11T17:17:16.338653+00:00",
+  "scope": "60-minute controlled enrollment of two existing staged guests, including normal controller/etcd consequences; no topology confirmation",
+  "blocked_gate": {
+    "name": "Required host pressure-stall evidence",
+    "kernel_release": "5.14.0-687.65.1.el9_8.x86_64",
+    "config_psi": true,
+    "config_psi_default_disabled": true,
+    "explicit_psi_boot_argument_present": false,
+    "proc_pressure_directory_present": false,
+    "cgroup_cpu_memory_io_pressure_files_present": false,
+    "all_three_pressure_capture_exits": [
+      1,
+      1,
+      1
+    ],
+    "effect": "No enrollment key generation or CSR creation permitted"
+  },
+  "counts": {
+    "staged_guests_started": 0,
+    "new_enrollment_keys": 0,
+    "new_controlled_csrs": 0,
+    "operator_csr_approvals": 0,
+    "credential_install_cycles": 0,
+    "topology_confirmations": 0
+  },
+  "observations": {
+    "strict_host_identity_allocation_clock_timer_preflight": "Passed",
+    "existing_sno_started": true,
+    "host_memory_disk_cpu_vmstat_capture": "Succeeded; early startup only, not all-three runtime qualification",
+    "fresh_sno_gitops_qualification": "Not obtained; stopped at independent pressure gate during startup",
+    "http_observation": "Not started; first staged-guest mutation was not reached",
+    "staged_guest_build_config_key_identity_checks": "Not run",
+    "ha_routing": "Not changed or qualified",
+    "pending_csr_state": "Not recaptured; prior seven-pending observation remains historical"
+  },
+  "compute_final_state": {
+    "host_state": "stopped",
+    "guests": "all3 clean shutdown",
+    "forced_shutdown": false,
+    "observed_utc": "2026-11-11T17:17:16.338653+00:00",
+    "autostop": "preserved"
+  },
+  "transition_cases": "All15 Not run",
+  "convergence_clock_started": false,
+  "interventions": [
+    "Started existing smaller host and SNO after verified identity/allocations/clock/timer",
+    "One focused read-only capability inspection proved PSI support compiled in but default-disabled and no pressure endpoints",
+    "No kernel/boot/monitoring setting changed; no package install, rebuild, resize or provisioning rerun",
+    "Normal startup API refusals captured before shutdown; no fresh platform failure/availability verdict inferred",
+    "Local read-only readiness observer ended on transport loss after graceful parking; raw failure evidence retained"
+  ],
+  "focused_preparation_review": {
+    "absent_existing_store_state_fixture_cases": 4,
+    "passed": 4,
+    "limit": "Disposable filesystem model only; staged guest installer not validated or executed"
+  },
+  "next_action": "Review narrowly scoped host PSI boot enablement and verification before retrying conditional enrollment; preserve the existing enrollment limits",
+  "sources": [
+    {
+      "title": "Linux kernel command-line psi parameter",
+      "url": "https://www.kernel.org/doc/html/v6.13/admin-guide/kernel-parameters.html"
+    },
+    {
+      "title": "Linux PSI interfaces",
+      "url": "https://docs.kernel.org/accounting/psi.html"
+    }
+  ]
+}
