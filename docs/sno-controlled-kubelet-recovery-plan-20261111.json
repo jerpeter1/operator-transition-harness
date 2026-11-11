@@ -1,0 +1,147 @@
+{
+  "status": "Prepared; not executed",
+  "prepared_utc": "2026-11-11T15:55:17.569719+00:00",
+  "source_candidate": {
+    "commit": "45f8abebafb080978a1d422f78c49ef4e9ba80e7",
+    "source": "https://github.com/openshift/kubernetes",
+    "files": [
+      {
+        "path": "pkg/kubelet/certificate/kubelet.go",
+        "git_blob": "988de7cb64dd23ab56cf6d13afc4c69c1223c84e",
+        "sha256": "e3038dcc7dab7fb60aa4b9ffb710bc0d9f305b30e482e22ca36520aff9e3e4c4",
+        "url": "https://github.com/openshift/kubernetes/blob/45f8abebafb080978a1d422f78c49ef4e9ba80e7/pkg/kubelet/certificate/kubelet.go"
+      },
+      {
+        "path": "staging/src/k8s.io/client-go/util/certificate/certificate_manager.go",
+        "git_blob": "0c248f7b9a9e1edd1e3cbdbfffd74692aef00f4c",
+        "sha256": "5540f104e289728eaf37f644a7aafaff011d66e6d6a8b99659d2b0c013bcd2d2",
+        "url": "https://github.com/openshift/kubernetes/blob/45f8abebafb080978a1d422f78c49ef4e9ba80e7/staging/src/k8s.io/client-go/util/certificate/certificate_manager.go"
+      },
+      {
+        "path": "staging/src/k8s.io/client-go/util/certificate/certificate_store.go",
+        "git_blob": "d4fef54e92f7a74ed4dc5b233a01a57dce7fb180",
+        "sha256": "1ed493222b4e6163c2e1088393effe0e63ac228ff2bf8a4b9eceb577e5c2d428",
+        "url": "https://github.com/openshift/kubernetes/blob/45f8abebafb080978a1d422f78c49ef4e9ba80e7/staging/src/k8s.io/client-go/util/certificate/certificate_store.go"
+      },
+      {
+        "path": "pkg/kubelet/certificate/bootstrap/bootstrap.go",
+        "git_blob": "4377ff32aa04d6e86fa77a2fcb009077a00aef46",
+        "sha256": "33368f411fd8bf91e1ce7b5b94ff8770937bdf27d11645a4c175dda365f3741f",
+        "url": "https://github.com/openshift/kubernetes/blob/45f8abebafb080978a1d422f78c49ef4e9ba80e7/pkg/kubelet/certificate/bootstrap/bootstrap.go"
+      },
+      {
+        "path": "pkg/controller/certificates/signer/signer.go",
+        "git_blob": "9695b4d2f6305fe937fac1434cf9f28949955364",
+        "sha256": "f9eebcf4eb334ce1161f9f23bd0982b884ae094af1615f822afc043b0786c1b3",
+        "url": "https://github.com/openshift/kubernetes/blob/45f8abebafb080978a1d422f78c49ef4e9ba80e7/pkg/controller/certificates/signer/signer.go"
+      },
+      {
+        "path": "pkg/apis/certificates/helpers.go",
+        "git_blob": "9a92e67a459ece5bc057dedb000552a67cfca643",
+        "sha256": "927d093bd62caf8a482016a2ecb1568c51d08433204225b2139ac9641793d8c5",
+        "url": "https://github.com/openshift/kubernetes/blob/45f8abebafb080978a1d422f78c49ef4e9ba80e7/pkg/apis/certificates/helpers.go"
+      },
+      {
+        "path": "cmd/kubelet/app/server.go",
+        "git_blob": "8ad3b7dbf37303e97bda900ade3f6e74435ee0ec",
+        "sha256": "fe49be874b7ea53a7e63bfdbee5ac24ed928eea454ab3b7212fb8d95e7ea2888",
+        "url": "https://github.com/openshift/kubernetes/blob/45f8abebafb080978a1d422f78c49ef4e9ba80e7/cmd/kubelet/app/server.go"
+      },
+      {
+        "path": "pkg/kubelet/kubelet.go",
+        "git_blob": "aa4a122ad7559e25232e960f520367aa2ff75398",
+        "sha256": "28c9384cbeb36ae45edd958220e4f4ec282f08eff2ccb7c8e86682530ed9a3f4",
+        "url": "https://github.com/openshift/kubernetes/blob/45f8abebafb080978a1d422f78c49ef4e9ba80e7/pkg/kubelet/kubelet.go"
+      },
+      {
+        "path": "pkg/controller/certificates/approver/sarapprove.go",
+        "git_blob": "2fe7fa1765a2a6371d19767f2dbb18ef1a37401e",
+        "sha256": "5e4b9d1b5a5b2ba6564fe687645bd3b019361ec04cf5cc2a48edcbb6d0249b8a",
+        "url": "https://github.com/openshift/kubernetes/blob/45f8abebafb080978a1d422f78c49ef4e9ba80e7/pkg/controller/certificates/approver/sarapprove.go"
+      }
+    ]
+  },
+  "payload_hyperkube_image": "sha256:5265308626976fc5b8c709d767526824ce8da93ba2af27481aceac45b44b985c",
+  "captured_kcm_signer_image_matches": true,
+  "actual_guest_kubelet_source_binding": "Unestablished; exact embedded GitCommit match required before credential creation",
+  "scope": {
+    "node": "master-0",
+    "window_minutes": 60,
+    "end_work_by_minute": 45,
+    "parking_reserve_minutes": 15,
+    "latest_install_start_minute": 35,
+    "keys_created_on_guest": 2,
+    "key_algorithm": "RSA-2048",
+    "client_and_serving_keys_must_differ": true,
+    "nonce_bytes_per_role": 32,
+    "csr_expiration_seconds": 86400,
+    "max_new_controlled_csrs": 2,
+    "max_operator_approvals": 2,
+    "creation_may_trigger_existing_automatic_client_approval": true,
+    "planned_kubelet_stop_start_cycles": 1,
+    "existing_pending_requests": "Untouched",
+    "staged_guests": "Off"
+  },
+  "proof_envelope": [
+    "run_id",
+    "role",
+    "cluster_id",
+    "node_uid",
+    "node_name",
+    "csr_der_digest",
+    "fresh_nonce"
+  ],
+  "role_policies": {
+    "client": {
+      "signer": "kubernetes.io/kube-apiserver-client-kubelet",
+      "usages": [
+        "digital signature",
+        "key encipherment",
+        "client auth"
+      ],
+      "subject_cn": "system:node:master-0",
+      "subject_organization": [
+        "system:nodes"
+      ],
+      "sans": []
+    },
+    "serving": {
+      "signer": "kubernetes.io/kubelet-serving",
+      "usages": [
+        "digital signature",
+        "key encipherment",
+        "server auth"
+      ],
+      "subject_cn": "system:node:master-0",
+      "subject_organization": [
+        "system:nodes"
+      ],
+      "sans": "Exact independently verified current SNO address-derived template; actual IP stays private"
+    }
+  },
+  "runtime_gates": [
+    "Actual installed kubelet GitCommit matches inspected source",
+    "Unchanged cluster/Node/domain/disk/machine identity and synchronized clocks",
+    "Normal API TLS/readiness, current signer chains and KCM authentication",
+    "Effective file-referencing kubeconfig and selected client/server rotation managers",
+    "Expected symlink/owner/mode/SELinux state; no interrupted-updated links",
+    "Kubelet unit stop semantics preserve CRI-O/static pods",
+    "Fresh NIC/MAC/hostname/network corroborates exact serving SAN template",
+    "Independent SPKI and nonce possession proof before each CSR creation",
+    "Exact API UID/resourceVersion/spec and real administrator requestor; no impersonation",
+    "Issued role/key/chain/validity/SAN checks before either store changes"
+  ],
+  "success_proof": [
+    "Exact new client credential fingerprint in successful node API audit requests plus fresh Lease/heartbeat",
+    "Trusted kubelet serving TLS matching exact issued serving leaf",
+    "Both credential/health observations at least60seconds apart"
+  ],
+  "offline_checks": {
+    "tests": 3,
+    "status": "Passed",
+    "command": "GOTOOLCHAIN=local GOPROXY=off GOCACHE=/private/tmp/sno-recovery-fixture-go-cache go test -v -ldflags=-linkmode=external lab/sno_recovery_crypto_fixture_test.go",
+    "limits": "Disposable standard-library crypto/store fixtures; no live admission/build/configuration/SELinux/unit/issuance validation"
+  },
+  "execution_authorized": false,
+  "compute_verified_state": "stopped"
+}

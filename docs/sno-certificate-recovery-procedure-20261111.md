@@ -117,8 +117,11 @@ restore, policy relaxation or private-key export is included.
 
 ## Current next action
 
-Authorize Phase A's 60-minute diagnostic start of the existing host and SNO only.
-Its output is the signer/identity decision record and a concrete recovery proposal
-for separate authorization. Phase A includes normal automatic controller
-approval/issuance on boot; it requests no manual CSR approval or certificate
-repair.
+Phase A and the subsequent automatic API/KCM recovery observation completed;
+see [results](sno-automatic-recovery-results-20261111.md). The lab is parked and
+SNO kubelet credentials remain gated. The next proposed manual mutation is the
+[controlled paired kubelet credential scope](sno-controlled-kubelet-recovery-20261111.md),
+with two independently proven guest-held keys and explicit build/configuration
+preflight. It requires authorization for generation, controlled CSR creation/
+approval, store installation and the bounded kubelet stop/start. No old pending
+request approval is implied by the completed diagnostic/automatic scopes.
