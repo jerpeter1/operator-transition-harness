@@ -1,0 +1,163 @@
+{
+  "status": "Completed: assisted SNO kubelet recovery and exploratory fixture qualification",
+  "window_started_utc": "2026-11-11T16:11:53.659029+00:00",
+  "finished_utc": "2026-11-11T16:57:49.877839+00:00",
+  "execution_authorized": true,
+  "actual_kubelet_source_binding": {
+    "actual_git_commit": "d2b770f4c94636a992534a8d3156b6b2d8e82ac3",
+    "repository": "https://github.com/openshift/kubernetes",
+    "files": [
+      {
+        "path": "pkg/kubelet/certificate/kubelet.go",
+        "git_blob": "988de7cb64dd23ab56cf6d13afc4c69c1223c84e",
+        "sha256": "e3038dcc7dab7fb60aa4b9ffb710bc0d9f305b30e482e22ca36520aff9e3e4c4",
+        "identical_to_reviewed_candidate": true,
+        "url": "https://github.com/openshift/kubernetes/blob/d2b770f4c94636a992534a8d3156b6b2d8e82ac3/pkg/kubelet/certificate/kubelet.go"
+      },
+      {
+        "path": "staging/src/k8s.io/client-go/util/certificate/certificate_manager.go",
+        "git_blob": "0c248f7b9a9e1edd1e3cbdbfffd74692aef00f4c",
+        "sha256": "5540f104e289728eaf37f644a7aafaff011d66e6d6a8b99659d2b0c013bcd2d2",
+        "identical_to_reviewed_candidate": true,
+        "url": "https://github.com/openshift/kubernetes/blob/d2b770f4c94636a992534a8d3156b6b2d8e82ac3/staging/src/k8s.io/client-go/util/certificate/certificate_manager.go"
+      },
+      {
+        "path": "staging/src/k8s.io/client-go/util/certificate/certificate_store.go",
+        "git_blob": "d4fef54e92f7a74ed4dc5b233a01a57dce7fb180",
+        "sha256": "1ed493222b4e6163c2e1088393effe0e63ac228ff2bf8a4b9eceb577e5c2d428",
+        "identical_to_reviewed_candidate": true,
+        "url": "https://github.com/openshift/kubernetes/blob/d2b770f4c94636a992534a8d3156b6b2d8e82ac3/staging/src/k8s.io/client-go/util/certificate/certificate_store.go"
+      },
+      {
+        "path": "pkg/kubelet/certificate/bootstrap/bootstrap.go",
+        "git_blob": "4377ff32aa04d6e86fa77a2fcb009077a00aef46",
+        "sha256": "33368f411fd8bf91e1ce7b5b94ff8770937bdf27d11645a4c175dda365f3741f",
+        "identical_to_reviewed_candidate": true,
+        "url": "https://github.com/openshift/kubernetes/blob/d2b770f4c94636a992534a8d3156b6b2d8e82ac3/pkg/kubelet/certificate/bootstrap/bootstrap.go"
+      },
+      {
+        "path": "cmd/kubelet/app/server.go",
+        "git_blob": "618e51912c2969f3720b31577510b16c3c7bb5e9",
+        "sha256": "ff40e74a74bc6cf9ea827567131fad336f4d8a0873393e4c32ec4dfe6eeba000",
+        "identical_to_reviewed_candidate": false,
+        "url": "https://github.com/openshift/kubernetes/blob/d2b770f4c94636a992534a8d3156b6b2d8e82ac3/cmd/kubelet/app/server.go"
+      },
+      {
+        "path": "pkg/kubelet/kubelet.go",
+        "git_blob": "bf127f885208bac05dbdb669035986fce90817d9",
+        "sha256": "c29e8a38ccc588d881e77efd7520d20d07c6b21bdca5db3826bdc03e620a9b85",
+        "identical_to_reviewed_candidate": false,
+        "url": "https://github.com/openshift/kubernetes/blob/d2b770f4c94636a992534a8d3156b6b2d8e82ac3/pkg/kubelet/kubelet.go"
+      }
+    ],
+    "review": "Four certificate manager/store/bootstrap files identical to candidate; relevant server.go/kubelet.go callsites identical, remaining differences outside recovery. Exact actual source reviewed before key generation."
+  },
+  "intervention": {
+    "keys_generated_only_on_sno": 2,
+    "distinct_rsa_bits": 2048,
+    "independent_spki_and_bound_nonce_proof_before_csr_creation": true,
+    "new_controlled_admin_csrs": 2,
+    "automatic_client_approval_actor": "system:serviceaccount:kube-system:certificate-controller",
+    "operator_serving_approvals": 1,
+    "approval_preconditions": [
+      "UID",
+      "spec",
+      "resourceVersion"
+    ],
+    "kubelet_stop_start_cycles": 1,
+    "atomic_link_replacements": 2,
+    "pair_replacement_atomic": false,
+    "crio_active_and_api_etcd_container_ids_preserved": true,
+    "restoration_used": false,
+    "old_target_content_and_inodes_preserved": true,
+    "private_key_export": false,
+    "policy_or_trust_changes": false
+  },
+  "credential_consumption": {
+    "status": "Passed",
+    "observation_separation_seconds": 244.204465,
+    "successful_native_client_audit_matches": [
+      80,
+      6
+    ],
+    "exact_issued_serving_leaf_in_trusted_tls_handshakes": true,
+    "same_node_uid_and_advancing_lease": true,
+    "heartbeat_freshness_threshold_seconds": 600,
+    "selected_leaves_rechecked_at_final_capture": true
+  },
+  "issued_credentials": {
+    "not_before_utc": "2026-11-11T16:15:52Z",
+    "not_after_utc": "2026-11-12T16:15:52Z",
+    "earlier_api_kcm_leaf_expiry_utc": "2026-11-12T03:29:06Z",
+    "expiry_continues_while_parked": true
+  },
+  "qualification": {
+    "snapshot": "qualified-snapshot-20261111T164825Z",
+    "snapshot_prerequisites_pass": true,
+    "failures": [],
+    "release_digest": "sha256:7ff38a397758086946e04ec5805dfe1f975bb005bb5853aeed50821fca5a6f1c",
+    "gitops": {
+      "status": "Passed",
+      "application_revision": "96585cb6460c3f85142197a808fe51c577525e97",
+      "application_sync": "Synced",
+      "application_health": "Healthy",
+      "application_reconciled_at": "2026-11-11T16:46:43Z",
+      "csv": "openshift-gitops-operator.v1.22.3",
+      "csv_phase": "Succeeded",
+      "expected_body_sha256": "caca1e3d4ec63e9e388b25784ad9af21e7ce341bbb0054b86f8b7cb3daf1d34c",
+      "image_digest": "sha256:d82852c28f42e29fe472f5fdfc11c9c3348e80c3493b2db543882b59691671dd",
+      "workload_pod_ready": true,
+      "scc": "restricted-v2",
+      "compatibility_mode": "Previously approved exploratory; declared5.1support remains unestablished"
+    },
+    "http": {
+      "verdict": "pass",
+      "duration_seconds": 600,
+      "samples": 600,
+      "successful_samples": 600,
+      "failed_samples": 0,
+      "missed_schedule_slots": 0,
+      "observation_complete": true,
+      "interrupted": false,
+      "max_start_gap_seconds": 1.0093833529999756,
+      "started_utc": "2026-11-11T16:44:41.613Z",
+      "finished_utc": "2026-11-11T16:54:41.675651Z",
+      "trusted_tls": true,
+      "expected_body_sha256": "caca1e3d4ec63e9e388b25784ad9af21e7ce341bbb0054b86f8b7cb3daf1d34c",
+      "scope": "Sampled HTTP only; unsampled periods unknown; no continuous availability or SLA claim."
+    }
+  },
+  "final_capture": {
+    "observed_utc": "2026-11-11T16:54:47.539248+00:00",
+    "all_eight_reads_succeeded": true,
+    "unhealthy_cluster_operators": 0,
+    "clusterversion_available": true,
+    "clusterversion_failing": false,
+    "clusterversion_progressing": false,
+    "pending_csrs": 7,
+    "recorded_old_requests_operator_modified": false,
+    "kvm_enabled": true
+  },
+  "compute_final_state": {
+    "host_state": "stopped",
+    "guests": "all3 clean shutdown",
+    "forced_shutdown": false,
+    "observed_utc": "2026-11-11T16:57:49.859564+00:00",
+    "autostop": "preserved"
+  },
+  "staged_guests": "Remained off",
+  "transition_cases": "All 15 Not run",
+  "convergence_clock_started": false,
+  "observation_interventions": [
+    "Initial read-only consumption verifier used an overstrict 120-second heartbeat limit; integrated proof uses the established 600-second qualifier and preserves read timeouts/sparse audit limitations.",
+    "Transient API refusals/401 and GitOps webhook unavailability reconciled through normal controllers without additional manual repair. Failed HTTP preflight preceded the single full observation.",
+    "Read-only qualification wrapper corrected for route-discovery failure preservation and a stale sequential HTTP reserve before snapshot capture.",
+    "Primary graceful parking and deadline watcher overlapped during shutdown; no forced shutdown and no test interruption."
+  ],
+  "review": "Independent focused source, cryptographic binding, approval, installation and consumption review passed.",
+  "limits": [
+    "Bespoke assisted lab recovery; not a vendor-approved procedure or automatic-recovery baseline.",
+    "Snapshot and exploratory GitOps fixture qualification do not establish 5.1 vendor support, HA, capacity, hardware or topology transition readiness.",
+    "No node join approvals, topology action, resize, rebuild or merge."
+  ]
+}

@@ -1,7 +1,7 @@
-# Proposed controlled SNO client and serving credential recovery
+# Controlled SNO client and serving credential recovery — executed scope
 
 Prepared November 11, 2026 after [automatic API/KCM recovery](sno-automatic-recovery-results-20261111.md).
-**Not executed; lab verified stopped during preparation.** This is a bespoke lab
+**Executed November 11; repair, fresh qualification and clean parking passed.** See [execution results](sno-controlled-kubelet-recovery-results-20261111.md). The text below preserves the prepared procedure; actual-source binding and observations are recorded in the results. This is a bespoke lab
 repair derived from the inspected source and runtime paths, not a claim of a
 vendor-approved OpenShift repair procedure. It preserves the independent
 key-possession gate rather than relaxing it for ordinary bootstrap CSRs.

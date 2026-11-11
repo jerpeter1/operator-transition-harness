@@ -1,5 +1,5 @@
 {
-  "status": "Prepared; not executed",
+  "status": "Executed; results recorded",
   "prepared_utc": "2026-11-11T15:55:17.569719+00:00",
   "source_candidate": {
     "commit": "45f8abebafb080978a1d422f78c49ef4e9ba80e7",
@@ -63,7 +63,55 @@
   },
   "payload_hyperkube_image": "sha256:5265308626976fc5b8c709d767526824ce8da93ba2af27481aceac45b44b985c",
   "captured_kcm_signer_image_matches": true,
-  "actual_guest_kubelet_source_binding": "Unestablished; exact embedded GitCommit match required before credential creation",
+  "actual_guest_kubelet_source_binding": {
+    "actual_git_commit": "d2b770f4c94636a992534a8d3156b6b2d8e82ac3",
+    "repository": "https://github.com/openshift/kubernetes",
+    "files": [
+      {
+        "path": "pkg/kubelet/certificate/kubelet.go",
+        "git_blob": "988de7cb64dd23ab56cf6d13afc4c69c1223c84e",
+        "sha256": "e3038dcc7dab7fb60aa4b9ffb710bc0d9f305b30e482e22ca36520aff9e3e4c4",
+        "identical_to_reviewed_candidate": true,
+        "url": "https://github.com/openshift/kubernetes/blob/d2b770f4c94636a992534a8d3156b6b2d8e82ac3/pkg/kubelet/certificate/kubelet.go"
+      },
+      {
+        "path": "staging/src/k8s.io/client-go/util/certificate/certificate_manager.go",
+        "git_blob": "0c248f7b9a9e1edd1e3cbdbfffd74692aef00f4c",
+        "sha256": "5540f104e289728eaf37f644a7aafaff011d66e6d6a8b99659d2b0c013bcd2d2",
+        "identical_to_reviewed_candidate": true,
+        "url": "https://github.com/openshift/kubernetes/blob/d2b770f4c94636a992534a8d3156b6b2d8e82ac3/staging/src/k8s.io/client-go/util/certificate/certificate_manager.go"
+      },
+      {
+        "path": "staging/src/k8s.io/client-go/util/certificate/certificate_store.go",
+        "git_blob": "d4fef54e92f7a74ed4dc5b233a01a57dce7fb180",
+        "sha256": "1ed493222b4e6163c2e1088393effe0e63ac228ff2bf8a4b9eceb577e5c2d428",
+        "identical_to_reviewed_candidate": true,
+        "url": "https://github.com/openshift/kubernetes/blob/d2b770f4c94636a992534a8d3156b6b2d8e82ac3/staging/src/k8s.io/client-go/util/certificate/certificate_store.go"
+      },
+      {
+        "path": "pkg/kubelet/certificate/bootstrap/bootstrap.go",
+        "git_blob": "4377ff32aa04d6e86fa77a2fcb009077a00aef46",
+        "sha256": "33368f411fd8bf91e1ce7b5b94ff8770937bdf27d11645a4c175dda365f3741f",
+        "identical_to_reviewed_candidate": true,
+        "url": "https://github.com/openshift/kubernetes/blob/d2b770f4c94636a992534a8d3156b6b2d8e82ac3/pkg/kubelet/certificate/bootstrap/bootstrap.go"
+      },
+      {
+        "path": "cmd/kubelet/app/server.go",
+        "git_blob": "618e51912c2969f3720b31577510b16c3c7bb5e9",
+        "sha256": "ff40e74a74bc6cf9ea827567131fad336f4d8a0873393e4c32ec4dfe6eeba000",
+        "identical_to_reviewed_candidate": false,
+        "url": "https://github.com/openshift/kubernetes/blob/d2b770f4c94636a992534a8d3156b6b2d8e82ac3/cmd/kubelet/app/server.go"
+      },
+      {
+        "path": "pkg/kubelet/kubelet.go",
+        "git_blob": "bf127f885208bac05dbdb669035986fce90817d9",
+        "sha256": "c29e8a38ccc588d881e77efd7520d20d07c6b21bdca5db3826bdc03e620a9b85",
+        "identical_to_reviewed_candidate": false,
+        "url": "https://github.com/openshift/kubernetes/blob/d2b770f4c94636a992534a8d3156b6b2d8e82ac3/pkg/kubelet/kubelet.go"
+      }
+    ],
+    "review": "Four certificate manager/store/bootstrap files identical to candidate; relevant server.go/kubelet.go callsites identical, remaining differences outside recovery. Exact actual source reviewed before key generation."
+  },
   "scope": {
     "node": "master-0",
     "window_minutes": 60,
@@ -142,6 +190,8 @@
     "command": "GOTOOLCHAIN=local GOPROXY=off GOCACHE=/private/tmp/sno-recovery-fixture-go-cache go test -v -ldflags=-linkmode=external lab/sno_recovery_crypto_fixture_test.go",
     "limits": "Disposable standard-library crypto/store fixtures; no live admission/build/configuration/SELinux/unit/issuance validation"
   },
-  "execution_authorized": false,
-  "compute_verified_state": "stopped"
+  "compute_verified_state": "stopped",
+  "execution_authorized_at_preparation": false,
+  "execution_authorized": true,
+  "execution_record": "sno-controlled-kubelet-recovery-results-20261111.json"
 }
