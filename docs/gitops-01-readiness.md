@@ -1,5 +1,7 @@
 # GITOPS-01 preparation — blocked before execution
 
+**Current follow-up:** [SNO recovery and qualification passed November 11](sno-controlled-kubelet-recovery-results-20261111.md). The [bounded staged-node enrollment proposal](staged-node-controlled-enrollment-20261111.md) addresses the remaining key-possession gate; it has not executed.
+
 **Later checkpoint:** boot staging was separately authorized and completed on
 November 5. Read the [boot-stage result](gitops-01-boot-staging-20261105.md) before
 using this historical preparation. The guests now exist; do not rerun their

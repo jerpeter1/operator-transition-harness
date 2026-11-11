@@ -93,6 +93,28 @@ class JoinTests(unittest.TestCase):
         stale['items'][0]['status']['conditions'][0]['lastHeartbeatTime'] = '2020-01-01T00:00:00Z'
         self.assertFalse(JOIN.node_readiness(stale, ['sno', 'master-1', 'master-2'], dt.datetime.now(dt.timezone.utc)))
 
+    def test_heartbeat_freshness_matches_snapshot_policy(self):
+        now = dt.datetime(2026, 11, 11, 17, 0, tzinfo=dt.timezone.utc)
+        for age, expected in [(300, True), (600, True), (600.001, False), (-1, False)]:
+            with self.subTest(age=age):
+                data = nodes()
+                for node in data['items']:
+                    node['status']['conditions'][0]['lastHeartbeatTime'] = (
+                        now - dt.timedelta(seconds=age)).isoformat()
+                self.assertEqual(JOIN.node_readiness(data, ['sno', 'master-1', 'master-2'], now), expected)
+
+    def test_fresh_heartbeat_does_not_override_pressure_or_unschedulable(self):
+        for field in ['unschedulable', 'pressure', 'not_ready']:
+            with self.subTest(field=field):
+                data = nodes()
+                if field == 'unschedulable':
+                    data['items'][0]['spec']['unschedulable'] = True
+                elif field == 'pressure':
+                    data['items'][0]['status']['conditions'][1]['status'] = 'True'
+                else:
+                    data['items'][0]['status']['conditions'][0]['status'] = 'False'
+                self.assertFalse(JOIN.node_readiness(data, ['sno', 'master-1', 'master-2'], dt.datetime.now(dt.timezone.utc)))
+
 
 if __name__ == '__main__':
     unittest.main()

@@ -1,0 +1,100 @@
+{
+  "status": "Prepared; enrollment not executed",
+  "prepared_date": "2026-11-11",
+  "purpose": "Independently bind and enroll the two existing staged guests; no topology confirmation",
+  "prior_milestone": "sno-controlled-kubelet-recovery-results-20261111.json",
+  "authorization": {
+    "preparation": true,
+    "node_enrollment_and_consequent_controller_reconciliation": "Pending focused user decision",
+    "topology_confirmation": false,
+    "ha_routing_changes": false
+  },
+  "scope": {
+    "existing_nodes": [
+      "master-1",
+      "master-2"
+    ],
+    "window_minutes": 60,
+    "latest_first_install_minute": 30,
+    "latest_second_install_minute": 35,
+    "end_work_minute": 45,
+    "parking_reserve_minutes": 15,
+    "max_new_on_guest_keys": 4,
+    "max_new_controlled_admin_csrs": 4,
+    "max_operator_serving_approvals": 2,
+    "operator_client_approvals": 0,
+    "planned_kubelet_stop_start_cycles_per_guest": 1,
+    "csr_expiration_seconds": 86400,
+    "key_algorithm": "RSA-2048",
+    "nonce_bytes_per_role": 32,
+    "sequential_enrollment": true
+  },
+  "identity_binding_before_node_exists": [
+    "run_id",
+    "cluster_id",
+    "intended_node_name",
+    "domain_uuid",
+    "disk_binding",
+    "machine_id",
+    "trusted_ssh_host_key",
+    "verified_nic_and_address",
+    "role",
+    "csr_der_sha256",
+    "fresh_nonce"
+  ],
+  "fresh_preflight_gates": [
+    "Strict established SSH trust and unchanged preserved domains/disks/allocations",
+    "Auto-stop active, synchronized clocks and absolute total deadline",
+    "Fresh SNO/GitOps qualification at pinned payload/application and normal trusted API/signers",
+    "Actual kubelet build and exact source/config/store selection reviewed separately for each staged guest",
+    "Existing kubeconfig has only verified expected client/key file references; absent or conflicting configuration refuses this scope",
+    "Existing current link or verified absence journaled for each role; unexpected regular/broken/interrupted state refuses",
+    "Serving SANs derived independently from effective name/address/NIC/routes, not old CSRs",
+    "Unit stop semantics preserve CRI-O and static workloads; root ownership/mode/SELinux policy known",
+    "All-three-guest host memory, disk, PSI and guest pressure collected successfully; adequate measured reserve",
+    "Each fresh public CSR and independently derived key SPKI matches; distinct node/role keys and signed nonce envelope verify before API creation"
+  ],
+  "issuance_and_install": [
+    "Only four exact new administrator CSR objects; normal client automatic approval must be corroborated, otherwise stop",
+    "Manual approval only for the two exact serving requests using fresh UID/spec/resourceVersion compare-and-swap",
+    "Validate both role/key/chain/subject/usage/SAN/validity pairs for a guest before selecting either",
+    "No kubeconfig creation/edit or embedded credentials; no private key export",
+    "Journal actual existing/absent state; install with one planned kubelet stop/start per guest, two individual atomic links; pair is not atomic",
+    "Partial pre-start failure restores both prior states, including verified absence; do not call this healthy rollback or revocation",
+    "After startup failure: preserve evidence and park; no additional repair/restart or automatic re-enrollment"
+  ],
+  "first_node_gate": [
+    "Pin first observed Node UID to the proven guest and reject replacement/duplicate identity",
+    "Exact new client fingerprint in successful native node audit and exact serving leaf in trusted TLS",
+    "Advancing correctly owned Lease, pressure-free Ready heartbeat age at most600seconds",
+    "Controller/etcd reconciliation and host/guest resource evidence healthy; no second enrollment while reconciliation is unsettled"
+  ],
+  "final_evidence": [
+    "Two separated consumption/Lease observations at least60seconds apart per guest",
+    "Exactly three intended fresh Ready schedulable pressure-free control planes if enrollment succeeds",
+    "Fresh platform/GitOps snapshots; record etcd membership/quorum and automatic changes",
+    "HTTP probe with trusted TLS, pinned body, one-second cadence and five-second timeout from before first staging mutation through parking boundary",
+    "Measured runtime capacity is separate from nominal fit; HA routing and topology preview remain unqualified unless independently observed",
+    "All guests gracefully shut down and AWS host verified stopped; preserve smaller lab and timer"
+  ],
+  "capacity_stop_policy": {
+    "host_mem_available_floor_mib": 4096,
+    "root_disk_free_floor_gib": 40,
+    "guest_pressure": "Any MemoryPressure/DiskPressure/PIDPressure blocks further enrollment",
+    "oom": "Any new host or guest OOM blocks further enrollment",
+    "missing_resource_capture": "Blocks further enrollment",
+    "action": "Preserve evidence, stop new approvals/installation, allow bounded active reconciliation until end-work deadline, then graceful parking; no forced poweroff"
+  },
+  "limits": [
+    "Registration may trigger etcd and other controller mutations before topology CLI; enrollment is assisted and not fully reversible",
+    "No historical CSR may be approved or used as an independent possession proof",
+    "No provisioning rerun, resize, trust/RBAC change, broad CSR approval, HA configuration, warning override, topology confirmation or merge",
+    "No continuous-availability/SLA or vendor-support claim",
+    "Fresh runtime gates may stop the attempt before keys or before enrollment; no fallback kubeconfig edits"
+  ],
+  "source_bindings": "gitops-01-source-bindings.json",
+  "focused_join_tests": {
+    "passed": 8,
+    "scope": "Offline readiness/observer behavior; not live enrollment validation"
+  }
+}

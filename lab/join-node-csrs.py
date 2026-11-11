@@ -16,6 +16,10 @@ import sys
 import time
 
 
+# Match the existing snapshot qualification policy; kubelet may report every five minutes.
+MAX_HEARTBEAT_AGE_SECONDS = 600
+
+
 def node_readiness(data, expected_names, now):
     nodes = data['items']
     if not isinstance(nodes, list) or len(nodes) != 3:
@@ -34,7 +38,7 @@ def node_readiness(data, expected_names, now):
             if conditions.get(key, {}).get('status') != status:
                 return False
         heartbeat = dt.datetime.fromisoformat(conditions['Ready']['lastHeartbeatTime'].replace('Z', '+00:00'))
-        if heartbeat.tzinfo is None or not 0 <= (now - heartbeat).total_seconds() <= 120:
+        if heartbeat.tzinfo is None or not 0 <= (now - heartbeat).total_seconds() <= MAX_HEARTBEAT_AGE_SECONDS:
             return False
     return True
 
