@@ -1,9 +1,10 @@
-# Fresh serial transition progress — November 12, 22:48 UTC
+# Fresh serial transition progress — November 12, 23:19 UTC
 
 Full fresh GITOPS-01 and fresh separate GITOPS-02/03 remain incomplete. Both
-added nodes have completed native certificate enrollment; strict three-node
-platform health is pending. No topology confirmation or convergence is
-claimed. Twelve other operator cases remain unrun.
+added nodes completed native enrollment, and exact three-node platform/database
+qualification passed. The supported topology command succeeded at23:01:37UTC;
+convergence verification is active under its original30-minute deadline. No
+full-case pass is claimed. Twelve other operator cases remain unrun.
 
 The original installer completed at21:10:56UTC. Single-node platform and exact
 one-voter qualification passed at21:12; GitOps1.22.3 and its immutable restricted-v2
@@ -14,9 +15,11 @@ disks preserved. The smaller host and native four-hour safeguard remain unchange
 The declared10,800-second observer started once at21:33:59.053849UTC. Its original
 natural end is November13 at00:33:59.053849UTC. The first600 scheduled baseline
 samples succeeded without missing or duplicate slots. A current owned-process
-check at22:43:24 found4,164/4,164 successful responses, zero failures or missing
-slots through the last sample, and five recent healthy responses. The window is
-still running; availability remains Not graded and no outage SLA is claimed.
+check at23:18:18 found6,259 recorded samples:6,150 successful and109 failed
+(100HTTP503,1HTTP502,8transport failures), with zero missing slots through the last
+sample. First failure was observed at23:08:25; the most recent five responses were
+not healthy. These failures remain part of the record. The original window is still
+running; availability remains Not graded and no outage SLA is claimed.
 
 First mutation was recorded at22:15:56.400250UTC, before addition media preparation.
 The first added guest booted at22:16:27.956412. Its current native client request
@@ -34,10 +37,26 @@ or monitoring restart occurred.
 
 The final added guest booted at22:42:48.632183, only after that actual two-node
 proof. Its native client and issued/live serving certificates verified at22:47:27.
-The three-node health controller is active; initial checks show expected node,
-operator and master-pool readiness outstanding. Earlier incomplete API reads and
-the failed ClusterVersion snapshot remain preserved. No manual platform repair
-occurred.
+Three-node service health stabilized at22:56:31. A fresh platform snapshot passed
+at22:57:48, and exact three-member/voter/healthy-endpoint checks with zero learners
+passed at22:57:49 and22:58:13. The pinned non-HA fixture, routing and supported CLI
+preview also passed. Earlier incomplete API reads and the failed ClusterVersion
+snapshot remain preserved. No manual platform repair occurred.
+
+Confirmation stopped twice before invoking the topology command: the local
+run-specific execution-authorization record was absent, then the lab host lacked
+the two canonical serving-certificate-consumption records already verified locally.
+The first record was created at its actual time from standing user authorization;
+the original acceptance contract was unchanged. The exact serving records were
+staged owner-only with hash and no-overwrite checks, without new approvals. Failed
+outputs and both metadata recovery receipts are retained. These operational
+metadata corrections are additional to the two pre-mutation interventions below.
+
+The single actual confirmed invocation succeeded at23:01:37.259760UTC. Its original
+final-verification deadline is23:31:37.259760UTC. Native convergence is being watched;
+no second confirmed invocation, repair or clock reset occurred. At23:05:09 the
+resource observer reported about7GiB available host memory,105GiB root free and
+97GiB test-pool free, verified pool identity, no host OOM delta and no floor breach.
 
 Two pre-mutation harness interventions are explicitly part of this execution:
 
@@ -59,14 +78,24 @@ recovery checks, ten observation-protocol checks and seventeen generator checks
 passed. The actual recovery creator and first-mutation gate also completed. Raw
 identity and transport evidence stays private.
 
-The final-node controller is running strict three-node qualification. The topology
-controller waits for exact three-node/three-voter health; it alone owns the
-supported transition invocation and its original30-minute convergence clock.
-Enrollment and pending health checks do not establish topology convergence or a
-full-case result.
+The continuation owns the existing convergence watcher, fresh post-transition
+capture, exact database check, pinned fixture and final completion verification.
+All final checks must finish within the same original30-minute deadline. Native
+configuration rollout advanced through the two added nodes and reached the original
+single-node host; at23:17 the platform, schedulability and recent-HTTP gates remained
+pending. No drain, PDB or application repair was applied.
+
+Future-run source now checks explicit owner-only, current-run/protocol-bound execution
+authorization before host startup and stages verified serving-consumption records
+with exclusive writes, exact hashes and refusal to replace differing records. Twenty
+focused generator checks passed, including execution of the generated local receipt
+gate and remote hash decoder. This successor source is not applied to the active
+90-file graph; current-run metadata corrections remain separately disclosed.
 Separate drift/ArgoCD-HA cases, full natural-window evaluation, final reporting
-and graceful parking remain required. No drain, forced uncordon or status patch
-is permitted as an unreported baseline repair.
+and graceful parking remain required. No drain repair, forced uncordon or status
+patch is permitted as an unreported baseline intervention. The dashboard background
+publisher read back the confirmed/convergence-pending stage at23:02:53 with no
+invalid sections, and the detailed Jira milestone is restricted to Red Hat Employee.
 
 The earlier fresh7,200-second observation completed naturally with7,200 successful
 responses and no missing slots, but its overall case remains Incomplete before
