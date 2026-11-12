@@ -746,6 +746,56 @@ def active_attempt_record(run_directory, *, now_at=None):
                 except (OSError, ValueError, KeyError, TypeError, AttributeError):
                     return None
 
+            def attempt_incomplete():
+                outcome_path = run_directory / 'attempt-outcome.json'
+                if not outcome_path.exists():
+                    return None
+                if outcome_path.is_symlink() or not outcome_path.is_file():
+                    return None
+                outcome = receipt('attempt-outcome.json')
+                if (outcome.get('run') != plan.get('run')
+                        or outcome.get('first_mutation_utc') != marker.get('first_mutation_utc')
+                        or outcome.get('status') != 'Incomplete'
+                        or outcome.get('stage') != 'Before topology confirmation'
+                        or outcome.get('third_node_boot_attempted') is not False
+                        or outcome.get('topology_confirmation_invoked') is not False
+                        or outcome.get('no_case_clock_reset') is not True
+                        or outcome.get('topology_repairs_applied') is not False
+                        or outcome.get('http_observation_complete') is not False
+                        or outcome.get('state_receipt') != 'pre-topology-cutoff-state.json'):
+                    return None
+
+                outcome_at = phase_stamp(outcome.get('observed_utc'), 'attempt outcome time')
+                state_path = run_directory / 'pre-topology-cutoff-state.json'
+                if (state_path.is_symlink() or not state_path.is_file()
+                        or (run_directory / 'boot-added-master-2.json').exists()
+                        or (run_directory / 'boot-added-master-2.json').is_symlink()
+                        or (run_directory / 'topology-confirmation-result.json').exists()
+                        or (run_directory / 'topology-confirmation-result.json').is_symlink()):
+                    return None
+                state = receipt('pre-topology-cutoff-state.json')
+                state_at = phase_stamp(state.get('observed_utc'), 'pre-topology cutoff state time')
+                paths = state.get('new_node2_paths_exist')
+                if (state_at > outcome_at
+                        or state.get('node2_state') != 'shut off'
+                        or state.get('retained_node2_xml_unchanged') is not True
+                        or not isinstance(paths, dict)
+                        or set(paths) != {'disk_path', 'nvram_path', 'media_path', 'serial_log'}
+                        or any(paths.get(key) is not False for key in (
+                            'disk_path', 'nvram_path', 'media_path', 'serial_log'))
+                        or state.get('node2_boot_intent_absent') is not True
+                        or state.get('topology_confirmation_absent') is not True):
+                    return None
+                return outcome_at
+
+            stamp = try_phase(attempt_incomplete)
+            if stamp is not None:
+                record.update({
+                    'stage': 'Attempt incomplete before topology confirmation; observation pending',
+                    'observed_at': stamp.isoformat(),
+                })
+                return record
+
             def topology_verified():
                 verified = phase_receipt('topology-completion-verified.json')
                 confirmed = phase_receipt('topology-confirmation-result.json')

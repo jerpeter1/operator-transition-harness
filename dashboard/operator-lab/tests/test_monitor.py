@@ -30,6 +30,33 @@ class RecordTests(unittest.TestCase):
         }))
         return run
 
+    def _write_incomplete_attempt(self, run, *, outcome_changes=None, state_changes=None):
+        baseline = {'accepted': True, 'complete': True, 'window_seconds': 600,
+                    'expected_slots': 600, 'recorded_samples': 600, 'failed_samples': 0,
+                    'missing_slots': 0, 'duplicate_slots': 0,
+                    'observed_utc': '2026-11-12T15:55:00Z'}
+        marker = {'run': 'gitops-full-20261112', 'first_mutation_utc': '2026-11-12T15:59:00Z',
+                  'prior_observation_interrupted': False, 'gates': {'baseline': baseline}}
+        (run / 'first-mutation.json').write_text(json.dumps(marker))
+        state = {'observed_utc': '2026-11-12T15:59:30Z', 'node2_state': 'shut off',
+                 'retained_node2_xml_unchanged': True,
+                 'new_node2_paths_exist': {'disk_path': False, 'nvram_path': False,
+                                            'media_path': False, 'serial_log': False},
+                 'node2_boot_intent_absent': True, 'topology_confirmation_absent': True}
+        state.update(state_changes or {})
+        (run / 'pre-topology-cutoff-state.json').write_text(json.dumps(state))
+        outcome = {'run': 'gitops-full-20261112', 'observed_utc': '2026-11-12T15:59:40Z',
+                   'first_mutation_utc': marker['first_mutation_utc'], 'status': 'Incomplete',
+                   'stage': 'Before topology confirmation', 'reason': 'private raw reason',
+                   'http_observation_complete': False, 'third_node_boot_attempted': False,
+                   'topology_confirmation_invoked': False, 'no_case_clock_reset': True,
+                   'topology_repairs_applied': False,
+                   'state_receipt': 'pre-topology-cutoff-state.json',
+                   'private_id': 'do-not-export'}
+        outcome.update(outcome_changes or {})
+        (run / 'attempt-outcome.json').write_text(json.dumps(outcome))
+        return marker
+
     def test_aws_failure_retains_observation_time_and_project_results(self):
         base = {'host': {'state': 'stopped', 'observed_at': '2026-11-05T14:37:00Z'},
                 'project': {'observed_at': '2026-11-05T14:33:00Z'}, 'http': {'successful_samples': 600}}
@@ -290,6 +317,71 @@ class RecordTests(unittest.TestCase):
             broken = monitor.active_attempt_record(run, now_at=now)
             self.assertEqual(broken['stage'], 'Unknown · verification needed')
             self.assertIsNone(broken['added_node_provisioning_not_started'])
+
+    def test_valid_incomplete_attempt_receipt_precedes_lower_phases_without_raw_fields(self):
+        now = monitor.dt.datetime.fromisoformat('2026-11-12T16:00:00+00:00')
+        with tempfile.TemporaryDirectory() as directory:
+            run = self._active_run(directory)
+            self._write_incomplete_attempt(run)
+            result = monitor.active_attempt_record(run, now_at=now)
+            self.assertEqual(result['stage'],
+                             'Attempt incomplete before topology confirmation; observation pending')
+            self.assertEqual(result['observed_at'], '2026-11-12T15:59:40+00:00')
+            self.assertFalse(result['added_node_provisioning_not_started'])
+            self.assertNotIn('private raw reason', json.dumps(result))
+            self.assertNotIn('do-not-export', json.dumps(result))
+
+    def test_incomplete_attempt_rejects_mismatched_bindings_and_falls_back(self):
+        now = monitor.dt.datetime.fromisoformat('2026-11-12T16:00:00+00:00')
+        for changes in ({'run': 'other-run'}, {'first_mutation_utc': '2026-11-12T15:58:00Z'},
+                        {'state_receipt': 'other-state.json'}, {'topology_confirmation_invoked': True}):
+            with self.subTest(changes=changes), tempfile.TemporaryDirectory() as directory:
+                run = self._active_run(directory)
+                self._write_incomplete_attempt(run, outcome_changes=changes)
+                result = monitor.active_attempt_record(run, now_at=now)
+                self.assertEqual(result['stage'], 'Node-addition phase started; qualification pending')
+                self.assertEqual(result['observed_at'], '2026-11-12T15:59:00+00:00')
+
+    def test_incomplete_attempt_rejects_any_failed_cutoff_state_binding(self):
+        now = monitor.dt.datetime.fromisoformat('2026-11-12T16:00:00+00:00')
+        bad_paths = {'disk_path': True, 'nvram_path': False, 'media_path': False, 'serial_log': False}
+        cases = ({'node2_state': 'running'}, {'retained_node2_xml_unchanged': False},
+                 {'new_node2_paths_exist': bad_paths}, {'node2_boot_intent_absent': False},
+                 {'topology_confirmation_absent': False})
+        for changes in cases:
+            with self.subTest(changes=changes), tempfile.TemporaryDirectory() as directory:
+                run = self._active_run(directory)
+                self._write_incomplete_attempt(run, state_changes=changes)
+                result = monitor.active_attempt_record(run, now_at=now)
+                self.assertEqual(result['stage'], 'Node-addition phase started; qualification pending')
+
+    def test_incomplete_attempt_rejects_future_and_out_of_order_receipts(self):
+        now = monitor.dt.datetime.fromisoformat('2026-11-12T16:00:00+00:00')
+        with tempfile.TemporaryDirectory() as directory:
+            run = self._active_run(directory)
+            self._write_incomplete_attempt(run, outcome_changes={
+                'observed_utc': '2026-11-12T16:00:01Z'})
+            future_outcome = monitor.active_attempt_record(run, now_at=now)
+            self.assertEqual(future_outcome['stage'], 'Node-addition phase started; qualification pending')
+
+        now = monitor.dt.datetime.fromisoformat('2026-11-12T16:01:00+00:00')
+        with tempfile.TemporaryDirectory() as directory:
+            run = self._active_run(directory)
+            self._write_incomplete_attempt(run, outcome_changes={
+                'observed_utc': '2026-11-12T15:59:40Z'},
+                state_changes={'observed_utc': '2026-11-12T15:59:50Z'})
+            out_of_order = monitor.active_attempt_record(run, now_at=now)
+            self.assertEqual(out_of_order['stage'], 'Node-addition phase started; qualification pending')
+
+    def test_incomplete_attempt_rejects_conflicting_node2_boot_or_topology_receipt(self):
+        now = monitor.dt.datetime.fromisoformat('2026-11-12T16:00:00+00:00')
+        for name in ('boot-added-master-2.json', 'topology-confirmation-result.json'):
+            with self.subTest(name=name), tempfile.TemporaryDirectory() as directory:
+                run = self._active_run(directory)
+                self._write_incomplete_attempt(run)
+                (run / name).write_text('{}')
+                result = monitor.active_attempt_record(run, now_at=now)
+                self.assertEqual(result['stage'], 'Node-addition phase started; qualification pending')
 
     def test_marker_phases_follow_strongest_valid_producer_receipt_precedence(self):
         now = monitor.dt.datetime.fromisoformat('2026-11-12T16:00:00+00:00')
