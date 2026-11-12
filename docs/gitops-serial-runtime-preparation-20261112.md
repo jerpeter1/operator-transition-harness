@@ -93,3 +93,17 @@ bytes and file permissions. The observer then verified the API through the proxy
 and recorded native bootstrap completion. This is fresh-fixture setup before any
 HTTP baseline or topology mutation, not a transition repair. The original installer
 waiter remains responsible for installation completion; no restart occurred.
+
+
+A separate setup controller (`lab/finish_serial_setup.py`) now follows the existing
+local installer observer without duplicate remote polling. Nine focused tests cover
+absolute launch/parking deadlines, stale/future observations, boot/host/resource
+refusals, exact identity handling, sequential phase order and private partial-output
+retention. After observed installer success it revalidates the exact remote launch
+and result, active timer and running SNO once. It then invokes the existing SSH-key
+binding, single-node platform qualification, pinned GitOps setup and clean
+pre-baseline parking scripts in order, refusing any unsuccessful phase. It cannot
+start HTTP observations, additions or topology confirmation. The reviewed source
+and dependency were frozen and hashed before its sole launch at 20:44:49 UTC; its
+installer-observation cutoff remains 22:11:43 UTC, derived from the original launch.
+No installer process or measured-case clock was restarted.
