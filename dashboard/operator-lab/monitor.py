@@ -9,6 +9,8 @@ import hashlib
 import json
 import math
 from pathlib import Path
+import re
+import stat
 import subprocess
 import threading
 import time
@@ -39,6 +41,112 @@ def _utc(value, label):
     if parsed.tzinfo is None or parsed.utcoffset() != dt.timedelta(0):
         raise ValueError(label + ' must include UTC timezone')
     return parsed.astimezone(dt.timezone.utc)
+
+
+_PROTOCOL_KEYS = {
+    'schema_version', 'run', 'remote_root', 'storage_root', 'duration_seconds',
+    'interval_seconds', 'timeout_seconds', 'max_in_flight', 'baseline_seconds',
+    'node_admission_reserve_seconds', 'topology_pipeline_reserve_seconds',
+    'topology_confirmation_reserve_seconds', 'convergence_seconds',
+    'post_observation_reserve_seconds',
+}
+_PROTOCOL_FIXED = {
+    'schema_version': 1, 'interval_seconds': 1, 'timeout_seconds': 5,
+    'max_in_flight': 6, 'baseline_seconds': 600,
+    'node_admission_reserve_seconds': 3600,
+    'topology_pipeline_reserve_seconds': 2400,
+    'topology_confirmation_reserve_seconds': 1900,
+    'convergence_seconds': 1800, 'post_observation_reserve_seconds': 1200,
+}
+_LEGACY_RUN = 'gitops-full-20261112'
+
+
+def _json_without_duplicate_keys(pairs):
+    value = {}
+    for key, item in pairs:
+        if key in value:
+            raise ValueError('duplicate JSON key')
+        value[key] = item
+    return value
+
+
+def _read_private_json(path):
+    path = Path(path)
+    metadata = path.lstat()
+    if (stat.S_ISLNK(metadata.st_mode) or not stat.S_ISREG(metadata.st_mode)
+            or stat.S_IMODE(metadata.st_mode) != 0o600):
+        raise ValueError('private JSON must be regular, non-symlink, mode 0600')
+    with path.open('r', encoding='utf-8') as stream:
+        value = json.load(stream, object_pairs_hook=_json_without_duplicate_keys)
+    if not isinstance(value, dict):
+        raise ValueError('private JSON must be an object')
+    return value
+
+
+def _validated_source_protocol(run_directory):
+    """Validate a declared run without importing or executing generated runtime code."""
+    run_directory = Path(run_directory)
+    directory_metadata = run_directory.lstat()
+    if stat.S_ISLNK(directory_metadata.st_mode) or not stat.S_ISDIR(directory_metadata.st_mode):
+        raise ValueError('run directory must be a regular directory')
+    protocol = _read_private_json(run_directory / 'run-protocol.json')
+    if set(protocol) != _PROTOCOL_KEYS:
+        raise ValueError('protocol schema mismatch')
+    if (any(type(protocol[key]) is not int for key in _PROTOCOL_FIXED)
+            or type(protocol.get('duration_seconds')) is not int
+            or protocol['duration_seconds'] not in (7200, 10800)):
+        raise ValueError('unsupported protocol values')
+    if any(protocol[key] != expected for key, expected in _PROTOCOL_FIXED.items()):
+        raise ValueError('protocol reserve mismatch')
+    run = protocol.get('run')
+    if (not isinstance(run, str)
+            or not re.fullmatch(r'gitops-full-[0-9]{8}(?:-[a-z0-9]+)?', run)
+            or run != run_directory.name):
+        raise ValueError('protocol run mismatch')
+    if run == _LEGACY_RUN and protocol['duration_seconds'] != 7200:
+        raise ValueError('historical run cannot declare 10800 seconds')
+    expected_remote = ('/home/ec2-user/gitops-full-gobase-20261112'
+                       if run == _LEGACY_RUN else '/home/ec2-user/' + run)
+    expected_storage = '/var/lib/libvirt/images/' + run
+    if (protocol.get('remote_root') != expected_remote
+            or protocol.get('storage_root') != expected_storage):
+        raise ValueError('protocol roots do not match run')
+    canonical = json.dumps(protocol, sort_keys=True, separators=(',', ':'),
+                           ensure_ascii=False).encode('utf-8')
+    protocol_sha = hashlib.sha256(canonical).hexdigest()
+
+    source = _read_private_json(run_directory / 'generated-source-manifest.json')
+    if (source.get('run') != run
+            or source.get('observation_protocol_sha256') != protocol_sha
+            or source.get('source_only') is not True
+            or not isinstance(source.get('source_inputs'), dict)
+            or not isinstance(source.get('files'), dict)
+            or not source['files']):
+        raise ValueError('generated source manifest does not bind protocol')
+
+    for name, digest in source['source_inputs'].items():
+        relative = Path(name) if isinstance(name, str) else Path('/')
+        if (not isinstance(name, str) or relative.is_absolute() or not relative.parts
+                or '..' in relative.parts or not isinstance(digest, str)
+                or not re.fullmatch(r'[0-9a-f]{64}', digest)):
+            raise ValueError('generated source input manifest is invalid')
+    for name, digest in source['files'].items():
+        relative = Path(name) if isinstance(name, str) else Path('/')
+        if (not isinstance(name, str) or relative.is_absolute() or not relative.parts
+                or '..' in relative.parts or not isinstance(digest, str)
+                or not re.fullmatch(r'[0-9a-f]{64}', digest)):
+            raise ValueError('generated source file manifest is invalid')
+        cursor = run_directory
+        for part in relative.parts:
+            cursor = cursor / part
+            metadata = cursor.lstat()
+            if stat.S_ISLNK(metadata.st_mode):
+                raise ValueError('generated source path contains a symlink')
+        if (not stat.S_ISREG(metadata.st_mode) or stat.S_IMODE(metadata.st_mode) != 0o600
+                or hashlib.sha256(cursor.read_bytes()).hexdigest() != digest):
+            raise ValueError('generated source file differs from manifest')
+    return {'run': run, 'duration_seconds': protocol['duration_seconds'],
+            'protocol_sha256': protocol_sha}
 
 
 def _same_counts(source, overall):
@@ -666,19 +774,37 @@ def active_attempt_record(run_directory, *, now_at=None):
         'scope': 'Current attempt stage only; no full-case qualification claim.',
     }
     try:
-        prepared = json.loads((run_directory / 'prepared-inputs.json').read_text())
+        declaration_path = run_directory / 'run-protocol.json'
+        source_manifest_path = run_directory / 'generated-source-manifest.json'
+        declared_source = (declaration_path.exists() or declaration_path.is_symlink()
+                           or source_manifest_path.exists() or source_manifest_path.is_symlink())
+        protocol_context = None
+        if run_directory.name == _LEGACY_RUN and not declared_source:
+            # Preserve the original unmanifested run's existing receipt contract.
+            pass
+        else:
+            protocol_context = _validated_source_protocol(run_directory)
+        prepared = (_read_private_json(run_directory / 'prepared-inputs.json')
+                    if protocol_context else
+                    json.loads((run_directory / 'prepared-inputs.json').read_text()))
         plan = prepared['plan']
-        if (prepared.get('prepared') is not True or plan.get('run') != 'gitops-full-20261112'
+        expected_run = protocol_context['run'] if protocol_context else _LEGACY_RUN
+        if (prepared.get('prepared') is not True or plan.get('run') != expected_run
                 or plan.get('fixture_model') != 'Fresh OS installations on exact retained virtual hardware'
                 or prepared.get('guest_definitions_changed') is not False
                 or prepared.get('addition_resources_created') is not False):
             return record
-        boot = json.loads((run_directory / 'boot-sno.json').read_text())
+        if (protocol_context and plan.get('observation_protocol_sha256')
+                != protocol_context['protocol_sha256']):
+            return record
+        boot = (_read_private_json(run_directory / 'boot-sno.json')
+                if protocol_context else json.loads((run_directory / 'boot-sno.json').read_text()))
         if any(boot.get(key) is not True for key in (
                 'new_sno_running', 'domain_uuid_bound', 'fresh_os_on_retained_hardware',
                 'added_guest_definitions_unchanged', 'old_disks_untouched')):
             return record
-        window = json.loads((run_directory / 'window.json').read_text())
+        window = (_read_private_json(run_directory / 'window.json')
+                  if protocol_context else json.loads((run_directory / 'window.json').read_text()))
         deadline = _utc(window['deadline_utc'], 'fresh SNO deadline')
         started = _utc(window['started_utc'], 'fresh SNO window start')
         if deadline <= started:
@@ -686,6 +812,8 @@ def active_attempt_record(run_directory, *, now_at=None):
         record['deadline_at'] = window['deadline_utc']
 
         def receipt(name):
+            if protocol_context:
+                return _read_private_json(run_directory / name)
             value = json.loads((run_directory / name).read_text())
             if not isinstance(value, dict):
                 raise ValueError(name + ' must contain an object')
@@ -705,6 +833,43 @@ def active_attempt_record(run_directory, *, now_at=None):
                 raise ValueError(label + ' is in the future')
             return stamp
 
+        def phase_receipt(name):
+            path = run_directory / name
+            if not path.exists():
+                if protocol_context and path.is_symlink():
+                    raise ValueError(name + ' is not a regular receipt')
+                return None
+            if path.is_symlink() or not path.is_file():
+                raise ValueError(name + ' is not a regular receipt')
+            return receipt(name)
+
+        def bound_http_process():
+            start_receipt = phase_receipt('http-start-receipt.json')
+            if start_receipt is None or type(start_receipt.get('exit')) is not int or start_receipt['exit'] != 0:
+                return None
+            processes = []
+            for line in start_receipt.get('stdout', '').splitlines():
+                try:
+                    value = json.loads(line)
+                except (TypeError, ValueError):
+                    continue
+                if isinstance(value, dict) and isinstance(value.get('http_process'), dict):
+                    processes.append(value['http_process'])
+            if len(processes) != 1:
+                return None
+            proof = processes[0]
+            expected_duration = protocol_context['duration_seconds'] if protocol_context else 7200
+            if (type(proof.get('duration_seconds')) is not int
+                    or proof['duration_seconds'] != expected_duration
+                    or proof.get('model') != 'fixed-cadence-bounded'):
+                return None
+            if (protocol_context
+                    and (proof.get('observation_protocol_sha256') != protocol_context['protocol_sha256']
+                         or type(proof.get('max_in_flight')) is not int
+                         or proof['max_in_flight'] != 6)):
+                return None
+            return proof
+
         # Once present, the first-mutation marker is authoritative. A malformed
         # marker must not fall back to an earlier phase or imply no additions.
         marker_path = run_directory / 'first-mutation.json'
@@ -716,6 +881,11 @@ def active_attempt_record(run_directory, *, now_at=None):
             if (marker.get('run') != plan.get('run') or marker.get('prior_observation_interrupted') is not False
                     or not isinstance(baseline, dict) or not exact_healthy_600(baseline)):
                 return record
+            if protocol_context:
+                process_proof = bound_http_process()
+                if (marker.get('observation_protocol_sha256') != protocol_context['protocol_sha256']
+                        or process_proof is None):
+                    return record
             mutated = phase_time(marker.get('first_mutation_utc'), 'first mutation time')
             baseline_at = phase_time(baseline.get('observed_utc'), 'accepted baseline time')
             if baseline_at > mutated:
@@ -725,14 +895,6 @@ def active_attempt_record(run_directory, *, now_at=None):
                 'observed_at': mutated.isoformat(),
                 'added_node_provisioning_not_started': False,
             })
-
-            def phase_receipt(name):
-                path = run_directory / name
-                if not path.exists():
-                    return None
-                if path.is_symlink() or not path.is_file():
-                    raise ValueError(name + ' is not a regular receipt')
-                return receipt(name)
 
             def phase_stamp(value, label):
                 stamp = phase_time(value, label)
@@ -792,28 +954,36 @@ def active_attempt_record(run_directory, *, now_at=None):
                     return outcome_at, False
 
                 def original_http_end():
-                    start_receipt = phase_receipt('http-start-receipt.json')
-                    if start_receipt is None or start_receipt.get('exit') != 0:
-                        raise ValueError('original HTTP start receipt missing')
-                    processes = []
-                    for line in start_receipt.get('stdout', '').splitlines():
-                        try:
-                            value = json.loads(line)
-                        except (TypeError, ValueError):
-                            continue
-                        if isinstance(value, dict) and isinstance(value.get('http_process'), dict):
-                            processes.append(value['http_process'])
-                    if len(processes) != 1:
-                        raise ValueError('original HTTP process binding is ambiguous')
-                    proof = processes[0]
-                    if (type(proof.get('duration_seconds')) is not int
-                            or proof['duration_seconds'] != 7200
-                            or proof.get('model') != 'fixed-cadence-bounded'):
-                        raise ValueError('original HTTP plan does not match')
-                    return _utc(proof.get('started_utc'), 'original HTTP start') + dt.timedelta(seconds=7200)
+                    expected_duration = protocol_context['duration_seconds'] if protocol_context else 7200
+                    if protocol_context:
+                        proof = bound_http_process()
+                        if proof is None:
+                            raise ValueError('declared HTTP process proof is invalid')
+                    else:
+                        # Keep the historical run's start-proof contract unchanged.
+                        start_receipt = phase_receipt('http-start-receipt.json')
+                        if start_receipt is None or start_receipt.get('exit') != 0:
+                            raise ValueError('original HTTP start receipt missing')
+                        processes = []
+                        for line in start_receipt.get('stdout', '').splitlines():
+                            try:
+                                value = json.loads(line)
+                            except (TypeError, ValueError):
+                                continue
+                            if isinstance(value, dict) and isinstance(value.get('http_process'), dict):
+                                processes.append(value['http_process'])
+                        if len(processes) != 1:
+                            raise ValueError('original HTTP process binding is ambiguous')
+                        proof = processes[0]
+                        if (type(proof.get('duration_seconds')) is not int
+                                or proof['duration_seconds'] != expected_duration
+                                or proof.get('model') != 'fixed-cadence-bounded'):
+                            raise ValueError('original HTTP plan does not match')
+                    return (_utc(proof.get('started_utc'), 'original HTTP start')
+                            + dt.timedelta(seconds=expected_duration), proof)
 
                 try:
-                    expected_http_end = original_http_end()
+                    expected_http_end, process_proof = original_http_end()
                 except (OSError, ValueError, KeyError, TypeError, AttributeError):
                     return None
                 try:
@@ -835,7 +1005,8 @@ def active_attempt_record(run_directory, *, now_at=None):
                         or summary.get('observation_complete') is not True
                         or summary.get('interrupted') is not False
                         or type(summary.get('considered_slots')) is not int
-                        or summary['considered_slots'] != 7200):
+                        or summary['considered_slots'] != (protocol_context['duration_seconds']
+                                                           if protocol_context else 7200)):
                     return None
                 try:
                     summary_finished = phase_time(summary.get('finished_utc'), 'original HTTP finish')
@@ -854,6 +1025,32 @@ def active_attempt_record(run_directory, *, now_at=None):
                     return None
                 if raw_summary != summary:
                     return None
+                if protocol_context:
+                    try:
+                        rows = [json.loads(line) for line in raw.splitlines()]
+                        header = rows[0]
+                        header_started = _utc(header.get('started_utc'), 'HTTP header start')
+                    except (ValueError, IndexError, TypeError, AttributeError):
+                        return None
+                    samples = [row for row in rows if row.get('type') == 'sample']
+                    expected_duration = protocol_context['duration_seconds']
+                    if (header.get('type') != 'start'
+                            or header.get('model') != 'fixed-cadence-bounded'
+                            or type(header.get('duration_seconds')) is not int
+                            or header['duration_seconds'] != expected_duration
+                            or type(header.get('interval_seconds')) not in (int, float)
+                            or header['interval_seconds'] != 1
+                            or type(header.get('timeout_seconds')) not in (int, float)
+                            or header['timeout_seconds'] != 5
+                            or type(header.get('max_in_flight')) is not int
+                            or header['max_in_flight'] != 6
+                            or header_started != _utc(process_proof.get('started_utc'), 'HTTP process start')
+                            or header.get('url') != process_proof.get('url')
+                            or header.get('expected_body_sha256') != process_proof.get('expected_sha256')
+                            or len(samples) != expected_duration
+                            or any(type(row.get('scheduled_slot')) is not int for row in samples)
+                            or [row['scheduled_slot'] for row in samples] != list(range(expected_duration))):
+                        return None
                 return outcome_at, True
 
             incomplete = try_phase(attempt_incomplete)

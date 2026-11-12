@@ -9,11 +9,133 @@ import unittest
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
+WORKSPACE_ROOT = next((candidate for candidate in (ROOT, *ROOT.parents)
+                       if (candidate / 'lab').is_dir() and (candidate / 'repos').is_dir()),
+                      ROOT.parents[1])
 spec = importlib.util.spec_from_file_location('monitor', ROOT / 'monitor.py')
 monitor = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(monitor)
 
 class RecordTests(unittest.TestCase):
+    def _write_private(self, path, value):
+        path.write_text(json.dumps(value))
+        path.chmod(0o600)
+
+    def _new_protocol(self, run, duration=10800):
+        protocol = {
+            'schema_version': 1, 'run': run,
+            'remote_root': '/home/ec2-user/' + run,
+            'storage_root': '/var/lib/libvirt/images/' + run,
+            'duration_seconds': duration, 'interval_seconds': 1, 'timeout_seconds': 5,
+            'max_in_flight': 6, 'baseline_seconds': 600,
+            'node_admission_reserve_seconds': 3600,
+            'topology_pipeline_reserve_seconds': 2400,
+            'topology_confirmation_reserve_seconds': 1900,
+            'convergence_seconds': 1800, 'post_observation_reserve_seconds': 1200,
+        }
+        canonical = json.dumps(protocol, sort_keys=True, separators=(',', ':'),
+                               ensure_ascii=False).encode()
+        digest = hashlib.sha256(canonical).hexdigest()
+        return protocol, digest
+
+    def _write_source_only_run(self, directory, *, run='gitops-full-20261112-serial3h',
+                               duration=10800, with_prepared=False):
+        run_dir = Path(directory) / run
+        run_dir.mkdir()
+        protocol, digest = self._new_protocol(run, duration)
+        self._write_private(run_dir / 'run-protocol.json', protocol)
+        source_file = run_dir / 'frozen-source.py'
+        source_bytes = b'# frozen fixture source\n'
+        source_file.write_bytes(source_bytes)
+        source_file.chmod(0o600)
+        source_digest = hashlib.sha256(source_bytes).hexdigest()
+        manifest = {'run': run, 'observation_protocol_sha256': digest, 'source_only': True,
+                    'source_inputs': {'source/frozen-source.py': source_digest},
+                    'files': {'frozen-source.py': source_digest}}
+        self._write_private(run_dir / 'generated-source-manifest.json', manifest)
+        plan = {'run': run,
+                'fixture_model': 'Fresh OS installations on exact retained virtual hardware',
+                'observation_protocol_sha256': digest}
+        if with_prepared:
+            self._write_private(run_dir / 'prepared-inputs.json', {
+                'prepared': True, 'guest_definitions_changed': False,
+                'addition_resources_created': False, 'plan': plan})
+            self._write_private(run_dir / 'boot-sno.json', {
+                'new_sno_running': True, 'domain_uuid_bound': True,
+                'fresh_os_on_retained_hardware': True,
+                'added_guest_definitions_unchanged': True, 'old_disks_untouched': True})
+            self._write_private(run_dir / 'window.json', {
+                'started_utc': '2026-11-12T15:00:00Z',
+                'deadline_utc': '2026-11-12T23:00:00Z'})
+        return run_dir, protocol, digest, plan
+
+    def _write_new_http_attempt(self, run, protocol, digest, *, complete=False,
+                                header_duration=None, future=False, short_raw=False,
+                                process_digest=None, marker_digest=None):
+        started = '2026-11-12T17:46:00.102004+00:00'
+        duration = protocol['duration_seconds']
+        end = monitor.dt.datetime.fromisoformat(started) + monitor.dt.timedelta(seconds=duration)
+        end_text = end.isoformat()
+        marker_at = '2026-11-12T18:00:00Z'
+        baseline = {'accepted': True, 'complete': True, 'window_seconds': 600,
+                    'expected_slots': 600, 'recorded_samples': 600, 'failed_samples': 0,
+                    'missing_slots': 0, 'duplicate_slots': 0,
+                    'observed_utc': '2026-11-12T17:56:00Z'}
+        self._write_private(run / 'first-mutation.json', {
+            'run': protocol['run'], 'first_mutation_utc': marker_at,
+            'observation_protocol_sha256': marker_digest or digest,
+            'prior_observation_interrupted': False, 'gates': {'baseline': baseline}})
+        proof = {'observation_protocol_sha256': process_digest or digest,
+                 'started_utc': started, 'duration_seconds': duration,
+                 'model': 'fixed-cadence-bounded', 'max_in_flight': 6,
+                 'url': 'https://example.invalid/health', 'expected_sha256': 'a' * 64}
+        self._write_private(run / 'http-start-receipt.json', {
+            'exit': 0, 'observed_utc': '2026-11-12T17:46:02Z',
+            'stdout': json.dumps({'http_process': proof}), 'stderr': ''})
+        self._write_private(run / 'pre-topology-cutoff-state.json', {
+            'observed_utc': '2026-11-12T18:00:30Z', 'node2_state': 'shut off',
+            'retained_node2_xml_unchanged': True,
+            'new_node2_paths_exist': {'disk_path': False, 'nvram_path': False,
+                                      'media_path': False, 'serial_log': False},
+            'node2_boot_intent_absent': True, 'topology_confirmation_absent': True})
+        outcome_at = end + monitor.dt.timedelta(seconds=2)
+        outcome_at = outcome_at.isoformat() if complete else '2026-11-12T18:01:00Z'
+        outcome = {'run': protocol['run'], 'observed_utc': outcome_at,
+                   'first_mutation_utc': marker_at, 'status': 'Incomplete',
+                   'stage': 'Before topology confirmation', 'reason': 'private reason',
+                   'third_node_boot_attempted': False, 'topology_confirmation_invoked': False,
+                   'no_case_clock_reset': True, 'topology_repairs_applied': False,
+                   'state_receipt': 'pre-topology-cutoff-state.json',
+                   'http_observation_complete': complete}
+        if complete:
+            outcome['original_http_end_utc'] = end_text
+            outcome['http_completion_receipt'] = 'http-natural-completion.json'
+        self._write_private(run / 'attempt-outcome.json', outcome)
+        if not complete:
+            return
+        finished = end + monitor.dt.timedelta(milliseconds=100)
+        if future:
+            finished = monitor.dt.datetime.now(monitor.dt.timezone.utc) + monitor.dt.timedelta(seconds=60)
+        summary = {'type': 'summary', 'model': 'fixed-cadence-bounded',
+                   'observation_complete': True, 'interrupted': False,
+                   'considered_slots': duration,
+                   'finished_utc': finished.isoformat()}
+        header = {'type': 'start', 'model': 'fixed-cadence-bounded',
+                  'started_utc': started, 'duration_seconds': header_duration or duration,
+                  'interval_seconds': 1, 'timeout_seconds': 5, 'max_in_flight': 6,
+                  'url': proof['url'], 'expected_body_sha256': proof['expected_sha256']}
+        lines = [json.dumps(header)]
+        if not short_raw:
+            lines.extend(json.dumps({'type': 'sample', 'scheduled_slot': index})
+                         for index in range(duration))
+        lines.append(json.dumps(summary))
+        raw = ('\n'.join(lines) + '\n').encode()
+        (run / 'http-continuous.jsonl').write_bytes(raw)
+        (run / 'http-continuous.jsonl').chmod(0o600)
+        completion = {'observed_utc': (finished + monitor.dt.timedelta(milliseconds=100)).isoformat(),
+                      'summary': summary, 'sha256': hashlib.sha256(raw).hexdigest()}
+        self._write_private(run / 'http-natural-completion.json', completion)
+
     def _active_run(self, directory):
         run = Path(directory) / 'gitops-full-20261112'
         run.mkdir()
@@ -375,6 +497,125 @@ class RecordTests(unittest.TestCase):
             result = monitor.active_attempt_record(run, now_at=now)
             self.assertEqual(result['stage'], 'Node-addition phase started; qualification pending')
 
+    def test_source_only_serial_run_stays_unknown_until_prepared_and_boot_bound(self):
+        now = monitor.dt.datetime.fromisoformat('2026-11-12T18:01:00+00:00')
+        with tempfile.TemporaryDirectory() as directory:
+            run, _, _, _ = self._write_source_only_run(directory, with_prepared=False)
+            source_only = monitor.active_attempt_record(run, now_at=now)
+            self.assertEqual(source_only['stage'], 'Unknown · verification needed')
+            self.assertIsNone(source_only['added_node_provisioning_not_started'])
+
+        with tempfile.TemporaryDirectory() as directory:
+            run, _, _, _ = self._write_source_only_run(directory, with_prepared=True)
+            prepared_no_install = monitor.active_attempt_record(run, now_at=now)
+            self.assertEqual(prepared_no_install['stage'], 'Unknown · verification needed')
+            self.assertIsNone(prepared_no_install['added_node_provisioning_not_started'])
+
+    def test_valid_serial3h_marker_reports_phase_and_declared_http_completion(self):
+        now = monitor.dt.datetime.fromisoformat('2026-11-12T21:00:00+00:00')
+        with tempfile.TemporaryDirectory() as directory:
+            run, protocol, digest, _ = self._write_source_only_run(directory, with_prepared=True)
+            self._write_new_http_attempt(run, protocol, digest, complete=False)
+            pending = monitor.active_attempt_record(run, now_at=now)
+            self.assertEqual(pending['run'], 'gitops-full-20261112-serial3h')
+            self.assertEqual(pending['stage'], 'Attempt incomplete before topology confirmation; observation pending')
+            self.assertNotIn('private reason', json.dumps(pending))
+
+        with tempfile.TemporaryDirectory() as directory:
+            run, protocol, digest, _ = self._write_source_only_run(directory, with_prepared=True)
+            self._write_new_http_attempt(run, protocol, digest, complete=True)
+            complete = monitor.active_attempt_record(run, now_at=now)
+            self.assertEqual(complete['stage'],
+                             'Attempt incomplete before topology confirmation; original observation complete')
+            self.assertEqual(complete['observed_at'], '2026-11-12T20:46:02.102004+00:00')
+            self.assertNotIn('private reason', json.dumps(complete))
+
+    def test_serial_run_rejects_manifest_plan_marker_and_process_hash_mismatches(self):
+        now = monitor.dt.datetime.fromisoformat('2026-11-12T18:02:00+00:00')
+        with tempfile.TemporaryDirectory() as directory:
+            run, protocol, digest, _ = self._write_source_only_run(directory, with_prepared=True)
+            manifest = json.loads((run / 'generated-source-manifest.json').read_text())
+            manifest['observation_protocol_sha256'] = '0' * 64
+            self._write_private(run / 'generated-source-manifest.json', manifest)
+            self.assertEqual(monitor.active_attempt_record(run, now_at=now)['stage'],
+                             'Unknown · verification needed')
+
+        with tempfile.TemporaryDirectory() as directory:
+            run, protocol, digest, plan = self._write_source_only_run(directory, with_prepared=True)
+            plan['observation_protocol_sha256'] = '0' * 64
+            self._write_private(run / 'prepared-inputs.json', {
+                'prepared': True, 'guest_definitions_changed': False,
+                'addition_resources_created': False, 'plan': plan})
+            self.assertEqual(monitor.active_attempt_record(run, now_at=now)['stage'],
+                             'Unknown · verification needed')
+
+        for mismatch in ('marker', 'process'):
+            with self.subTest(mismatch=mismatch), tempfile.TemporaryDirectory() as directory:
+                run, protocol, digest, _ = self._write_source_only_run(directory, with_prepared=True)
+                self._write_new_http_attempt(run, protocol, digest, complete=False,
+                                             marker_digest=('0' * 64 if mismatch == 'marker' else None),
+                                             process_digest=('0' * 64 if mismatch == 'process' else None))
+                self.assertEqual(monitor.active_attempt_record(run, now_at=now)['stage'],
+                                 'Unknown · verification needed')
+
+    def test_historical_run_rejects_declared_10800_seconds(self):
+        now = monitor.dt.datetime.fromisoformat('2026-11-12T18:02:00+00:00')
+        with tempfile.TemporaryDirectory() as directory:
+            run, _, _, _ = self._write_source_only_run(
+                directory, run='gitops-full-20261112', duration=10800, with_prepared=True)
+            self.assertEqual(monitor.active_attempt_record(run, now_at=now)['stage'],
+                             'Unknown · verification needed')
+
+    def test_serial_protocol_requires_exact_schema_secure_files_and_safe_manifest_paths(self):
+        now = monitor.dt.datetime.fromisoformat('2026-11-12T18:02:00+00:00')
+        with tempfile.TemporaryDirectory() as directory:
+            run, protocol, digest, _ = self._write_source_only_run(directory, with_prepared=True)
+            protocol['timeout_seconds'] = 5.0
+            self._write_private(run / 'run-protocol.json', protocol)
+            manifest = json.loads((run / 'generated-source-manifest.json').read_text())
+            manifest['observation_protocol_sha256'] = hashlib.sha256(json.dumps(
+                protocol, sort_keys=True, separators=(',', ':'), ensure_ascii=False).encode()).hexdigest()
+            self._write_private(run / 'generated-source-manifest.json', manifest)
+            self.assertEqual(monitor.active_attempt_record(run, now_at=now)['stage'],
+                             'Unknown · verification needed')
+
+        with tempfile.TemporaryDirectory() as directory:
+            run, protocol, _, _ = self._write_source_only_run(directory, with_prepared=True)
+            protocol['remote_root'] = '/home/ec2-user/other-run'
+            self._write_private(run / 'run-protocol.json', protocol)
+            manifest = json.loads((run / 'generated-source-manifest.json').read_text())
+            manifest['observation_protocol_sha256'] = hashlib.sha256(json.dumps(
+                protocol, sort_keys=True, separators=(',', ':'), ensure_ascii=False).encode()).hexdigest()
+            self._write_private(run / 'generated-source-manifest.json', manifest)
+            self.assertEqual(monitor.active_attempt_record(run, now_at=now)['stage'],
+                             'Unknown · verification needed')
+
+        with tempfile.TemporaryDirectory() as directory:
+            run, _, _, _ = self._write_source_only_run(directory, with_prepared=True)
+            (run / 'run-protocol.json').chmod(0o644)
+            self.assertEqual(monitor.active_attempt_record(run, now_at=now)['stage'],
+                             'Unknown · verification needed')
+
+        with tempfile.TemporaryDirectory() as directory:
+            run, _, _, _ = self._write_source_only_run(directory, with_prepared=True)
+            manifest = json.loads((run / 'generated-source-manifest.json').read_text())
+            digest = next(iter(manifest['files'].values()))
+            manifest['files'] = {'../escaped.py': digest}
+            self._write_private(run / 'generated-source-manifest.json', manifest)
+            self.assertEqual(monitor.active_attempt_record(run, now_at=now)['stage'],
+                             'Unknown · verification needed')
+
+    def test_serial_completion_rejects_float_header_short_raw_and_future_summary(self):
+        now = monitor.dt.datetime.fromisoformat('2026-11-12T21:00:00+00:00')
+        variants = ({'header_duration': 10800.0}, {'short_raw': True}, {'future': True})
+        for changes in variants:
+            with self.subTest(changes=changes), tempfile.TemporaryDirectory() as directory:
+                run, protocol, digest, _ = self._write_source_only_run(directory, with_prepared=True)
+                self._write_new_http_attempt(run, protocol, digest, complete=True, **changes)
+                result = monitor.active_attempt_record(run, now_at=now)
+                self.assertEqual(result['stage'], 'Node-addition phase started; qualification pending')
+                self.assertNotIn('original observation complete', result['stage'])
+
     def test_incomplete_attempt_rejects_mismatched_bindings_and_falls_back(self):
         now = monitor.dt.datetime.fromisoformat('2026-11-12T16:00:00+00:00')
         for changes in ({'run': 'other-run'}, {'first_mutation_utc': '2026-11-12T15:58:00Z'},
@@ -684,7 +925,7 @@ class RecordTests(unittest.TestCase):
         self.assertNotIn('clusterID', json.dumps(result))
 
     def test_latest_qualification_rejects_scope_inflation_and_missing_failures(self):
-        workspace = ROOT.parents[1]
+        workspace = WORKSPACE_ROOT
         original = json.loads((workspace / 'lab/gitops-qualification-results.json').read_text())
         for mutate, message in [
             (lambda x: x.update(goal_complete=True), 'overall goal completion'),
@@ -879,7 +1120,7 @@ class RecordTests(unittest.TestCase):
                     evaluate(candidate)
 
     def test_three_node_phase_requires_current_health_authorization_and_scoped_csr_receipts(self):
-        workspace = ROOT.parents[1]
+        workspace = WORKSPACE_ROOT
         original = json.loads((workspace / 'lab/gitops-fresh-run.json').read_text())
         phase = copy.deepcopy(original)
         phase.update(
@@ -1095,7 +1336,7 @@ class RecordTests(unittest.TestCase):
                 monitor.project_record(root, {})
 
     def test_blocked_preparation_preserves_historical_fixture_and_zero_cases(self):
-        workspace = ROOT.parents[1]
+        workspace = WORKSPACE_ROOT
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             binding = root / 'repos/operator-transition-harness/fixtures/gitops-http/binding.json'
@@ -1123,7 +1364,7 @@ class RecordTests(unittest.TestCase):
                 monitor.project_record(root, {})
 
     def test_boot_checkpoint_replaces_stale_planned_labels_without_a_transition_pass(self):
-        workspace = ROOT.parents[1]
+        workspace = WORKSPACE_ROOT
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             binding = root / 'repos/operator-transition-harness/fixtures/gitops-http/binding.json'
@@ -1162,7 +1403,7 @@ class RecordTests(unittest.TestCase):
                 monitor.project_record(root, {})
 
     def test_diagnostics_override_stale_pass_and_fail_closed_on_incomplete_evidence(self):
-        workspace = ROOT.parents[1]
+        workspace = WORKSPACE_ROOT
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             for relative in ['repos/operator-transition-harness/fixtures/gitops-http/binding.json',
@@ -1194,7 +1435,7 @@ class RecordTests(unittest.TestCase):
                 monitor.project_record(root, {})
 
     def test_latest_enrollment_overrides_stale_ui_without_redating_historical_fixture(self):
-        workspace = ROOT.parents[1]
+        workspace = WORKSPACE_ROOT
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             for relative in ['repos/operator-transition-harness/fixtures/gitops-http/binding.json',
@@ -1224,7 +1465,7 @@ class RecordTests(unittest.TestCase):
             self.assertNotIn('d82852c28f42e29fe472f5fdfc11c9c3348e80c3493b2db543882b59691671dd', json.dumps(result))
 
     def test_latest_enrollment_refuses_contradictory_voter_csr_transition_or_http_claims(self):
-        workspace = ROOT.parents[1]
+        workspace = WORKSPACE_ROOT
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             for relative in ['repos/operator-transition-harness/fixtures/gitops-http/binding.json',
