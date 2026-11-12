@@ -123,6 +123,11 @@
       "binding": "Exact private runtime source"
     },
     {
+      "file": "continue-topology.py",
+      "sha256": "664a9abfa048a91649ebaf38b326235c641a1395b0f6a724ca6f27955460764a",
+      "binding": "Exact private runtime source"
+    },
+    {
       "file": "deadline.py",
       "sha256": "8ff67a6629df94ea7370fba56169ff096ab7228f6513dadbb15887733aaac05f",
       "binding": "Exact private runtime source"
