@@ -48,6 +48,11 @@
       "binding": "Exact private runtime source"
     },
     {
+      "file": "await-two-node-health-extension.py",
+      "sha256": "54717b0ba144463a7ae4ba0a0b8659f5bebb970de02835bcfe776d10ef09e5ad",
+      "binding": "Exact private runtime source"
+    },
+    {
       "file": "await-two-node-health.py",
       "sha256": "0f4839eb4fc63745f3f0b82725bd8540cb2771066bf7ed9b3e0995c5d50ad2b7",
       "binding": "Exact private runtime source"
