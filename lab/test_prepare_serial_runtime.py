@@ -94,6 +94,7 @@ class PrepareSerialRuntimeTests(unittest.TestCase):
                 ("shared/retained_inventory.py", "retained_inventory.py"),
                 ("shared/restore_retained_storage.py", "restore_retained_storage.py"),
                 ("shared/declared_guard_retirement.py", "declared_guard_retirement.py"),
+                ("shared/http_start_evidence.py", "http_start_evidence.py"),
                 ("shared/serial_ssh_transport.py", "serial_ssh_transport.py"),
                 ("generator/prepare_serial_runtime.py", "prepare_serial_runtime.py"),
             )
@@ -209,6 +210,9 @@ class PrepareSerialRuntimeTests(unittest.TestCase):
         self.assertEqual({tag for tag, _ in heredocs}, {"INNER", "PROCESS"})
         for tag, body in heredocs:
             compile(body, f"{path}:{tag}", "exec")
+        process_body = next(body for tag, body in heredocs if tag == "PROCESS")
+        self.assertLess(process_body.index("sys.path.insert(0,"),
+                        process_body.index("from protocol_binding import verify"))
 
         header = {
             "type": "start", "model": "fixed-cadence-bounded",
@@ -294,6 +298,133 @@ else:
         altered_window = dict(window, parking_start_utc="2026-11-13T21:01:00Z")
         (self.output / "window.json").write_text(json.dumps(altered_window))
         self.assertNotEqual(verify().returncode, 0)
+
+    def test_recovered_http_start_is_resolved_and_provenance_is_bound_end_to_end(self):
+        manifest = json.loads((self.output / "generated-source-manifest.json").read_text())
+        self.assertIn("http_start_evidence.py", manifest["files"])
+        self.assertEqual(hashlib.sha256((self.output / "http_start_evidence.py").read_bytes()).hexdigest(),
+                         manifest["files"]["http_start_evidence.py"])
+        checks = {
+            "common.py": "proof=resolve_http_start(HERE)['proof']",
+            "start-second-add.py": "resolve_http_start(HERE)",
+            "continue-topology.py": "resolve_http_start(HERE)",
+            "prepare-join-media.py": "resolve_http_start",
+            "mark-first-addition.py": "http_start_evidence",
+            "confirm-topology.py": "http_start_evidence",
+            "verify-topology-completion.py": "http_start_evidence",
+            "evaluate-full.py": "resolve_http_start(directory)",
+        }
+        for name, anchor in checks.items():
+            with self.subTest(name=name):
+                self.assertIn(anchor, (self.output / name).read_text())
+        for name in ("common.py", "start-second-add.py", "continue-topology.py",
+                     "prepare-join-media.py", "confirm-topology.py",
+                     "verify-topology-completion.py"):
+            source = (self.output / name).read_text()
+            self.assertNotIn("start['exit']==0", source, name)
+            self.assertNotIn('start["exit"] == 0', source, name)
+        marker = (self.output / "mark-first-addition.py").read_text()
+        self.assertIn("'http_start_evidence':http_start['provenance']", marker)
+        self.assertIn("validate_first_mutation_budget", marker)
+        self.assertIn("header_raw=(b/'http-continuous.jsonl').read_bytes().splitlines()[0]", marker)
+        self.assertIn("c['observation_budget']=validate_first_mutation_budget", marker)
+        self.assertNotIn("total_seconds()>10800", marker)
+        confirmation = (self.output / "confirm-topology.py").read_text()
+        self.assertIn("'http_start_evidence':http_start_provenance", confirmation)
+        completion = (self.output / "verify-topology-completion.py").read_text()
+        self.assertIn('"http_start_evidence": http_start_provenance', completion)
+        evaluator = (self.output / "evaluate-full.py").read_text()
+        self.assertIn("marker['gates']['http_start_evidence']==confirmation['http_start_evidence']==topology['http_start_evidence']==http_start_provenance", evaluator)
+        self.assertIn("details['observation_budget']=budget", evaluator)
+        self.assertIn("expected_budget=validate_first_mutation_budget(protocol", evaluator)
+        self.assertIn("need(budget==expected_budget", evaluator)
+        self.assertIn("'kind':'pre-mutation observation budget correction'", evaluator)
+        self.assertIn("'observation_budget':details['observation_budget']", evaluator)
+
+        media_tree = ast.parse((self.output / "prepare-join-media.py").read_text())
+        verify_http = next(node for node in media_tree.body
+                           if isinstance(node, ast.FunctionDef) and node.name == "verify_http")
+        code_assign = next(node for node in verify_http.body
+                           if isinstance(node, ast.Assign) and any(
+                               isinstance(t, ast.Name) and t.id == "code" for t in node.targets))
+        media_remote = eval(compile(ast.Expression(code_assign.value), "media-http-source", "eval"), {
+            "HOST_PROOF": "/fixture/http-process.json", "BODY_SHA": "a" * 64,
+            "HOST_ROOT": "/fixture/run", "fixture": {"url": "https://fixture.invalid/",},
+        })
+        compile(media_remote, "generated-media-http-remote", "exec")
+        for name in ("mark-first-addition.py", "confirm-topology.py"):
+            tree = ast.parse((self.output / name).read_text())
+            remote = next(value.value for value in ast.walk(tree)
+                          if isinstance(value, ast.Constant) and isinstance(value.value, str)
+                          and "proof_sha256" in value.value
+                          and "http_start_evidence" in value.value
+                          and "pathlib.Path(" in value.value)
+            compile(remote.replace("PAYLOAD", "e30="), "generated-" + name + "-remote", "exec")
+            if name == "mark-first-addition.py":
+                lines = remote.replace("PAYLOAD", "e30=").splitlines()
+                early = next(line.strip() for line in lines
+                             if line.lstrip().startswith("assert dt.datetime.fromisoformat(h['started_utc']"))
+                late_budget = next(line.strip() for line in lines
+                                   if line.startswith("c['observation_budget']=validate_first_mutation_budget("))
+                marker_write = next(line.strip() for line in lines
+                                     if line.startswith("value={") and "'first_mutation_utc':mutation_utc.isoformat()" in line)
+                start = "2026-11-13T17:00:00Z"
+                budget_protocol = observation_protocol.make_protocol(RUN, DURATION)
+                mutation_time = dt.datetime.fromisoformat("2026-11-13T18:30:00+00:00")
+                namespace = {
+                    "dt": dt, "h": {"started_utc": start}, "proof": {"started_utc": start},
+                    "header": {"started_utc": start}, "c": {"baseline": {"window_started_utc": start}},
+                }
+                exec(early, namespace)
+                self.assertNotIn("observation_budget", namespace["c"])
+                namespace.update({
+                    "validate_first_mutation_budget": observation_protocol.validate_first_mutation_budget,
+                    "protocol": budget_protocol, "mutation_utc": mutation_time,
+                    "parking_start": "2026-11-13T21:20:00Z",
+                })
+                namespace["c"]["window"] = {"parking_start_utc": namespace["parking_start"]}
+                namespace["c"]["baseline"]["window_started_utc"] = start
+                exec(late_budget, namespace)
+                namespace.update({"p": {"run": RUN}, "proofs": {"http": {}, "resource": {}},
+                                  "pbytes": b"plan", "hashlib": hashlib})
+                exec(marker_write, namespace)
+                self.assertEqual(namespace["value"]["gates"]["observation_budget"],
+                                 namespace["c"]["observation_budget"])
+                self.assertEqual(namespace["value"]["first_mutation_utc"],
+                                 namespace["c"]["observation_budget"]["checked_utc"])
+
+        outside = self.root / "outside-cwd"
+        outside.mkdir()
+        script = ("import pathlib,sys;sys.path.insert(0,sys.argv[1]);"
+                  "import http_start_evidence;"
+                  "assert pathlib.Path(http_start_evidence.__file__).resolve().parent==pathlib.Path(sys.argv[1]).resolve()")
+        imported = subprocess.run([sys.executable, "-c", script, str(self.output)],
+                                  cwd=outside, text=True, capture_output=True)
+        self.assertEqual(imported.returncode, 0, imported.stderr)
+
+    def test_generated_first_mutation_uses_original_header_budget_without_resetting_clock(self):
+        protocol = observation_protocol.make_protocol(RUN, DURATION)
+        start = "2026-11-13T17:00:00Z"
+        baseline = start
+        parking = "2026-11-13T21:20:00Z"
+        budget = observation_protocol.validate_first_mutation_budget(
+            protocol, original_start_utc=start, baseline_start_utc=baseline,
+            parking_start_utc=parking, now_utc="2026-11-13T18:30:00Z")
+        self.assertEqual(budget["basis"], "original-declared-http-header")
+        self.assertEqual(budget["original_http_started_utc"], "2026-11-13T17:00:00+00:00")
+        self.assertTrue(budget["legacy_duration_from_mutation_gate_would_refuse"])
+        self.assertEqual(budget["first_node_health_cutoff_utc"], "2026-11-13T18:58:00+00:00")
+
+        for kwargs in (
+            {"original_start_utc": "2026-11-13T17:00:01Z", "baseline_start_utc": baseline,
+             "parking_start_utc": parking, "now_utc": "2026-11-13T18:30:00Z"},
+            {"original_start_utc": start, "baseline_start_utc": baseline,
+             "parking_start_utc": "2026-11-13T20:19:59Z", "now_utc": "2026-11-13T18:30:00Z"},
+            {"original_start_utc": start, "baseline_start_utc": baseline,
+             "parking_start_utc": parking, "now_utc": "2026-11-13T18:58:00Z"},
+        ):
+            with self.subTest(kwargs=kwargs), self.assertRaises(ValueError):
+                observation_protocol.validate_first_mutation_budget(protocol, **kwargs)
 
     def test_same_date_new_run_does_not_replace_its_suffix_twice(self):
         same_date = 'gitops-full-20261112-serial3h'

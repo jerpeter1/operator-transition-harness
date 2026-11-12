@@ -125,6 +125,7 @@ def build_run(output, run, duration_seconds, *, lab=LAB):
                      ('shared/retained_inventory.py','retained_inventory.py'),
                      ('shared/restore_retained_storage.py','restore_retained_storage.py'),
                      ('shared/declared_guard_retirement.py','declared_guard_retirement.py'),
+                     ('shared/http_start_evidence.py','http_start_evidence.py'),
                      ('shared/serial_ssh_transport.py','serial_ssh_transport.py'),
                      ('generator/prepare_serial_runtime.py','prepare_serial_runtime.py')]:
         origins[key]=hashlib.sha256((lab/name).read_bytes()).hexdigest()
@@ -155,14 +156,8 @@ def build_run(output, run, duration_seconds, *, lab=LAB):
     common += '''
 def observation_end():
  from observation_protocol import natural_end
- receipt=json.loads((HERE/'http-start-receipt.json').read_text());assert receipt['exit']==0
- proofs=[]
- for line in receipt['stdout'].splitlines():
-  try:item=json.loads(line)
-  except ValueError:continue
-  if isinstance(item,dict) and 'http_process' in item:proofs.append(item['http_process'])
- assert len(proofs)==1
- proof=proofs[0]
+ from http_start_evidence import resolve_http_start
+ proof=resolve_http_start(HERE)['proof']
  assert proof['observation_protocol_sha256']==EXPECTED_SHA256 and proof['duration_seconds']==PROTOCOL['duration_seconds']
  return natural_end(PROTOCOL,proof['started_utc'])
 '''
@@ -298,14 +293,85 @@ with os.fdopen(fd,'w') as stream:json.dump(receipt,stream,sort_keys=True);stream
     http = replace_once(http, "proof={{'pid':pid,", f"proof={{{{'observation_protocol_sha256':{digest!r},'pid':pid,")
     # Recheck the actual header start against the same absolute parking budget.
     http = replace_once(http, "(p/'http-process.json').write_text",
-        "from protocol_binding import verify\nfrom observation_protocol import validate_launch_budget,validate_process_argv\n"
+        f"import sys;sys.path.insert(0,{protocol['remote_root']!r})\nfrom protocol_binding import verify\nfrom observation_protocol import validate_launch_budget,validate_process_argv\n"
         "decl=verify(p);window=json.loads((p/'window.json').read_text())\n"
         "validate_process_argv(decl,[a.decode() for a in argv if a])\n"
         "validate_launch_budget(decl,proposed_start_utc=header['started_utc'],parking_start_utc=window['parking_start_utc'])\n"
         "(p/'http-process.json').write_text")
     files['start-http.py'] = http
 
+    join_media = files['prepare-join-media.py']
+    join_media = replace_once(join_media, 'from common import HERE, host_python\n',
+        'from common import HERE, host_python\nfrom http_start_evidence import resolve_http_start\n')
+    join_media = replace_once(join_media,
+        '    start = read("http-start-receipt.json")\n    if start.get("exit") != 0:\n        raise ValueError("Continuous HTTP probe did not start successfully")',
+        '    resolve_http_start(HERE)')
+    join_media = replace_once(join_media, 'def verify_http(fixture):\n    code =',
+        'def verify_http(fixture):\n    http_start = resolve_http_start(HERE)\n    code =')
+    join_media = replace_once(join_media,
+        '    if proof.get("valid") is not True:\n        raise ValueError("Continuous HTTP process proof failed")\n    return proof',
+        '    if proof.get("valid") is not True:\n        raise ValueError("Continuous HTTP process proof failed")\n'
+        '    bound = http_start["proof"]\n'
+        '    if any(proof.get(k) != bound.get(k) for k in ("started_utc", "pid", "proc_start_ticks", "proc_cmdline_sha256", "probe_script_sha256", "url", "expected_sha256")):\n'
+        '        raise ValueError("Remote HTTP worker differs from the accepted launch proof")\n'
+        '    proof["http_start_evidence"] = http_start["provenance"]\n    return proof')
+    files['prepare-join-media.py'] = join_media
+
+    confirm = files['confirm-topology.py']
+    confirm = replace_once(confirm, 'from common import HERE, host_python, save\n',
+        'from common import HERE, host_python, save\nfrom http_start_evidence import resolve_http_start\n')
+    confirm = replace_once(confirm,
+        'assert read("http-start-receipt.json")["exit"] == 0',
+        "http_start=resolve_http_start(HERE)\nassert marker['gates']['http_start_evidence']==http_start['provenance']")
+    confirm = replace_once(confirm,
+        "marker=load('first-mutation.json');events=load('case-events-progress.json')",
+        "marker=load('first-mutation.json');events=load('case-events-progress.json');http_start_provenance=marker['gates']['http_start_evidence']")
+    confirm = replace_once(confirm,
+        "http=[json.loads(x) for x in (b/'http-continuous.jsonl').read_text().splitlines()];proof=load('http-process.json')",
+        "http=[json.loads(x) for x in (b/'http-continuous.jsonl').read_text().splitlines()];proof=load('http-process.json')\nassert hashlib.sha256(json.dumps(proof,sort_keys=True,separators=(',',':')).encode()).hexdigest()==http_start_provenance['proof_sha256']")
+    confirm = replace_once(confirm,
+        "'native_enrollment_operator_approvals':len(approved),",
+        "'native_enrollment_operator_approvals':len(approved),'http_start_evidence':http_start_provenance,")
+    confirm = replace_once(confirm,
+        'assert x["first_mutation_utc"] == marker["first_mutation_utc"]',
+        'assert x["first_mutation_utc"] == marker["first_mutation_utc"]\nassert x["http_start_evidence"] == http_start["provenance"]')
+    files['confirm-topology.py'] = confirm
+
+    verify_topology = files['verify-topology-completion.py']
+    verify_topology = replace_once(verify_topology,
+        'from common import HERE, ROOT, host_python, save\n',
+        'from common import HERE, ROOT, host_python, save\nfrom http_start_evidence import resolve_http_start\n')
+    verify_topology = replace_once(verify_topology,
+        'http_proof = read("http-start-receipt.json")\nassert http_proof["exit"] == 0',
+        'http_start = resolve_http_start(HERE)\nhttp_start_provenance = http_start["provenance"]\nassert marker["gates"]["http_start_evidence"] == confirmation["http_start_evidence"] == http_start_provenance')
+    verify_topology = replace_once(verify_topology,
+        '"interventions_during_topology": [],',
+        '"interventions_during_topology": [],\n    "http_start_evidence": http_start_provenance,\n    "harness_interventions": http_start_provenance["harness_interventions"],')
+    files['verify-topology-completion.py'] = verify_topology
+
     marker = files['mark-first-addition.py']
+    marker = replace_once(marker, 'from common import HERE, host_python, save\n',
+        'from common import HERE, host_python, save\nfrom http_start_evidence import resolve_http_start\n')
+    marker = replace_once(marker,
+        "payload={'qualification':q,'etcd':e,'fixture':f,'baseline':baseline,'identity':identity,'object_uids':objects,'window':read('window.json')}",
+        "http_start=resolve_http_start(HERE)\npayload={'qualification':q,'etcd':e,'fixture':f,'baseline':baseline,'identity':identity,'object_uids':objects,'window':read('window.json'),'http_start_evidence':http_start['provenance']}")
+    marker = replace_once(marker,
+        "assert (dt.datetime.fromisoformat(c['window']['parking_start_utc'])-now).total_seconds()>"+str(duration_seconds)+",'Insufficient full-observation budget before parking'",
+        "from observation_protocol import validate_first_mutation_budget\n"
+        "protocol=verify(b)\n"
+        "header_raw=(b/'http-continuous.jsonl').read_bytes().splitlines()[0];header=json.loads(header_raw)")
+    marker = replace_once(marker,
+        "assert subprocess.check_output(['systemctl','is-active','lab-autostop.timer'],text=True).strip()=='active'\nvalue={'run':p['run'],",
+        "assert subprocess.check_output(['systemctl','is-active','lab-autostop.timer'],text=True).strip()=='active'\nmutation_utc=dt.datetime.now(dt.timezone.utc)\nc['observation_budget']=validate_first_mutation_budget(protocol,original_start_utc=header['started_utc'],baseline_start_utc=c['baseline']['window_started_utc'],parking_start_utc=c['window']['parking_start_utc'],now_utc=mutation_utc)\nvalue={'run':p['run'],")
+    marker = replace_once(marker,
+        "'first_mutation_utc':dt.datetime.now(dt.timezone.utc).isoformat()",
+        "'first_mutation_utc':mutation_utc.isoformat()")
+    marker = replace_once(marker,
+        "h=json.loads((b/'http-continuous.jsonl').read_text().splitlines()[0]);assert h['model']=='fixed-cadence-bounded' and h['max_in_flight']==6",
+        "h=json.loads((b/'http-continuous.jsonl').read_text().splitlines()[0]);assert h['model']=='fixed-cadence-bounded' and h['max_in_flight']==6\n  assert dt.datetime.fromisoformat(h['started_utc'].replace('Z','+00:00'))==dt.datetime.fromisoformat(proof['started_utc'].replace('Z','+00:00'))==dt.datetime.fromisoformat(c['baseline']['window_started_utc'].replace('Z','+00:00'))==dt.datetime.fromisoformat(header['started_utc'].replace('Z','+00:00'))")
+    marker = replace_once(marker,
+        "proof=json.loads((b/file).read_text());proc=pathlib.Path('/proc')/str(proof['pid']);st=",
+        "proof=json.loads((b/file).read_text());\n if kind=='http':assert hashlib.sha256(json.dumps(proof,sort_keys=True,separators=(',',':')).encode()).hexdigest()==c['http_start_evidence']['proof_sha256']\n proc=pathlib.Path('/proc')/str(proof['pid']);st=")
     marker = replace_once(marker, "value={'run':p['run'],", f"value={{'observation_protocol_sha256':{digest!r},'run':p['run'],")
     marker = replace_once(marker, "events={'run':value['run'],", f"events={{'observation_protocol_sha256':{digest!r},'run':value['run'],")
     files['mark-first-addition.py'] = marker
@@ -323,8 +389,15 @@ with os.fdopen(fd,'w') as stream:json.dump(receipt,stream,sort_keys=True);stream
         files[name] = files[name].replace("'await-two-node-health.py',[],1500", f"'await-two-node-health.py',[],{duration_seconds+600}")
         files[name] = files[name].replace("'await-three-node-health.py',[],1500", f"'await-three-node-health.py',[],{duration_seconds+600}")
     files['start-second-add.py'] = replace_once(files['start-second-add.py'],
+        "marker=json.loads((HERE/'first-mutation.json').read_text());start=json.loads((HERE/'http-start-receipt.json').read_text());assert start['exit']==0\nproof=None\nfor line in start['stdout'].splitlines():\n try:item=json.loads(line)\n except ValueError:continue\n if isinstance(item,dict) and 'http_process' in item:proof=item['http_process']\nassert proof and proof['duration_seconds']=="+str(duration_seconds),
+        "from http_start_evidence import resolve_http_start\nmarker=json.loads((HERE/'first-mutation.json').read_text());resolved=resolve_http_start(HERE);proof=resolved['proof']\nassert marker['gates']['http_start_evidence']==resolved['provenance'] and proof['duration_seconds']=="+str(duration_seconds))
+    files['start-second-add.py'] = replace_once(files['start-second-add.py'],
         "cutoff=dt.datetime.fromisoformat(proof['started_utc'])+dt.timedelta(seconds=3600)",
         f"cutoff=dt.datetime.fromisoformat(proof['started_utc'])+dt.timedelta(seconds={duration_seconds-3600})")
+
+    files['continue-topology.py'] = replace_once(files['continue-topology.py'],
+        "start=json.loads((HERE/'http-start-receipt.json').read_text());assert start['exit']==0\nproofs=[]\nfor line in start['stdout'].splitlines():\n try:item=json.loads(line)\n except ValueError:continue\n if isinstance(item,dict) and 'http_process' in item:proofs.append(item['http_process'])\nassert len(proofs)==1 and proofs[0]['duration_seconds']=="+str(duration_seconds)+"\nhttp_end=dt.datetime.fromisoformat(proofs[0]['started_utc'])+dt.timedelta(seconds="+str(duration_seconds)+")",
+        "from http_start_evidence import resolve_http_start\nhttp_start=resolve_http_start(HERE);proof=http_start['proof']\nassert marker['gates']['http_start_evidence']==http_start['provenance'] and proof['duration_seconds']=="+str(duration_seconds)+"\nhttp_end=dt.datetime.fromisoformat(proof['started_utc'])+dt.timedelta(seconds="+str(duration_seconds)+")")
 
     # Do not carry dated recovery scripts or fixed wall-clock observation bounds
     # into a fresh attempt. Natural completion is always derived from the header.
@@ -347,9 +420,12 @@ save('http-completion-follower-result.json',{'status':'Collected declared natura
     evaluator = replace_once(evaluator, 'HERE=Path(__file__).resolve().parent',
         "HERE=Path(__file__).resolve().parent/'evaluation'")
     evaluator = replace_once(evaluator, ' try:\n  marker=',
-        ' try:\n  from protocol_binding import verify, EXPECTED_SHA256\n  verify(directory)\n  marker=')
+        ' try:\n  from protocol_binding import verify, EXPECTED_SHA256\n  from http_start_evidence import resolve_http_start\n  from observation_protocol import validate_first_mutation_budget\n  protocol=verify(directory)\n  http_start=resolve_http_start(directory);http_start_provenance=http_start["provenance"]\n  marker=')
     evaluator = replace_once(evaluator, "  first=utc(marker['first_mutation_utc']);", 
-        "  need(marker['observation_protocol_sha256']==confirmation['observation_protocol_sha256']==EXPECTED_SHA256,'Declaration receipt binding differs')\n  first=utc(marker['first_mutation_utc']);")
+        "  need(marker['observation_protocol_sha256']==confirmation['observation_protocol_sha256']==EXPECTED_SHA256,'Declaration receipt binding differs')\n  need(marker['gates']['http_start_evidence']==confirmation['http_start_evidence']==topology['http_start_evidence']==http_start_provenance,'HTTP start evidence provenance differs across case receipts')\n  budget=marker['gates']['observation_budget']\n  expected_budget=validate_first_mutation_budget(protocol,original_start_utc=http_start['proof']['started_utc'],baseline_start_utc=marker['gates']['baseline']['window_started_utc'],parking_start_utc=marker['gates']['window']['parking_start_utc'],now_utc=marker['first_mutation_utc'])\n  need(budget==expected_budget,'First-mutation budget differs from recomputed original observation budget')\n  details['http_start_evidence']=http_start_provenance\n  details['observation_budget']=budget\n  first=utc(marker['first_mutation_utc']);")
+    evaluator = evaluator.replace(
+        "return {'case':'GITOPS-01','run':RUN,'status':'Passed' if not failures else 'Incomplete','evaluated_utc':dt.datetime.now(dt.timezone.utc).isoformat(),'failures':failures,'evidence':details,'availability_verdict':'Not graded','scope':'Fresh OS on retained virtual hardware; exploratory pinned release only. Recorded HTTP failures remain measured failures; no availability SLA or production support claim.'}",
+        "result={'case':'GITOPS-01','run':RUN,'status':'Passed' if not failures else 'Incomplete','evaluated_utc':dt.datetime.now(dt.timezone.utc).isoformat(),'failures':failures,'evidence':details,'availability_verdict':'Not graded','scope':'Fresh OS on retained virtual hardware; exploratory pinned release only. Recorded HTTP failures remain measured failures; no availability SLA or production support claim.'}\n if details.get('http_start_evidence',{}).get('mode')=='verified-existing-worker':\n  result['harness_interventions']=details['http_start_evidence']['harness_interventions']+[{'kind':'pre-mutation observation budget correction','observation_budget':details['observation_budget']} ]\n return result")
 
     files['capture.py']=files['capture.py'].replace("repo/'lab/check-baseline.py'", "HERE/'evaluation/check-baseline.py'").replace("repo/'lab/qualify-sno.py'", "HERE/'evaluation/qualify-sno.py'")
     files['capture.py']=replace_once(files['capture.py'],
@@ -370,6 +446,7 @@ save('http-completion-follower-result.json',{'status':'Collected declared natura
                      'retained_inventory.py':(lab/'retained_inventory.py').read_text(),
                      'evaluate-full.py': evaluator})
     rendered['declared_guard_retirement.py']=(lab/'declared_guard_retirement.py').read_text()
+    rendered['http_start_evidence.py']=(lab/'http_start_evidence.py').read_text()
     rendered.update({'evaluation/'+name:(lab/name).read_text() for name in EVALUATION_FILES})
     rendered['prior-run-directories.json']=json.dumps([
         'remaining-enrollment-20261111','gitops-fresh-20261111',
