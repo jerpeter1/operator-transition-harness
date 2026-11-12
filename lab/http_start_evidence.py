@@ -10,6 +10,7 @@ import base64
 import datetime as dt
 import hashlib
 import importlib
+import inspect
 import json
 import math
 import os
@@ -111,6 +112,21 @@ def known_failure(receipt):
             'Unexpected launch failure; no recovery acceptance')
 
 
+def validate_execution_identity(argv, remote_root, fixture):
+    probe = remote_root.rstrip('/') + '/probe-http.py'
+    if argv.count(probe) != 1:
+        raise ValueError('Expected the exact original probe path once')
+    for flag, value in {
+        '--output': remote_root.rstrip('/') + '/http-continuous.jsonl',
+        '--url': fixture['url'], '--expected-sha256': fixture['expected_body_sha256'],
+    }.items():
+        if argv.count(flag) != 1:
+            raise ValueError('Missing or duplicate worker identity flag: ' + flag)
+        index = argv.index(flag)
+        if index + 1 >= len(argv) or argv[index + 1] != value:
+            raise ValueError('Worker execution identity differs: ' + flag)
+
+
 def resolve_http_start(directory):
     p, protocol, launch = context(directory)
     fixture = read(p, 'fixture-ready.json')
@@ -171,7 +187,8 @@ def resolve_http_start(directory):
         header = json.loads(header_raw)
         validate_header(protocol, header, declared_sha256=protocol_sha256(protocol))
         original_fixture = read(p, SNAPSHOT + '/fixture-ready.json')
-        require(header['started_utc'] == proof['started_utc'] and header['url'] == original_fixture['url'] == fixture['url']
+        require(header.get('expected_status') == 200
+                and header['started_utc'] == proof['started_utc'] and header['url'] == original_fixture['url'] == fixture['url']
                 and header['expected_body_sha256'] == original_fixture['expected_body_sha256'] == fixture['expected_body_sha256'],
                 'Recovery changed HTTP start or fixture')
         process_start = observed.get('process_started_unix_seconds')
@@ -251,6 +268,7 @@ def create_recovery_acceptance(project_root, directory):
     proof = read(p, 'http-process.json')
     expected = digest((root / 'repos/transition-readiness/lab/probe-http.py').read_bytes())
     script = f'''import pathlib,json,datetime,hashlib,base64,os,subprocess
+{inspect.getsource(validate_execution_identity)}
 b=pathlib.Path({protocol['remote_root']!r})
 from protocol_binding import verify
 from observation_protocol import validate_header,validate_process_argv
@@ -258,9 +276,10 @@ d=verify(b);proof=json.loads((b/'http-process.json').read_text());assert proof==
 pid=int((b/'http.pid').read_text());assert pid==proof['pid']
 st=pathlib.Path('/proc/'+str(pid)+'/stat').read_text().split();assert st[2]!='Z' and st[21]==proof['proc_start_ticks']
 cmd=pathlib.Path('/proc/'+str(pid)+'/cmdline').read_bytes();assert hashlib.sha256(cmd).hexdigest()==proof['proc_cmdline_sha256']
-validate_process_argv(d,[a.decode() for a in cmd.split(bytes([0])) if a])
+argv=[a.decode() for a in cmd.split(bytes([0])) if a];validate_process_argv(d,argv)
+validate_execution_identity(argv,str(b),{read(p, 'fixture-ready.json')!r})
 assert hashlib.sha256((b/'probe-http.py').read_bytes()).hexdigest()==proof['probe_script_sha256']=={expected!r}
-header=(b/'http-continuous.jsonl').read_bytes().splitlines()[0];h=json.loads(header);validate_header(d,h,declared_sha256=proof['observation_protocol_sha256']);assert h['started_utc']==proof['started_utc']
+header=(b/'http-continuous.jsonl').read_bytes().splitlines()[0];h=json.loads(header);validate_header(d,h,declared_sha256=proof['observation_protocol_sha256']);assert h['started_utc']==proof['started_utc'] and h['expected_status']==200
 boot=int(next(l.split()[1] for l in pathlib.Path('/proc/stat').read_text().splitlines() if l.startswith('btime ')));process_start=boot+int(st[21])/os.sysconf('SC_CLK_TCK');assert abs(process_start-datetime.datetime.fromisoformat(h['started_utc'].replace('Z','+00:00')).timestamp())<3
 assert not(b/'first-mutation.json').exists()
 for name in ['gobase_master_1','gobase_master_2','ostest_master_0','ostest_master_1','ostest_master_2']:

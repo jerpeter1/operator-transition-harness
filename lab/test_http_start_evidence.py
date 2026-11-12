@@ -1,6 +1,7 @@
 import base64
 import datetime as dt
 import json
+import inspect
 from pathlib import Path
 import sys
 import tempfile
@@ -161,6 +162,24 @@ class HTTPStartEvidenceTests(unittest.TestCase):
         self.write(evidence.ACCEPTANCE, accepted)
         with self.assertRaisesRegex(ValueError, 'not born at the original HTTP start'):
             evidence.resolve_http_start(self.p)
+
+    def test_injected_remote_execution_validator_rejects_wrong_or_duplicate_parameters(self):
+        namespace = {}
+        exec(inspect.getsource(evidence.validate_execution_identity), namespace)
+        check = namespace['validate_execution_identity']
+        root = self.protocol['remote_root']
+        argv = ['python3', root + '/probe-http.py', '--output', root + '/http-continuous.jsonl',
+                '--url', self.fixture['url'], '--expected-sha256', self.fixture['expected_body_sha256']]
+        check(argv, root, self.fixture)
+        for flag in ['--output', '--url', '--expected-sha256']:
+            bad = list(argv)
+            bad[bad.index(flag) + 1] = 'different'
+            with self.subTest(flag=flag), self.assertRaises(ValueError):
+                check(bad, root, self.fixture)
+            with self.subTest(duplicate=flag), self.assertRaises(ValueError):
+                check(argv + [flag, argv[argv.index(flag) + 1]], root, self.fixture)
+        with self.assertRaises(ValueError):
+            check(argv + [root + '/probe-http.py'], root, self.fixture)
 
 
 if __name__ == '__main__':
