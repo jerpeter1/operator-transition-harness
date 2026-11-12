@@ -1,3 +1,28 @@
+# Fresh GitOps attempt — November12,18:49UTC
+
+**Incomplete before topology confirmation.** The exact running API operator source
+predicted20-minute fallback backoff. Actual native retry began18:40:28, both API
+nodes reached revision7 and the platform recovered without repair. Healthy samples
+from18:44 plus a full platform snapshot18:45:51 and exact-two-voter health18:45:52
+were retained. The observation helpers' expired bounds remain failures; sampled
+history plus fresh captures completed the same condition checks separately.
+
+The queued third-node controller reached the original18:46 admission cutoff and
+exited without attempting a boot. Actual remote18:48:25 verification confirmed the
+third node off, original domain XML unchanged, all new disk/NVRAM/media/log paths
+absent, no boot intent/result and no topology confirmation. A first verification
+read used different trailing-newline serialization; it failed before mutation and
+was corrected to the existing guard's exact stripped XML convention.
+
+Original HTTP remains running17:46→19:46; at18:48:35 all3755 requests had succeeded
+with zero failed/missing slots through the latest sample. The full record and
+resource review are pending. No HTTP clock was restarted, no topology repair
+applied, and no convergence verdict can be claimed because confirmation never ran.
+A separately documented paired provisioning proposal is for a subsequent fresh
+attempt only; it has not been applied or proven a cure. Qualification remains open.
+
+The following18:33 progress record is preserved as dated history.
+
 # Fresh GitOps attempt — November 12, 18:33 UTC
 
 Qualification remains in progress; no full-case pass is established.

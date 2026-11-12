@@ -53,6 +53,11 @@
       "binding": "Exact private runtime source"
     },
     {
+      "file": "await-two-node-health-final-window.py",
+      "sha256": "b88d045d08e7fff2b9285d6d74be17a18be2a10c2753b5d212ae2d2f98eb269d",
+      "binding": "Exact private runtime source"
+    },
+    {
       "file": "await-two-node-health.py",
       "sha256": "0f4839eb4fc63745f3f0b82725bd8540cb2771066bf7ed9b3e0995c5d50ad2b7",
       "binding": "Exact private runtime source"
@@ -163,6 +168,11 @@
       "binding": "Exact private runtime source"
     },
     {
+      "file": "finish-observed-two-node-health.py",
+      "sha256": "b2ba22ba58708bc0ad3d5f306f9b39be465313ff07849453a1ba3f2e0a34bba4",
+      "binding": "Exact private runtime source"
+    },
+    {
       "file": "finish-sno-setup.py",
       "sha256": "6bba946260c66f4f393ae5951477be8a0e388b038b36df623a4bd54f4dbdf7f3",
       "binding": "Exact private runtime source"
@@ -250,6 +260,11 @@
     {
       "file": "qualify-routing.py",
       "sha256": "72a0b76e43f60b7d74608aef7dab60a4dcdf166a43ae0866152f62e44862eac3",
+      "binding": "Exact private runtime source"
+    },
+    {
+      "file": "record-cutoff-outcome.py",
+      "sha256": "f091070c8c12aeccc8e23d6edcff390bbe9797e1c3edbfa6344324d08b08ed2e",
       "binding": "Exact private runtime source"
     },
     {
