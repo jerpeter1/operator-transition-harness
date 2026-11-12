@@ -45,6 +45,13 @@ hash and start this off-cluster probe before adding nodes:
 python3 lab/probe-http.py --url http://TEST_APPLICATION/ --output /path/to/NEW_PROBE.jsonl --duration 3600 --expected-sha256 EXPECTED_BODY_SHA256
 ```
 
+For fixed scheduled sampling while a slow request is still in flight, add
+`--max-in-flight 6`. This opt-in protocol uses bounded concurrency, records each
+scheduled slot, reports unsampled slots explicitly, and holds natural completion
+through the requested duration. The transition and separate-case HTTP summaries
+validate that protocol independently. Existing default sequential records retain
+their original interpretation; earlier gaps are never retroactively filled.
+
 The default cadence is one second with a five-second request timeout. The probe
 records status, body hash, elapsed time, timestamps and sample gaps; it does not
 store bodies or follow redirects. Its summary reports observations, not an outage
@@ -89,19 +96,24 @@ temporary loopback HTTP server and do not contact a cluster:
 python3 -m unittest lab/test_check_baseline.py lab/test_qualify_sno.py lab/test_probe_http.py lab/test_check_kvm.py lab/test_check_http_observation.py
 ```
 
-## Remaining integration
+## Qualification status and remaining integration
 
-Two KVM guests have since completed boot staging. Read the [measured checkpoint](docs/gitops-01-boot-staging-20261105.md): the cluster still has one registered node and no pending CSR was observed; trusted guest key handoff/bootstrap diagnosis remain blocked. Preserve the guests and do not rerun provisioning.
+The [November 12 resumed-run report](docs/gitops-resumed-qualification-20261112.md)
+records supported topology convergence inside its original 1,800-second clock,
+separate GitOps drift restoration, and separate GitOps HA observations. The full
+original GITOPS-01 remains incomplete: the probe did not span the original first
+provisioning mutation, and its two-hour record contains two unknown sampling gaps
+and recorded HTTP failures. These results do not establish an availability SLA or
+production support for the exploratory release combination.
 
-GITOPS-01 has an agreed exploratory 30-minute convergence contract, scoped CSR
-validator, bounded join observer and offline convergence/HTTP summaries. Read the
-[blocked preparation and staged procedure](docs/gitops-01-readiness.md) and
-[sanitized host assessment](docs/gitops-01-readiness-20261105.json). The join
-observer defaults read-only; its explicit approval option can write certificates
-only under the independently pinned identity policy. No live transition has run.
+A [fresh full-case rerun](docs/gitops-full-fresh-rerun-plan-20261112.md) uses fresh
+OS installations on the exact retained virtual hardware, with old disks and
+NVRAM preserved. Initial SNO installation is in progress as of November 12. No
+new full-case pass is claimed. The [retained-hardware helpers](lab/fresh-retained-run/README.md)
+are guarded, run-specific source; they do not authorize unattended execution.
 
-Operator fixtures/version bindings, per-operator lifecycle hooks and assertions,
-remaining operator integration, per-case JUnit, live transition testing, and CI
-integration remain to be completed. Distinguish Passed, Failed, Blocked and Not
-run. Preserve failure evidence before any assisted recovery, including controller
-restarts, ingress resets or manual topology-status changes.
+Twelve other operator-matrix cases, remaining operator lifecycle integration,
+per-case JUnit, and repeatable CI integration remain unrun or incomplete. Preserve
+failed, assisted, interrupted and unknown evidence separately from passing
+observations. Local tests validate the harness; they do not prove live operator
+qualification.

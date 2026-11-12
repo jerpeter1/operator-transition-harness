@@ -28,6 +28,15 @@ gated phase after a healthy SNO and continuous 600-sample baseline.
   definitions and old NVRAM remain unchanged. Exclusive intent prevents blind
   reruns after a partial attempt.
 
+- `boot_added.py` accepts only retained plan index 1 or 2. Before any new disk,
+  media copy, NVRAM creation or domain redefine/boot, it requires the durable
+  first-mutation marker, the exact healthy 600-sample baseline, current platform
+  and exact etcd membership evidence, original observer PID/source bindings,
+  marker-bound join media, owned storage and resource floors. It requires at
+  least an hour left in the original HTTP window and preserves old disks/NVRAM.
+  Separate exclusive intent and result receipts prevent a blind repeat after
+  uncertain transport. A boot receipt proves boot only, not node enrollment.
+
 The host retains its four-hour auto-stop. Do not start or reconfigure either added
 guest, create its new disk/NVRAM, or stage its media until continuous HTTP/resource
 observation is healthy and the first-mutation marker has been fsynced. Retained
