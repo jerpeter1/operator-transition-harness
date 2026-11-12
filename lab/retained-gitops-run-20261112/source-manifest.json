@@ -198,6 +198,11 @@
       "binding": "Exact private runtime source"
     },
     {
+      "file": "prepare-resumed-window.py",
+      "sha256": "f7a2fd4c83c0921be1c8d7bcfc1fc53a5b492a3feb50be528359b06f18eaa79f",
+      "binding": "Exact private runtime source"
+    },
+    {
       "file": "preview-topology.py",
       "sha256": "ece2de775021b3f40495d83675724b4cfc56c1a11036596a6b349bc0369afd96",
       "binding": "Exact private runtime source"
