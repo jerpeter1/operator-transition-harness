@@ -1,16 +1,16 @@
 {
   "schema_version": 2,
   "mode": "published-snapshot",
-  "generated_at": "2026-11-11T22:56:16.724985+00:00",
+  "generated_at": "2026-11-12T00:06:25.165305+00:00",
   "project": {
     "observed_at": "2026-11-11T22:27:16.290229+00:00",
     "milestone": "HA platform snapshot and two separate GitOps behavior observations",
-    "next": "Verify fresh installation and GitOps baseline, start continuous workload observations, then add control-plane nodes and invoke the pinned topology transition.",
+    "next": "Resolve the certificate-verification decision for the first new control-plane guest, then continue observed node enrollment and the pinned topology transition.",
     "scope": "Bounded exploratory fixture on one shared hypervisor; not host-failure HA, stress-capacity qualification, or product support certification."
   },
   "host": {
     "state": "running",
-    "observed_at": "2026-11-11T22:56:20.629190+00:00",
+    "observed_at": "2026-11-12T00:06:28.949743+00:00",
     "checks": "Infrastructure state verified; no cluster-health inference."
   },
   "sno": {
@@ -56,7 +56,7 @@
     "detail": "0 transition passes \u00b7 2 separate behavior observations \u00b7 1 original case incomplete \u00b7 12 other matrix cases unrun."
   },
   "jira": {
-    "observed_at": "2026-11-11T22:56:18.072570+00:00"
+    "observed_at": "2026-11-12T00:06:26.526904+00:00"
   },
   "tasks": [
     {
@@ -287,18 +287,18 @@
     "goal_complete": false,
     "report_url": "https://github.com/jerpeter1/operator-transition-harness/blob/codex/operator-baseline-evidence/docs/gitops-qualification-results-20261111.md",
     "source_pr": "https://github.com/jerpeter1/operator-transition-harness/pull/1",
-    "next": "Verify fresh installation and GitOps baseline, start continuous workload observations, then add control-plane nodes and invoke the pinned topology transition."
+    "next": "Resolve the certificate-verification decision for the first new control-plane guest, then continue observed node enrollment and the pinned topology transition."
   },
   "fresh_run": {
-    "stage": "Fresh single-node installation started",
-    "recorded_at": "2026-11-11T22:51:02.890170+00:00",
+    "stage": "First added control-plane guest installed; enrollment awaiting certificate verification",
+    "recorded_at": "2026-11-11T23:58:51.441692+00:00",
     "initial_guest_booted_at": "2026-11-11T22:51:02.890170+00:00",
     "initial_guest_running": true,
-    "added_guests_created": 0,
-    "installation_complete": false,
-    "gitops_baseline_qualified": false,
+    "added_guests_created": 1,
+    "installation_complete": true,
+    "gitops_baseline_qualified": true,
     "continuous_transition_case_complete": false,
-    "next": "Verify fresh installation and GitOps baseline, start continuous workload observations, then add control-plane nodes and invoke the pinned topology transition."
+    "next": "Resolve the certificate-verification decision for the first new control-plane guest, then continue observed node enrollment and the pinned topology transition."
   },
-  "revision": "dd87878b25378a40"
+  "revision": "5ace06c66ca0da3e"
 }

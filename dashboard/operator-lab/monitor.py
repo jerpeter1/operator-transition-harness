@@ -275,26 +275,52 @@ def fresh_run_record(project_root):
     source = json.loads(path.read_text())
     recorded_at = _utc(source['recorded_utc'], 'fresh-run record time')
     booted_at = _utc(source['initial_guest_booted_utc'], 'fresh initial guest boot time')
-    if (source.get('phase') != 'Fresh single-node installation started'
-            or booted_at > recorded_at
+    phases = {
+        'Fresh single-node installation started': {
+            'installation_complete': False,
+            'gitops_baseline_qualified': False,
+            'added_guests_created': 0,
+            'next': 'Verify fresh installation and GitOps baseline, start continuous workload observations, then add control-plane nodes and invoke the pinned topology transition.',
+        },
+        'Fresh platform qualified; pinned GitOps installation started': {
+            'installation_complete': True,
+            'gitops_baseline_qualified': False,
+            'added_guests_created': 0,
+            'next': 'Finish the pinned GitOps installation and qualify the application, start continuous workload observations, then add the control-plane nodes and invoke the pinned topology transition.',
+        },
+        'Fresh GitOps baseline qualified; continuous observation active': {
+            'installation_complete': True,
+            'gitops_baseline_qualified': True,
+            'added_guests_created': 0,
+            'next': 'Record the single-node workload baseline, add the two control-plane nodes under continuous observation, then invoke and evaluate the pinned topology transition.',
+        },
+        'First added control-plane guest installed; enrollment awaiting certificate verification': {
+            'installation_complete': True,
+            'gitops_baseline_qualified': True,
+            'added_guests_created': 1,
+            'next': 'Resolve the certificate-verification decision for the first new control-plane guest, then continue observed node enrollment and the pinned topology transition.',
+        },
+    }
+    expected = phases.get(source.get('phase'))
+    if (expected is None or booted_at > recorded_at
             or source.get('retained_cluster_offline') is not True
             or source.get('new_initial_guest_running') is not True
             or type(source.get('added_guests_created')) is not int
-            or source.get('added_guests_created') != 0
-            or source.get('installation_complete') is not False
-            or source.get('gitops_baseline_qualified') is not False
+            or source.get('added_guests_created') != expected['added_guests_created']
+            or source.get('installation_complete') is not expected['installation_complete']
+            or source.get('gitops_baseline_qualified') is not expected['gitops_baseline_qualified']
             or source.get('continuous_transition_case_complete') is not False
             or source.get('profile') != 'Original single-node profile retained: 24 GiB, 8 vCPU, 120 GiB thin disk'
-            or source.get('next') != 'Verify fresh installation and GitOps baseline, start continuous workload observations, then add control-plane nodes and invoke the pinned topology transition.'):
-        raise ValueError('Fresh-run phase contradicts retained-cluster or incomplete-install gates')
+            or source.get('next') != expected['next']):
+        raise ValueError('Fresh-run phase contradicts retained-cluster or lifecycle gates')
     return {
         'stage': source['phase'],
         'recorded_at': source['recorded_utc'],
         'initial_guest_booted_at': source['initial_guest_booted_utc'],
         'initial_guest_running': True,
-        'added_guests_created': 0,
-        'installation_complete': False,
-        'gitops_baseline_qualified': False,
+        'added_guests_created': source['added_guests_created'],
+        'installation_complete': source['installation_complete'],
+        'gitops_baseline_qualified': source['gitops_baseline_qualified'],
         'continuous_transition_case_complete': False,
         'next': source['next'],
     }

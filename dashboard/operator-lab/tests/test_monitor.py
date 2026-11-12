@@ -76,9 +76,14 @@ class RecordTests(unittest.TestCase):
         self.assertEqual(latest['broader_http']['failed_samples'], 34)
         self.assertFalse(latest['broader_http']['planned_window_complete'])
         self.assertFalse(latest['goal_complete'])
-        self.assertEqual(result['fresh_run']['stage'], 'Fresh single-node installation started')
-        self.assertFalse(result['fresh_run']['installation_complete'])
-        self.assertFalse(result['fresh_run']['gitops_baseline_qualified'])
+        self.assertIn(result['fresh_run']['stage'], {
+            'Fresh platform qualified; pinned GitOps installation started',
+            'Fresh GitOps baseline qualified; continuous observation active',
+            'First added control-plane guest installed; enrollment awaiting certificate verification'})
+        self.assertTrue(result['fresh_run']['installation_complete'])
+        self.assertTrue(result['fresh_run']['gitops_baseline_qualified'])
+        self.assertFalse(result['fresh_run']['continuous_transition_case_complete'])
+        self.assertIn(result['fresh_run']['added_guests_created'], (0, 1))
         self.assertEqual(result['project']['next'], result['fresh_run']['next'])
         self.assertNotIn('clusterID', json.dumps(result))
 
@@ -107,26 +112,93 @@ class RecordTests(unittest.TestCase):
         workspace = ROOT.parents[1]
         original = json.loads((workspace / 'lab/gitops-fresh-run.json').read_text())
         clean = monitor.fresh_run_record(workspace)
-        self.assertEqual(clean['stage'], 'Fresh single-node installation started')
-        self.assertEqual(clean['recorded_at'], '2026-11-11T22:51:02.890170+00:00')
-        self.assertEqual(clean['added_guests_created'], 0)
+        self.assertEqual(clean['stage'], original['phase'])
+        self.assertEqual(clean['recorded_at'], original['recorded_utc'])
+        self.assertEqual(clean['added_guests_created'], original['added_guests_created'])
+        self.assertTrue(clean['installation_complete'])
+        self.assertTrue(clean['gitops_baseline_qualified'])
         self.assertNotIn('profile', clean)
-        for mutate in (
-            lambda x: x.update(installation_complete=True),
-            lambda x: x.update(added_guests_created=1),
-            lambda x: x.update(gitops_baseline_qualified=True),
-            lambda x: x.update(continuous_transition_case_complete=True),
-            lambda x: x.update(retained_cluster_offline=False),
-        ):
-            with self.subTest(mutate=mutate), tempfile.TemporaryDirectory() as directory:
+
+        def evaluate(candidate):
+            with tempfile.TemporaryDirectory() as directory:
                 root = Path(directory)
                 target = root / 'lab/gitops-fresh-run.json'
                 target.parent.mkdir(parents=True)
-                candidate = copy.deepcopy(original)
-                mutate(candidate)
                 target.write_text(json.dumps(candidate))
+                return monitor.fresh_run_record(root)
+
+        initial = copy.deepcopy(original)
+        initial.update(
+            phase='Fresh single-node installation started',
+            installation_complete=False,
+            gitops_baseline_qualified=False,
+            added_guests_created=0,
+            continuous_transition_case_complete=False,
+            next='Verify fresh installation and GitOps baseline, start continuous workload observations, then add control-plane nodes and invoke the pinned topology transition.')
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            target = root / 'lab/gitops-fresh-run.json'
+            target.parent.mkdir(parents=True)
+            target.write_text(json.dumps(initial))
+            self.assertFalse(monitor.fresh_run_record(root)['installation_complete'])
+
+        installing = copy.deepcopy(original)
+        installing.update(
+            phase='Fresh platform qualified; pinned GitOps installation started',
+            installation_complete=True,
+            gitops_baseline_qualified=False,
+            continuous_transition_case_complete=False,
+            added_guests_created=0,
+            next='Finish the pinned GitOps installation and qualify the application, start continuous workload observations, then add the control-plane nodes and invoke the pinned topology transition.')
+        self.assertFalse(evaluate(installing)['gitops_baseline_qualified'])
+
+        baseline = copy.deepcopy(original)
+        baseline.update(
+            phase='Fresh GitOps baseline qualified; continuous observation active',
+            installation_complete=True,
+            gitops_baseline_qualified=True,
+            continuous_transition_case_complete=False,
+            added_guests_created=0,
+            next='Record the single-node workload baseline, add the two control-plane nodes under continuous observation, then invoke and evaluate the pinned topology transition.')
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            target = root / 'lab/gitops-fresh-run.json'
+            target.parent.mkdir(parents=True)
+            target.write_text(json.dumps(baseline))
+            qualified = monitor.fresh_run_record(root)
+            self.assertTrue(qualified['installation_complete'])
+            self.assertTrue(qualified['gitops_baseline_qualified'])
+            self.assertFalse(qualified['continuous_transition_case_complete'])
+            self.assertEqual(qualified['added_guests_created'], 0)
+
+        first_added = copy.deepcopy(original)
+        first_added.update(
+            phase='First added control-plane guest installed; enrollment awaiting certificate verification',
+            installation_complete=True,
+            gitops_baseline_qualified=True,
+            continuous_transition_case_complete=False,
+            added_guests_created=1,
+            next='Resolve the certificate-verification decision for the first new control-plane guest, then continue observed node enrollment and the pinned topology transition.')
+        first_added_result = evaluate(first_added)
+        self.assertEqual(first_added_result['added_guests_created'], 1)
+        self.assertNotIn('node_registration', first_added_result)
+        self.assertNotIn('profile', first_added_result)
+
+        for candidate in (
+            {**installing, 'phase': 'unknown future stage'},
+            {**installing, 'installation_complete': False},
+            {**installing, 'added_guests_created': 1},
+            {**installing, 'gitops_baseline_qualified': True},
+            {**baseline, 'gitops_baseline_qualified': False},
+            {**baseline, 'added_guests_created': 1},
+            {**first_added, 'added_guests_created': 0},
+            {**first_added, 'added_guests_created': 2},
+            {**first_added, 'continuous_transition_case_complete': True},
+            {**first_added, 'retained_cluster_offline': False},
+        ):
+            with self.subTest(phase=candidate['phase'], added=candidate['added_guests_created']):
                 with self.assertRaisesRegex(ValueError, 'Fresh-run phase'):
-                    monitor.fresh_run_record(root)
+                    evaluate(candidate)
 
     def test_inconsistent_success_evidence_cannot_be_published(self):
         with tempfile.TemporaryDirectory() as directory:

@@ -77,23 +77,24 @@ test('latest qualification keeps behavior observations separate from the failed 
     report_url:'https://github.com/jerpeter1/operator-transition-harness/blob/codex/operator-baseline-evidence/docs/gitops-qualification-results-20261111.md'};
   record.transitions={completed:0,total:15,detail:'0 passes; 2 observations; 1 incomplete; 12 unrun.'};
   record.host.state='running';
-  record.fresh_run={stage:'Fresh single-node installation started',recorded_at:'2026-11-11T22:51:02.890170+00:00',
+  record.fresh_run={stage:'Fresh platform qualified; pinned GitOps installation started',recorded_at:'2026-11-11T23:27:54.630599+00:00',
     initial_guest_booted_at:'2026-11-11T22:51:02.890170+00:00',initial_guest_running:true,
-    added_guests_created:0,installation_complete:false,gitops_baseline_qualified:false,
+    added_guests_created:0,installation_complete:true,gitops_baseline_qualified:false,
     continuous_transition_case_complete:false,
-    next:'Verify fresh installation and GitOps baseline, start continuous workload observations, then add control-plane nodes and invoke the pinned topology transition.'};
+    next:'Finish the pinned GitOps installation and qualify the application, start continuous workload observations, then add the control-plane nodes and invoke the pinned topology transition.'};
   record.project.next=record.fresh_run.next;
+  record.latest_qualification.next=record.fresh_run.next;
   const p=page(async()=>response(record)); await settle();
   assert.equal(p.nodes.get('latest-gitops').hidden,false);
   assert.match(p.nodes.get('latest-gitops-status').textContent,/stopped at 22:20 UTC/);
   assert.match(p.nodes.get('latest-gitops-snapshot').textContent,/later restarted for fresh-fixture preparation/);
   assert.match(p.nodes.get('host-current-note').textContent,/Current AWS host state: running/);
   assert.equal(p.nodes.get('fresh-run-progress').hidden,false);
-  assert.equal(p.nodes.get('fresh-run-stage').textContent,'Fresh single-node installation started');
-  assert.match(p.nodes.get('fresh-run-detail').textContent,/installation incomplete/);
+  assert.equal(p.nodes.get('fresh-run-stage').textContent,'Fresh platform qualified; pinned GitOps installation started');
+  assert.match(p.nodes.get('fresh-run-detail').textContent,/installation complete/);
   assert.match(p.nodes.get('fresh-run-detail').textContent,/GitOps baseline not qualified/);
-  assert.match(p.nodes.get('fresh-run-status').textContent,/no API health inferred/);
-  assert.match(p.nodes.get('fresh-run-next').textContent,/start continuous workload observations/);
+  assert.match(p.nodes.get('fresh-run-status').textContent,/Platform installation complete/);
+  assert.match(p.nodes.get('fresh-run-next').textContent,/Finish the pinned GitOps installation/);
   assert.match(p.nodes.get('latest-case01-detail').textContent,/1,800-second limit was missed/);
   assert.match(p.nodes.get('latest-case02').textContent,/9\.608 seconds/);
   assert.match(p.nodes.get('latest-case02-detail').textContent,/10\/10 expected/);
@@ -106,6 +107,33 @@ test('latest qualification keeps behavior observations separate from the failed 
   const gitopsCard=p.nodes.get('operator-cards').children.find(card=>card.children[0].textContent==='GitOps');
   assert.match(gitopsCard.children[3].textContent,/0 transition passes · 2 observations/);
   assert.match(p.nodes.get('qualification-note').textContent,/Nov 5 historical fixture/);
+  const baseline=structuredClone(record);
+  baseline.fresh_run.stage='Fresh GitOps baseline qualified; continuous observation active';
+  baseline.fresh_run.gitops_baseline_qualified=true;
+  baseline.fresh_run.next='Record the single-node workload baseline, add the two control-plane nodes under continuous observation, then invoke and evaluate the pinned topology transition.';
+  baseline.project.next=baseline.fresh_run.next;
+  baseline.latest_qualification.next=baseline.fresh_run.next;
+  p.context.baselineRecord=baseline;
+  vm.runInContext('render(baselineRecord)',p.context);
+  assert.equal(p.nodes.get('fresh-run-eyebrow').textContent,'GITOPS BASELINE · CONTINUOUS OBSERVATION');
+  assert.equal(p.nodes.get('fresh-run-status').textContent,'Baseline qualified · transition incomplete');
+  assert.match(p.nodes.get('fresh-run-detail').textContent,/GitOps baseline qualified/);
+  assert.match(p.nodes.get('fresh-run-detail').textContent,/full continuous GITOPS-01 incomplete/);
+  const firstAdded=structuredClone(baseline);
+  firstAdded.fresh_run.stage='First added control-plane guest installed; enrollment awaiting certificate verification';
+  firstAdded.fresh_run.added_guests_created=1;
+  firstAdded.fresh_run.next='Resolve the certificate-verification decision for the first new control-plane guest, then continue observed node enrollment and the pinned topology transition.';
+  firstAdded.project.next=firstAdded.fresh_run.next;
+  firstAdded.latest_qualification.next=firstAdded.fresh_run.next;
+  p.context.firstAddedRecord=firstAdded;
+  vm.runInContext('render(firstAddedRecord)',p.context);
+  assert.equal(p.nodes.get('fresh-run-eyebrow').textContent,'FIRST CONTROL-PLANE GUEST · ENROLLMENT REVIEW');
+  assert.equal(p.nodes.get('fresh-run-status').textContent,'Enrollment decision pending · no node registration claimed');
+  assert.match(p.nodes.get('fresh-run-detail').textContent,/1 added control-plane VM installed/);
+  assert.match(p.nodes.get('fresh-run-detail').textContent,/node registration not established/);
+  assert.match(p.nodes.get('fresh-run-next').textContent,/Resolve the certificate-verification decision/);
+  assert.doesNotMatch([p.nodes.get('fresh-run-status').textContent,p.nodes.get('fresh-run-detail').textContent,
+    p.nodes.get('fresh-run-next').textContent].join(' '),/CSR|UUID|SPKI|\b(?:\d{1,3}\.){3}\d{1,3}\b/);
 });
 test('network failure or malformed response keeps prior facts and restores button',async()=>{
   const record=JSON.parse(fs.readFileSync(path.join(root,'dist/status.json'),'utf8'));
