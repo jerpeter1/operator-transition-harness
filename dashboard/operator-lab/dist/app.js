@@ -105,23 +105,29 @@ function render(data) {
   const freshRunPanel = $('fresh-run-progress');
   if (freshRunPanel) freshRunPanel.hidden = !freshRun;
   if (freshRun) {
-    text('fresh-run-eyebrow', !freshRun.initial_guest_running
-      ? 'FRESH RUN PARKED · ENROLLMENT VERIFICATION'
-      : freshRun.added_guests_created === 1
-        ? 'FIRST CONTROL-PLANE GUEST · ENROLLMENT REVIEW'
-        : freshRun.gitops_baseline_qualified ? 'GITOPS BASELINE · CONTINUOUS OBSERVATION'
-          : freshRun.installation_complete ? 'FRESH SNO PLATFORM · GITOPS INSTALLATION'
-            : 'FRESH SNO FIXTURE · INSTALLATION IN PROGRESS');
-    text('fresh-run-status', !freshRun.initial_guest_running
-      ? 'Parked at verification gate · no enrollment exception approved'
-      : freshRun.added_guests_created === 1
-        ? 'Enrollment decision pending · no node registration claimed'
-        : freshRun.gitops_baseline_qualified ? 'Baseline qualified · transition incomplete'
-          : freshRun.installation_complete
-            ? 'Platform installation complete · GitOps baseline not qualified'
-            : 'Installation in progress · no API health inferred');
+    text('fresh-run-eyebrow', freshRun.enrollment_authorized
+      ? 'RESUMED SNO · ENROLLMENT AUTHORIZED'
+      : !freshRun.initial_guest_running
+        ? 'FRESH RUN PARKED · ENROLLMENT VERIFICATION'
+        : freshRun.added_guests_created === 1
+          ? 'FIRST CONTROL-PLANE GUEST · ENROLLMENT REVIEW'
+          : freshRun.gitops_baseline_qualified ? 'GITOPS BASELINE · CONTINUOUS OBSERVATION'
+            : freshRun.installation_complete ? 'FRESH SNO PLATFORM · GITOPS INSTALLATION'
+              : 'FRESH SNO FIXTURE · INSTALLATION IN PROGRESS');
+    text('fresh-run-status', freshRun.enrollment_authorized
+      ? 'SNO qualified · 0 new nodes registered'
+      : !freshRun.initial_guest_running
+        ? 'Parked at verification gate · no enrollment exception approved'
+        : freshRun.added_guests_created === 1
+          ? 'Enrollment decision pending · no node registration claimed'
+          : freshRun.gitops_baseline_qualified ? 'Baseline qualified · transition incomplete'
+            : freshRun.installation_complete
+              ? 'Platform installation complete · GitOps baseline not qualified'
+              : 'Installation in progress · no API health inferred');
     text('fresh-run-stage', freshRun.stage);
-    text('fresh-run-detail', 'Fresh SNO installation ' + (freshRun.installation_complete ? 'complete' : 'in progress') + ' · initial guest ' + (freshRun.initial_guest_running ? 'running' : 'parked') + ' · ' + freshRun.added_guests_created + (freshRun.added_guests_created === 1 ? ' added control-plane VM installed' : ' added control-plane VMs') + ' · GitOps baseline ' + (freshRun.gitops_baseline_qualified ? 'qualified' : 'not qualified') + (freshRun.added_guests_created === 1 ? ' · node registration not established' : '') + (!freshRun.initial_guest_running ? ' · no certificate-approval exception recorded' : '') + ' · full continuous GITOPS-01 incomplete.');
+    text('fresh-run-detail', freshRun.enrollment_authorized
+      ? 'Resumed SNO prerequisites passed at ' + formatTime(freshRun.resumed_sno_qualified_at, true) + ' · 1 healthy etcd voter · enrollment authorized for two fresh control-plane nodes · first added guest remains off; second is not created · 0 new nodes registered · 0 CSR approvals. The 7,200-second HTTP observation started ' + formatTime(freshRun.continuous_observation_started_at, true) + '; first 600-sample baseline is pending. Full continuous GITOPS-01 remains incomplete.'
+      : 'Fresh SNO installation ' + (freshRun.installation_complete ? 'complete' : 'in progress') + ' · initial guest ' + (freshRun.initial_guest_running ? 'running' : 'parked') + ' · ' + freshRun.added_guests_created + (freshRun.added_guests_created === 1 ? ' added control-plane VM installed' : ' added control-plane VMs') + ' · GitOps baseline ' + (freshRun.gitops_baseline_qualified ? 'qualified' : 'not qualified') + (freshRun.added_guests_created === 1 ? ' · node registration not established' : '') + (!freshRun.initial_guest_running ? ' · no certificate-approval exception recorded' : '') + ' · full continuous GITOPS-01 incomplete.');
     text('fresh-run-booted', formatTime(freshRun.initial_guest_booted_at, true));
     text('fresh-run-recorded', 'Status recorded ' + formatTime(freshRun.recorded_at, true));
     text('fresh-run-next', freshRun.next);

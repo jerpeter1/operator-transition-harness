@@ -1,17 +1,17 @@
 {
   "schema_version": 2,
   "mode": "published-snapshot",
-  "generated_at": "2026-11-12T00:39:06.880722+00:00",
+  "generated_at": "2026-11-12T13:01:57.277355+00:00",
   "project": {
     "observed_at": "2026-11-11T22:27:16.290229+00:00",
     "milestone": "HA platform snapshot and two separate GitOps behavior observations",
-    "next": "Choose the enrollment verification method, then resume the retained single-node fixture and repeat continuous observations before continuing node enrollment.",
+    "next": "Finish the first 600-sample HTTP baseline while the 7,200-second observation continues; then enroll the first authorized node, verify two-node health, and continue toward the second node and topology transition.",
     "scope": "Bounded exploratory fixture on one shared hypervisor; not host-failure HA, stress-capacity qualification, or product support certification."
   },
   "host": {
-    "state": "stopped",
-    "observed_at": "2026-11-12T00:39:11.035316+00:00",
-    "checks": "Host stopped; runtime health checks do not apply."
+    "state": "running",
+    "observed_at": "2026-11-12T13:02:01.249405+00:00",
+    "checks": "Infrastructure state verified; no cluster-health inference."
   },
   "sno": {
     "state": "HA platform snapshot \u00b7 historical",
@@ -56,7 +56,7 @@
     "detail": "0 transition passes \u00b7 2 separate behavior observations \u00b7 1 original case incomplete \u00b7 12 other matrix cases unrun."
   },
   "jira": {
-    "observed_at": "2026-11-12T00:39:08.716313+00:00"
+    "observed_at": "2026-11-12T13:01:58.674982+00:00"
   },
   "tasks": [
     {
@@ -287,18 +287,31 @@
     "goal_complete": false,
     "report_url": "https://github.com/jerpeter1/operator-transition-harness/blob/codex/operator-baseline-evidence/docs/gitops-qualification-results-20261111.md",
     "source_pr": "https://github.com/jerpeter1/operator-transition-harness/pull/1",
-    "next": "Choose the enrollment verification method, then resume the retained single-node fixture and repeat continuous observations before continuing node enrollment."
+    "next": "Finish the first 600-sample HTTP baseline while the 7,200-second observation continues; then enroll the first authorized node, verify two-node health, and continue toward the second node and topology transition."
   },
   "fresh_run": {
-    "stage": "Fresh run parked at certificate-verification gate",
-    "recorded_at": "2026-11-12T00:34:55.659734+00:00",
-    "initial_guest_booted_at": "2026-11-11T22:51:02.890170+00:00",
-    "initial_guest_running": false,
+    "stage": "Resumed SNO qualified; standard enrollment authorized",
+    "recorded_at": "2026-11-12T12:58:20+00:00",
+    "initial_guest_booted_at": "2026-11-12T12:45:12.835253+00:00",
+    "initial_guest_running": true,
     "added_guests_created": 1,
     "installation_complete": true,
     "gitops_baseline_qualified": true,
     "continuous_transition_case_complete": false,
-    "next": "Choose the enrollment verification method, then resume the retained single-node fixture and repeat continuous observations before continuing node enrollment."
+    "next": "Finish the first 600-sample HTTP baseline while the 7,200-second observation continues; then enroll the first authorized node, verify two-node health, and continue toward the second node and topology transition.",
+    "enrollment_authorized": true,
+    "enrollment_scope": "Two fresh control-plane nodes",
+    "resumed_sno_qualified_at": "2026-11-12T12:55:41.132412+00:00",
+    "resumed_etcd_health_at": "2026-11-12T12:55:42.217984+00:00",
+    "resumed_etcd_voters": 1,
+    "continuous_observation_started_at": "2026-11-12T12:55:45.801077+00:00",
+    "continuous_observation_seconds": 7200,
+    "first_baseline_samples_required": 600,
+    "first_baseline_complete": false,
+    "first_added_guest_running": false,
+    "second_added_guest_created": false,
+    "new_nodes_registered": 0,
+    "csr_approvals_issued": 0
   },
-  "revision": "b4bee3c2c6d65cf8"
+  "revision": "1f162131032da5dc"
 }

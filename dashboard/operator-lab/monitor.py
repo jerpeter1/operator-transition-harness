@@ -311,6 +311,13 @@ def fresh_run_record(project_root):
             'new_initial_guest_running': False,
             'next': 'Choose the enrollment verification method, then resume the retained single-node fixture and repeat continuous observations before continuing node enrollment.',
         },
+        'Resumed SNO qualified; standard enrollment authorized': {
+            'installation_complete': True,
+            'gitops_baseline_qualified': True,
+            'added_guests_created': 1,
+            'new_initial_guest_running': True,
+            'next': 'Finish the first 600-sample HTTP baseline while the 7,200-second observation continues; then enroll the first authorized node, verify two-node health, and continue toward the second node and topology transition.',
+        },
     }
     expected = phases.get(source.get('phase'))
     if (expected is None or booted_at > recorded_at
@@ -324,7 +331,7 @@ def fresh_run_record(project_root):
             or source.get('profile') != 'Original single-node profile retained: 24 GiB, 8 vCPU, 120 GiB thin disk'
             or source.get('next') != expected['next']):
         raise ValueError('Fresh-run phase contradicts retained-cluster or lifecycle gates')
-    return {
+    result = {
         'stage': source['phase'],
         'recorded_at': source['recorded_utc'],
         'initial_guest_booted_at': source['initial_guest_booted_utc'],
@@ -335,6 +342,49 @@ def fresh_run_record(project_root):
         'continuous_transition_case_complete': False,
         'next': source['next'],
     }
+    if source['phase'] == 'Resumed SNO qualified; standard enrollment authorized':
+        authorization_path = project_root / 'lab/private/gitops-resume-20261112/enrollment-authorization.json'
+        if not authorization_path.exists():
+            raise ValueError('Resumed-run enrollment authorization record is missing')
+        authorization = json.loads(authorization_path.read_text())
+        authorized_at = _utc(authorization['recorded_utc'], 'enrollment authorization time')
+        qualified_at = _utc(source['resumed_sno_qualification_utc'], 'resumed SNO qualification time')
+        etcd_at = _utc(source['resumed_etcd_health_utc'], 'resumed etcd health time')
+        observation_started = _utc(source['continuous_observation_started_utc'], 'continuous observation start time')
+        if (authorized_at > recorded_at or qualified_at > recorded_at or etcd_at < qualified_at
+                or observation_started < etcd_at
+                or authorization.get('scope') != 'Only two new gobase control-plane nodes'
+                or authorization.get('user_answer') != 'Allow standard enrollment for these two nodes'
+                or authorization.get('normal_certificate_rotation') != 'unchanged'
+                or authorization.get('old_requests') != 'Never approve pre-shutdown requests'
+                or authorization.get('original_case') != 'Interrupted earlier observation preserved; no retroactive continuity claim'
+                or source.get('resumed_etcd_members') != 1
+                or source.get('resumed_etcd_voters') != 1
+                or source.get('resumed_etcd_healthy_endpoints') != 1
+                or source.get('continuous_observation_seconds') != 7200
+                or source.get('first_baseline_samples_required') != 600
+                or source.get('first_baseline_complete') is not False
+                or source.get('first_added_guest_running') is not False
+                or source.get('second_added_guest_created') is not False
+                or source.get('new_nodes_registered') != 0
+                or source.get('csr_approvals_issued') != 0):
+            raise ValueError('Resumed-run qualification or enrollment authorization is inconsistent')
+        result.update({
+            'enrollment_authorized': True,
+            'enrollment_scope': 'Two fresh control-plane nodes',
+            'resumed_sno_qualified_at': source['resumed_sno_qualification_utc'],
+            'resumed_etcd_health_at': source['resumed_etcd_health_utc'],
+            'resumed_etcd_voters': 1,
+            'continuous_observation_started_at': source['continuous_observation_started_utc'],
+            'continuous_observation_seconds': 7200,
+            'first_baseline_samples_required': 600,
+            'first_baseline_complete': False,
+            'first_added_guest_running': False,
+            'second_added_guest_created': False,
+            'new_nodes_registered': 0,
+            'csr_approvals_issued': 0,
+        })
+    return result
 
 
 def now():

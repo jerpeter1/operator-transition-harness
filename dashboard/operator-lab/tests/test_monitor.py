@@ -80,12 +80,21 @@ class RecordTests(unittest.TestCase):
             'Fresh platform qualified; pinned GitOps installation started',
             'Fresh GitOps baseline qualified; continuous observation active',
             'First added control-plane guest installed; enrollment awaiting certificate verification',
-            'Fresh run parked at certificate-verification gate'})
+            'Fresh run parked at certificate-verification gate',
+            'Resumed SNO qualified; standard enrollment authorized'})
         self.assertTrue(result['fresh_run']['installation_complete'])
         self.assertTrue(result['fresh_run']['gitops_baseline_qualified'])
         self.assertFalse(result['fresh_run']['continuous_transition_case_complete'])
         self.assertIn(result['fresh_run']['added_guests_created'], (0, 1))
         self.assertIs(type(result['fresh_run']['initial_guest_running']), bool)
+        if result['fresh_run']['enrollment_authorized']:
+            self.assertEqual(result['fresh_run']['resumed_etcd_voters'], 1)
+            self.assertFalse(result['fresh_run']['first_baseline_complete'])
+            self.assertFalse(result['fresh_run']['first_added_guest_running'])
+            self.assertFalse(result['fresh_run']['second_added_guest_created'])
+            self.assertEqual(result['fresh_run']['new_nodes_registered'], 0)
+            self.assertEqual(result['fresh_run']['csr_approvals_issued'], 0)
+            self.assertEqual(result['fresh_run']['continuous_observation_seconds'], 7200)
         self.assertEqual(result['project']['next'], result['fresh_run']['next'])
         self.assertNotIn('clusterID', json.dumps(result))
 
@@ -120,6 +129,12 @@ class RecordTests(unittest.TestCase):
         self.assertEqual(clean['initial_guest_running'], original['new_initial_guest_running'])
         self.assertTrue(clean['installation_complete'])
         self.assertTrue(clean['gitops_baseline_qualified'])
+        self.assertTrue(clean['enrollment_authorized'])
+        self.assertEqual(clean['enrollment_scope'], 'Two fresh control-plane nodes')
+        self.assertEqual(clean['resumed_etcd_voters'], 1)
+        self.assertFalse(clean['first_baseline_complete'])
+        self.assertEqual(clean['new_nodes_registered'], 0)
+        self.assertEqual(clean['csr_approvals_issued'], 0)
         self.assertNotIn('profile', clean)
 
         def evaluate(candidate):
@@ -200,6 +215,59 @@ class RecordTests(unittest.TestCase):
         self.assertFalse(parked_result['initial_guest_running'])
         self.assertEqual(parked_result['added_guests_created'], 1)
         self.assertEqual(parked_result['next'], parked['next'])
+
+        resumed = copy.deepcopy(original)
+        resumed.update(
+            phase='Resumed SNO qualified; standard enrollment authorized',
+            recorded_utc='2026-11-12T12:58:20+00:00',
+            initial_guest_booted_utc='2026-11-12T12:45:12.835253+00:00',
+            new_initial_guest_running=True,
+            added_guests_created=1,
+            resumed_sno_qualification_utc='2026-11-12T12:55:41.132412+00:00',
+            resumed_etcd_health_utc='2026-11-12T12:55:42.217984+00:00',
+            resumed_etcd_members=1,
+            resumed_etcd_voters=1,
+            resumed_etcd_healthy_endpoints=1,
+            continuous_observation_started_utc='2026-11-12T12:55:45.801077+00:00',
+            continuous_observation_seconds=7200,
+            first_baseline_samples_required=600,
+            first_baseline_complete=False,
+            first_added_guest_running=False,
+            second_added_guest_created=False,
+            new_nodes_registered=0,
+            csr_approvals_issued=0,
+            next='Finish the first 600-sample HTTP baseline while the 7,200-second observation continues; then enroll the first authorized node, verify two-node health, and continue toward the second node and topology transition.')
+        authorization = {
+            'recorded_utc': '2026-11-12T12:43:43.009637+00:00',
+            'scope': 'Only two new gobase control-plane nodes',
+            'user_answer': 'Allow standard enrollment for these two nodes',
+            'normal_certificate_rotation': 'unchanged',
+            'old_requests': 'Never approve pre-shutdown requests',
+            'original_case': 'Interrupted earlier observation preserved; no retroactive continuity claim',
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            target = root / 'lab/gitops-fresh-run.json'
+            target.parent.mkdir(parents=True)
+            target.write_text(json.dumps(resumed))
+            auth = root / 'lab/private/gitops-resume-20261112/enrollment-authorization.json'
+            auth.parent.mkdir(parents=True)
+            auth.write_text(json.dumps(authorization))
+            qualified = monitor.fresh_run_record(root)
+            self.assertTrue(qualified['enrollment_authorized'])
+            self.assertEqual(qualified['new_nodes_registered'], 0)
+            self.assertEqual(qualified['csr_approvals_issued'], 0)
+            bad = copy.deepcopy(resumed)
+            bad['new_nodes_registered'] = 1
+            target.write_text(json.dumps(bad))
+            with self.assertRaisesRegex(ValueError, 'Resumed-run qualification or enrollment authorization'):
+                monitor.fresh_run_record(root)
+            auth_data = copy.deepcopy(authorization)
+            auth_data['scope'] = 'All nodes'
+            auth.write_text(json.dumps(auth_data))
+            target.write_text(json.dumps(resumed))
+            with self.assertRaisesRegex(ValueError, 'Resumed-run qualification or enrollment authorization'):
+                monitor.fresh_run_record(root)
 
         for candidate in (
             {**installing, 'phase': 'unknown future stage'},

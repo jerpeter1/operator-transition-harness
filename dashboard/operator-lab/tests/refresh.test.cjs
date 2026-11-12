@@ -148,6 +148,27 @@ test('latest qualification keeps behavior observations separate from the failed 
   assert.match(p.nodes.get('fresh-run-detail').textContent,/node registration not established/);
   assert.match(p.nodes.get('fresh-run-detail').textContent,/no certificate-approval exception recorded/);
   assert.match(p.nodes.get('fresh-run-next').textContent,/Choose the enrollment verification method/);
+  const resumed=structuredClone(record);
+  resumed.fresh_run={stage:'Resumed SNO qualified; standard enrollment authorized',
+    enrollment_authorized:true,enrollment_scope:'Two fresh control-plane nodes',
+    initial_guest_running:true,added_guests_created:1,installation_complete:true,
+    gitops_baseline_qualified:true,continuous_transition_case_complete:false,
+    resumed_sno_qualified_at:'2026-11-12T12:55:41.132412+00:00',resumed_etcd_health_at:'2026-11-12T12:55:42.217984+00:00',
+    resumed_etcd_voters:1,continuous_observation_started_at:'2026-11-12T12:55:45.801077+00:00',
+    continuous_observation_seconds:7200,first_baseline_samples_required:600,first_baseline_complete:false,
+    first_added_guest_running:false,second_added_guest_created:false,new_nodes_registered:0,csr_approvals_issued:0,
+    next:'Finish the first 600-sample HTTP baseline while the 7,200-second observation continues; then enroll the first authorized node, verify two-node health, and continue toward the second node and topology transition.'};
+  p.context.resumedRecord=resumed;
+  vm.runInContext('render(resumedRecord)',p.context);
+  assert.equal(p.nodes.get('fresh-run-eyebrow').textContent,'RESUMED SNO · ENROLLMENT AUTHORIZED');
+  assert.equal(p.nodes.get('fresh-run-status').textContent,'SNO qualified · 0 new nodes registered');
+  assert.match(p.nodes.get('fresh-run-stage').textContent,/standard enrollment authorized/);
+  assert.match(p.nodes.get('fresh-run-detail').textContent,/1 healthy etcd voter/);
+  assert.match(p.nodes.get('fresh-run-detail').textContent,/first added guest remains off; second is not created/);
+  assert.match(p.nodes.get('fresh-run-detail').textContent,/0 new nodes registered · 0 CSR approvals/);
+  assert.match(p.nodes.get('fresh-run-detail').textContent,/first 600-sample baseline is pending/);
+  assert.match(p.nodes.get('fresh-run-detail').textContent,/Full continuous GITOPS-01 remains incomplete/);
+  assert.doesNotMatch(p.nodes.get('fresh-run-detail').textContent,/SPKI|CSR UUID|\b(?:\d{1,3}\.){3}\d{1,3}\b/);
 });
 test('network failure or malformed response keeps prior facts and restores button',async()=>{
   const record=JSON.parse(fs.readFileSync(path.join(root,'dist/status.json'),'utf8'));
