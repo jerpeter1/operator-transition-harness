@@ -124,6 +124,7 @@ def build_run(output, run, duration_seconds, *, lab=LAB):
                      ('shared/observation_protocol.py','observation_protocol.py'),
                      ('shared/retained_inventory.py','retained_inventory.py'),
                      ('shared/restore_retained_storage.py','restore_retained_storage.py'),
+                     ('shared/declared_guard_retirement.py','declared_guard_retirement.py'),
                      ('shared/serial_ssh_transport.py','serial_ssh_transport.py'),
                      ('generator/prepare_serial_runtime.py','prepare_serial_runtime.py')]:
         origins[key]=hashlib.sha256((lab/name).read_bytes()).hexdigest()
@@ -189,7 +190,61 @@ def observation_end():
         "    intent_file = state / 'storage-intent.json'\n")
     guards['rollover_setup_window.py'] = replace_once(guards['rollover_setup_window.py'],
         ' p=private_directory(args.project_root,args.run_directory)\n',
-        ' p=private_directory(args.project_root,args.run_directory)\n from protocol_binding import verify\n verify(p)\n')
+        ' p=private_directory(args.project_root,args.run_directory)\n import sys;sys.path.insert(0,str(p))\n'
+        ' from protocol_binding import verify\n verify(p)\n'
+        ' from declared_guard_retirement import validate_retired_guard\n')
+    guards['rollover_setup_window.py'] = replace_once(guards['rollover_setup_window.py'],
+        'def validate_receipts(window,retired,parked,final,*,window_sha,now):',
+        'def validate_receipts(window,retired,parked,final,*,window_sha,expected_guard_session,now):')
+    guards['rollover_setup_window.py'] = replace_once(guards['rollover_setup_window.py'],
+        " require(retired.get('guard_session_id')==32951 and type(retired.get('guard_exit_code')) is int and retired['guard_exit_code']==0,",
+        " require(type(expected_guard_session) is int and expected_guard_session>0 and retired.get('guard_session_id')==expected_guard_session and type(retired.get('guard_exit_code')) is int and retired['guard_exit_code']==0,")
+    guards['rollover_setup_window.py'] = replace_once(guards['rollover_setup_window.py'],
+        " validate_receipts(window,retired,parked,final,window_sha=hashlib.sha256(window_bytes).hexdigest(),now=dt.datetime.now(dt.timezone.utc))",
+        " now=dt.datetime.now(dt.timezone.utc)\n expected_guard_session=validate_retired_guard(p,window,retired,now)\n"
+        " validate_receipts(window,retired,parked,final,window_sha=hashlib.sha256(window_bytes).hexdigest(),expected_guard_session=expected_guard_session,now=now)")
+
+    # After restart, restore the older manually mounted pool first. Its helper's
+    # initial receipt is one-shot, so select a separate output name in memory and
+    # preserve the original proof while retaining the helper's source unchanged.
+    resumed = files['prepare-resumed-window.py']
+    resumed = replace_once(resumed, 'import base64,json,os,subprocess,sys,time\n',
+                           'import base64,json,os,subprocess,sys,time,datetime as dt\n')
+    restore_step = '''assert not (HERE/'resume-retained-storage-restored.json').exists(), 'Prior-run pool restore already attempted; inspect before retrying'
+restore_script=r\'''import contextlib,io,json,pathlib,sys
+b=pathlib.Path(REMOTE)
+sys.path[:0]=[str(b),str(b/'guards')]
+import restore_retained_storage as helper
+helper.OUTPUT_NAME='resume-retained-storage-restored.json'
+with contextlib.redirect_stdout(io.StringIO()): helper.main(['--state-dir',str(b)])
+print(json.dumps(json.loads((b/'resume-retained-storage-restored.json').read_text())))
+\'''
+restored=host_python(restore_script,240)
+retained=json.loads((HERE/'retained-storage.json').read_text());new_binding=json.loads((HERE/'volume-binding.json').read_text())
+required_fields=set(['schema','restored_utc','prior_run','volume_id','root_volume_id','filesystem_uuid','pool','mounted_and_verified','mounted_by_helper','format_performed','guest_actions','all_six_guests_off','autostop_timer_active','prior_disks_modified'])
+receipt=restored
+assert isinstance(receipt,dict) and set(receipt)==required_fields and receipt.get('schema')=='retained-storage-restore-v1'
+assert receipt.get('prior_run')==retained['prior_run'] and receipt.get('volume_id')==retained['binding']['volume_id']
+assert receipt.get('root_volume_id')==new_binding['root_volume_id'] and receipt.get('volume_id')!=new_binding['volume_id']
+assert receipt.get('filesystem_uuid')==retained['format_intent']['filesystem_uuid'] and receipt.get('pool')==retained['format_intent']['pool']
+assert receipt.get('mounted_and_verified') is True and receipt.get('all_six_guests_off') is True and receipt.get('autostop_timer_active') is True
+assert receipt.get('format_performed') is False and receipt.get('guest_actions')==[] and receipt.get('prior_disks_modified') is False
+restored_at=dt.datetime.fromisoformat(receipt['restored_utc'].replace('Z','+00:00'));assert restored_at.tzinfo is not None and restored_at.utcoffset()==dt.timedelta(0)
+fd=os.open(HERE/'resume-retained-storage-restored.json',os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600)
+with os.fdopen(fd,'w') as stream:json.dump(receipt,stream,sort_keys=True);stream.flush();os.fsync(stream.fileno())
+'''.replace('REMOTE', repr(protocol['remote_root']))
+    resumed = replace_once(resumed, "s=r'''import pathlib,subprocess,json,base64\n", restore_step + "\ns=r'''import pathlib,subprocess,json,base64\n")
+    files['prepare-resumed-window.py'] = resumed
+
+    # Gate the baseline entrypoint with the same declared launch budget as the
+    # probe itself, including its 30-second start margin and 1,200-second reserve.
+    baseline = replace_once(files['begin-full-baseline.py'],
+        'from common import HERE,save\n',
+        'from common import HERE,save,PROTOCOL\nfrom observation_protocol import validate_launch_budget\n')
+    baseline = replace_once(baseline,
+        "assert (dt.datetime.fromisoformat(window['parking_start_utc'])-now).total_seconds()>8100",
+        "validate_launch_budget(PROTOCOL,proposed_start_utc=now+dt.timedelta(seconds=30),parking_start_utc=window['parking_start_utc'])")
+    files['begin-full-baseline.py'] = baseline
 
     # New retained inventory is collected only after the preceding attempt is
     # parked. Original installer input files remain at their preserved location.
@@ -314,6 +369,7 @@ save('http-completion-follower-result.json',{'status':'Collected declared natura
                      'guards/retained_inventory.py':(lab/'retained_inventory.py').read_text(),
                      'retained_inventory.py':(lab/'retained_inventory.py').read_text(),
                      'evaluate-full.py': evaluator})
+    rendered['declared_guard_retirement.py']=(lab/'declared_guard_retirement.py').read_text()
     rendered.update({'evaluation/'+name:(lab/name).read_text() for name in EVALUATION_FILES})
     rendered['prior-run-directories.json']=json.dumps([
         'remaining-enrollment-20261111','gitops-fresh-20261111',

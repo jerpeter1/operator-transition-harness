@@ -1,6 +1,9 @@
 import ast
+import contextlib
+import datetime as dt
 import hashlib
 import importlib.util
+import io
 import json
 import os
 from pathlib import Path
@@ -10,7 +13,9 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import types
 import unittest
+from unittest import mock
 
 
 LAB = Path(__file__).resolve().parent
@@ -88,6 +93,7 @@ class PrepareSerialRuntimeTests(unittest.TestCase):
                 ("shared/observation_protocol.py", "observation_protocol.py"),
                 ("shared/retained_inventory.py", "retained_inventory.py"),
                 ("shared/restore_retained_storage.py", "restore_retained_storage.py"),
+                ("shared/declared_guard_retirement.py", "declared_guard_retirement.py"),
                 ("shared/serial_ssh_transport.py", "serial_ssh_transport.py"),
                 ("generator/prepare_serial_runtime.py", "prepare_serial_runtime.py"),
             )
@@ -308,6 +314,164 @@ else:
         self.assertEqual(manifest["run"], run)
         self.assertIn("seconds=3600", second)
         self.assertNotIn("seconds=7200", second)
+
+    def test_generated_rollover_guard_binds_exact_retired_session_before_cloud_checks(self):
+        guard_path = self.output / "guards/rollover_setup_window.py"
+        source = guard_path.read_text()
+        self.assertNotIn("32951", source)
+        self.assertIn("expected_guard_session", source)
+        tree = ast.parse(source)
+        main = next(node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name == "main")
+        calls = [node for node in ast.walk(main) if isinstance(node, ast.Call) and isinstance(node.func, ast.Name)]
+        positions = {}
+        for name in ("validate_retired_guard", "validate_receipts", "aws_instance"):
+            positions[name] = min(call.lineno for call in calls if call.func.id == name)
+        self.assertLess(positions["validate_retired_guard"], positions["validate_receipts"])
+        self.assertLess(positions["validate_receipts"], positions["aws_instance"])
+
+        script = r'''import datetime as dt,sys
+sys.path.insert(0,sys.argv[1])
+import rollover_setup_window as g
+window={'started_utc':'2026-11-13T17:00:00Z','parking_start_utc':'2026-11-13T20:30:00Z','deadline_utc':'2026-11-13T20:45:00Z'}
+retired={'run':'gitops-full-20261113-serial','old_window_sha256':'a'*64,'guard_session_id':14784,
+         'guard_exit_code':0,'observed_utc':'2026-11-13T17:30:00Z','parked_snapshot_sha256':'b'*64,'compute_final_sha256':'c'*64}
+parked={'run':retired['run'],'window':window,'observed_utc':'2026-11-13T17:10:00Z',
+        'no_addition_mutation':True,'no_http_probe':True,'all_guests_off':True}
+final={'host_state':'stopped','forced_shutdown':False,'observed_utc':'2026-11-13T17:20:00Z'}
+now=dt.datetime.fromisoformat('2026-11-13T18:00:00+00:00')
+g.validate_receipts(window,retired,parked,final,window_sha='a'*64,expected_guard_session=14784,now=now)
+try:g.validate_receipts(window,retired,parked,final,window_sha='a'*64,expected_guard_session=32951,now=now)
+except ValueError:pass
+else:raise AssertionError('a different tool-session ID must fail closed')
+'''
+        result = subprocess.run([sys.executable, "-c", script, str(guard_path.parent)],
+                                text=True, capture_output=True, check=False)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def _execute_generated_resume(self, restore_receipt):
+        source = (self.output / "prepare-resumed-window.py").read_text()
+        state = self.output
+        for name, data in {
+            "full-window-guard-launch.json": {"pid": 1},
+            "volume-binding.json": {"volume_id": "vol-new", "root_volume_id": "vol-root"},
+            "retained-storage.json": {
+                "prior_run": "gitops-full-20261112",
+                "binding": {"volume_id": "vol-old"},
+                "format_intent": {"filesystem_uuid": "fs-old", "pool": "/var/lib/libvirt/images/gitops-full-20261112"},
+            },
+        }.items():
+            (state / name).write_text(json.dumps(data))
+        initial = state / "retained-storage-restored.json"
+        initial.write_text('{"initial_proof":true}')
+        resumed_receipt = {"existing_sno_running": True, "os_reinstalled": False,
+                           "all_other_guests_off": True}
+        events, remote_scripts = [], []
+        common = types.ModuleType("common")
+        common.HERE = state
+        common.run = lambda *args, **kwargs: (events.append("ssh-preflight") or types.SimpleNamespace(returncode=0))
+        def host_python(script, timeout):
+            remote_scripts.append(script)
+            if "restore_retained_storage as helper" in script:
+                events.append("restore-old-pool")
+                return restore_receipt
+            if "resume_sno.py" in script:
+                events.append("boot-existing-sno")
+                return {"receipt_base64": __import__("base64").b64encode(json.dumps(resumed_receipt).encode()).decode()}
+            raise AssertionError("unexpected remote script")
+        common.host_python = host_python
+        common.save = lambda name, value: (state / name).write_text(json.dumps(value))
+        def run(argv, **kwargs):
+            events.append(Path(argv[1]).name)
+            return types.SimpleNamespace(returncode=0, stdout="", stderr="")
+        with mock.patch.dict(sys.modules, {"common": common}), mock.patch("subprocess.run", side_effect=run):
+            with contextlib.redirect_stdout(io.StringIO()):
+                exec(compile(source, "prepare-resumed-window.py", "exec"), {"__name__": "generated_resume"})
+        return state, events, remote_scripts, initial.read_text()
+
+    def test_generated_resume_restores_prior_pool_before_boot_and_preserves_initial_receipt(self):
+        receipt = {
+            "schema": "retained-storage-restore-v1", "restored_utc": "2026-11-13T18:00:00Z",
+            "prior_run": "gitops-full-20261112", "volume_id": "vol-old", "root_volume_id": "vol-root",
+            "filesystem_uuid": "fs-old", "pool": "/var/lib/libvirt/images/gitops-full-20261112",
+            "mounted_and_verified": True, "mounted_by_helper": True, "format_performed": False,
+            "guest_actions": [], "all_six_guests_off": True, "autostop_timer_active": True,
+            "prior_disks_modified": False,
+        }
+        state, events, remote_scripts, initial_bytes = self._execute_generated_resume(receipt)
+        self.assertLess(events.index("archive-remote-setup.py"), events.index("restore-old-pool"))
+        self.assertLess(events.index("bound-test-connectivity.py"), events.index("restore-old-pool"))
+        self.assertLess(events.index("restore-old-pool"), events.index("boot-existing-sno"))
+        self.assertLess(events.index("boot-existing-sno"), events.index("start-resource-monitor.py"))
+        self.assertIn("helper.OUTPUT_NAME='resume-retained-storage-restored.json'", remote_scripts[0])
+        self.assertIn("helper.main(['--state-dir',str(b)])", remote_scripts[0])
+        self.assertEqual((state / "retained-storage-restored.json").read_text(), initial_bytes)
+        saved = json.loads((state / "resume-retained-storage-restored.json").read_text())
+        self.assertEqual(saved, receipt)
+
+    def test_generated_resume_refuses_bad_restore_receipt_before_sno_boot(self):
+        receipt = {
+            "schema": "retained-storage-restore-v1", "restored_utc": "2026-11-13T18:00:00Z",
+            "prior_run": "gitops-full-20261112", "volume_id": "vol-old", "root_volume_id": "vol-root",
+            "filesystem_uuid": "fs-old", "pool": "/var/lib/libvirt/images/gitops-full-20261112",
+            "mounted_and_verified": True, "mounted_by_helper": True, "format_performed": True,
+            "guest_actions": [], "all_six_guests_off": True, "autostop_timer_active": True,
+            "prior_disks_modified": False,
+        }
+        source = (self.output / "prepare-resumed-window.py").read_text()
+        state = self.output
+        for name, data in {
+            "full-window-guard-launch.json": {"pid": 1},
+            "volume-binding.json": {"volume_id": "vol-new", "root_volume_id": "vol-root"},
+            "retained-storage.json": {"prior_run": "gitops-full-20261112", "binding": {"volume_id": "vol-old"},
+                "format_intent": {"filesystem_uuid": "fs-old", "pool": "/var/lib/libvirt/images/gitops-full-20261112"}},
+        }.items(): (state / name).write_text(json.dumps(data))
+        events=[];common=types.ModuleType("common");common.HERE=state
+        common.run=lambda *a,**k:types.SimpleNamespace(returncode=0)
+        common.host_python=lambda script,timeout:(events.append("restore") or receipt)
+        common.save=lambda *a,**k:None
+        def run(argv, **kwargs): events.append(Path(argv[1]).name);return types.SimpleNamespace(returncode=0,stdout="",stderr="")
+        with mock.patch.dict(sys.modules,{"common":common}),mock.patch("subprocess.run",side_effect=run):
+            with self.assertRaises(AssertionError):
+                with contextlib.redirect_stdout(io.StringIO()): exec(compile(source,"prepare-resumed-window.py","exec"),{"__name__":"generated_resume"})
+        self.assertEqual(events.count("restore"),1)
+        self.assertNotIn("resume_sno.py",events)
+
+    def test_generated_baseline_applies_http_budget_before_any_probe_subprocess(self):
+        state = self.output
+        now = dt.datetime(2026, 11, 13, 17, 0, tzinfo=dt.timezone.utc)
+        protocol = json.loads((state / "run-protocol.json").read_text())
+        source = (state / "begin-full-baseline.py").read_text()
+        def execute(remaining):
+            for name, value in {
+                "resumed-prebaseline-ready.json": {"status":"Passed","same_installed_cluster":True},
+                "fresh-kvm-qualification.json": {"actual_l2_kvm_pass":True},
+                "window.json": {"parking_start_utc":(now+dt.timedelta(seconds=remaining)).isoformat()},
+                "latest-platform-qualification.json": {"observed_utc":now.isoformat()},
+                "latest-etcd-health.json": {"observed_utc":now.isoformat()},
+                "current-fixture-ready.json": {"observed_utc":now.isoformat()},
+            }.items(): (state/name).write_text(json.dumps(value))
+            fake_dt=types.ModuleType("datetime")
+            class FrozenDateTime:
+                @classmethod
+                def now(cls, tz=None): return now
+                @classmethod
+                def fromisoformat(cls, value): return dt.datetime.fromisoformat(value)
+            fake_dt.datetime=FrozenDateTime;fake_dt.timedelta=dt.timedelta;fake_dt.timezone=dt.timezone
+            common=types.ModuleType("common");common.HERE=state;common.PROTOCOL=protocol
+            common.save=lambda name,value:(state/name).write_text(json.dumps(value))
+            calls=[]
+            def run(argv,**kwargs): calls.append(Path(argv[1]).name);return types.SimpleNamespace(returncode=0)
+            with mock.patch.dict(sys.modules,{"common":common,"datetime":fake_dt}),mock.patch("subprocess.run",side_effect=run):
+                try:
+                    with contextlib.redirect_stdout(io.StringIO()): exec(compile(source,"begin-full-baseline.py","exec"),{"__name__":"generated_baseline"})
+                except Exception as exc:
+                    return calls,exc
+            return calls,None
+        calls,error=execute(12029)
+        self.assertTrue(calls==[] and error is not None, (calls,error))
+        calls,error=execute(12030)
+        self.assertIsNone(error)
+        self.assertEqual(calls[0],"start-http.py")
 
 
 if __name__ == "__main__":
