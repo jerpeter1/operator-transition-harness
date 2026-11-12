@@ -183,6 +183,11 @@
       "binding": "Exact private runtime source"
     },
     {
+      "file": "follow-original-http-completion.py",
+      "sha256": "484705052efe08e41f824ba39901b9e40a9584057604ad74873f67c658e05654",
+      "binding": "Exact private runtime source"
+    },
+    {
       "file": "guest_util.py",
       "sha256": "acc17a827358e52be7a2fad041e2ce23d6f1284c5594d9a0bb5a5f81c3d7359b",
       "binding": "Exact private runtime source"

@@ -44,3 +44,13 @@ lastFallbackCount1 and failure18:20:28 imply earliest retry18:40:28UTC. This is 
 source-backed scheduling inference, not proof of retry or recovery. See
 [the exact controller source](https://github.com/openshift/cluster-kube-apiserver-operator/blob/cc0ed4791d5802e613e33e89b97c9b18b1786a8a/vendor/github.com/openshift/library-go/pkg/operator/staticpod/controller/installer/installer_controller.go#L512).
 The live gate remains unchanged while bounded read-only observation continues.
+
+An admission-only pure validator now exists in
+`lab/fresh-retained-run/pair_admission.py`, with12 focused tests passing. It
+requires explicit paired-v1 plan opt-in, initial exact-one proofs, fresh combined
+memory admission, both retained/off identities and absent paths, media metadata
+bindings and absent prior artifacts. It validates caller-supplied observations;
+it does not inspect live state, verify actual ISO bytes, create a durable pair
+intent, boot guests or recover partial failure. Those integration steps and run
+isolation remain required before any future execution. The current live plan
+without paired-v1 cannot opt in accidentally. Serial boot guards are unchanged.
