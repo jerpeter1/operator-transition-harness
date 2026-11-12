@@ -119,6 +119,8 @@ def evaluate(data):
         controller_owned(proxy, after)
         if proxy.get('spec', {}).get('selector', {}).get('matchLabels') != {'app.kubernetes.io/name': NAME + '-redis-ha-haproxy'}:
             raise ValueError('HAProxy Deployment selector differs from the pinned operator configuration')
+        if proxy['spec']['selector'].get('matchExpressions'):
+            raise ValueError('HAProxy Deployment selector has unexpected expressions')
         ready(proxy, 3)
         if proxy['status'].get('availableReplicas') != 3:
             raise ValueError('Redis proxy replicas unavailable')
@@ -148,16 +150,44 @@ def evaluate(data):
                     raise ValueError('Redis service endpoints do not match all owned Ready Redis pods')
             if service == NAME + '-redis-ha-haproxy':
                 proxy_pods = data['haproxy_pods']['items']
+                expected_selector = {'app.kubernetes.io/name': NAME + '-redis-ha-haproxy'}
+                rs_selector_keys = set(expected_selector) | {'pod-template-hash'}
+                replica_sets = {
+                    rs['metadata'].get('uid'): rs
+                    for rs in data['replicasets']['items']
+                    if rs['metadata'].get('namespace') == NAMESPACE
+                }
                 proxy_by_uid = {}
                 for pod in proxy_pods:
                     metadata, status = pod['metadata'], pod['status']
                     if (metadata.get('namespace') != NAMESPACE or
-                            metadata.get('labels', {}).get('app.kubernetes.io/name') != expected_label or
+                            any(metadata.get('labels', {}).get(key) != value for key, value in expected_selector.items()) or
                             status.get('phase') != 'Running' or
                             not any(c.get('type') == 'Ready' and c.get('status') == 'True' for c in status.get('conditions', [])) or
                             not status.get('containerStatuses') or
                             not all(c.get('ready') is True for c in status['containerStatuses'])):
                         raise ValueError('HAProxy pod is not a Ready pod selected by the operator Deployment')
+                    owners = [o for o in metadata.get('ownerReferences', []) if o.get('controller') is True]
+                    if len(owners) != 1 or owners[0].get('kind') != 'ReplicaSet':
+                        raise ValueError('HAProxy pod must have exactly one controlling ReplicaSet owner')
+                    owner_ref = owners[0]
+                    rs = replica_sets.get(owner_ref.get('uid'))
+                    rs_match_labels = rs.get('spec', {}).get('selector', {}).get('matchLabels', {}) if rs else {}
+                    rs_controllers = [o for o in rs['metadata'].get('ownerReferences', [])
+                                      if o.get('controller') is True] if rs else []
+                    if (rs is None or owner_ref.get('name') != rs['metadata'].get('name') or
+                            rs.get('kind') != 'ReplicaSet' or
+                            set(rs_match_labels) != rs_selector_keys or
+                            any(rs_match_labels.get(key) != value for key, value in expected_selector.items()) or
+                            not rs_match_labels.get('pod-template-hash') or
+                            rs.get('spec', {}).get('selector', {}).get('matchExpressions') or
+                            len(rs_controllers) != 1 or rs_controllers[0].get('kind') != 'Deployment' or
+                            rs_controllers[0].get('name') != proxy['metadata']['name'] or
+                            rs_controllers[0].get('uid') != proxy['metadata']['uid']):
+                        raise ValueError('HAProxy pod owner chain does not reach the observed operator Deployment')
+                    if any(metadata.get('labels', {}).get(key) != value
+                           for key, value in rs_match_labels.items()):
+                        raise ValueError('HAProxy pod labels do not satisfy its owning ReplicaSet selector')
                     proxy_by_uid[metadata.get('uid')] = metadata
                 endpoint_uids = set()
                 for endpoint in endpoints:

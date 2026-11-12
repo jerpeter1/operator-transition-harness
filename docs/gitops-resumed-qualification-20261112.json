@@ -1,0 +1,215 @@
+{
+  "recorded_utc": "2026-11-12T15:07:24.814848+00:00",
+  "status": "Resumed platform qualified and separate GitOps behavior observed; full original GITOPS-01 remains not established",
+  "goal_complete": false,
+  "version": "5.1.0-0.nightly-2026-11-04-060553",
+  "payload_digest": "sha256:7ff38a397758086946e04ec5805dfe1f975bb005bb5853aeed50821fca5a6f1c",
+  "gitops_version": "1.22.3",
+  "compatibility": "Authorized exploratory nightly; declared 5.1 support remains unestablished",
+  "topology": {
+    "verified_utc": "2026-11-12T14:13:05.153618+00:00",
+    "confirmed_utc": "2026-11-12T13:46:42.641212+00:00",
+    "converged_utc": "2026-11-12T14:07:41.767615+00:00",
+    "elapsed_seconds": 1259.126403,
+    "within_original_1800_second_limit": true,
+    "interventions_during_topology": [],
+    "native_enrollment_operator_approvals": 4,
+    "full_GITOPS_01_status": "Not established across interrupted earlier provisioning; resumed membership transition observed separately"
+  },
+  "GITOPS-02": {
+    "status": "Observed",
+    "outcome": "AutomatedDriftRestored",
+    "restoration_elapsed_seconds": 7.632045,
+    "drift_observed_utc": "2026-11-12T14:15:44.743703Z",
+    "restored_utc": "2026-11-12T14:15:52.375748Z",
+    "availability_verdict": "Not evaluated"
+  },
+  "GITOPS-03": {
+    "status": "Observed expected HA behavior",
+    "elapsed_seconds": 174.526563,
+    "failures": [],
+    "availability_verdict": "Not graded"
+  },
+  "http": {
+    "planned_duration_seconds": 7200.0,
+    "started_utc": "2026-11-12T12:55:43.818902+00:00",
+    "finished_utc": "2026-11-12T14:55:43.819352+00:00",
+    "planned_window_complete": true,
+    "interrupted": false,
+    "samples": 7198,
+    "successful_samples": 6925,
+    "failed_samples": 273,
+    "missed_schedule_slots": 2,
+    "failed_http_statuses": {
+      "503": 273
+    },
+    "first_failed_finished_utc": "2026-11-12T13:59:22.851231+00:00",
+    "last_failed_finished_utc": "2026-11-12T14:03:54.824587+00:00",
+    "availability": "Not graded; missed slots unknown"
+  },
+  "full_original_case_http": {
+    "coverage": "Incomplete",
+    "availability_verdict": "Not graded",
+    "issues": [
+      "Missing scheduled samples; unsampled availability is unknown",
+      "Probe does not span first mutation through recorded convergence"
+    ]
+  },
+  "case_http": {
+    "GITOPS-02": {
+      "case": "GITOPS-02",
+      "case_evidence_status": "Observed",
+      "case_interval": {
+        "start_utc": "2026-11-12T14:15:44.596032Z",
+        "end_utc": "2026-11-12T14:15:52.601589Z",
+        "definition": "controlled drift patch start through restored Application capture",
+        "duration_seconds": 8.005557
+      },
+      "probe_span": {
+        "started_utc": "2026-11-12T12:55:43.818902Z",
+        "finished_utc": "2026-11-12T14:55:43.819352Z",
+        "requested_duration_seconds": 7200.0,
+        "observed_duration_seconds": 7200.00045,
+        "interrupted": false,
+        "observation_complete": true,
+        "spans_entire_case_interval": true,
+        "requested_window_complete": true
+      },
+      "sampling": {
+        "interval_seconds": 1,
+        "timeout_seconds": 5,
+        "expected_http_status": 200,
+        "expected_body_sha256": "caca1e3d4ec63e9e388b25784ad9af21e7ce341bbb0054b86f8b7cb3daf1d34c",
+        "expected_slots_in_case_interval": 8,
+        "slots_with_request_started_in_interval": 8,
+        "missing_scheduled_slots": 0,
+        "missing_slots_outside_observed_probe_span": 0,
+        "missing_slots_inside_observed_probe_span": 0,
+        "requests_starting_in_case_interval": 8,
+        "requests_overlapping_start_boundary": 0,
+        "requests_overlapping_end_boundary": 0,
+        "max_sample_start_offset_within_slot_seconds": 0.0008749999997235136
+      },
+      "case_requests": {
+        "failed_requests": 0,
+        "content_mismatches": 0,
+        "failure_sample_windows": []
+      },
+      "source_probe_totals": {
+        "samples": 7198,
+        "failed_requests": 273,
+        "content_mismatches": 0,
+        "successful_requests": 6925,
+        "reported_missed_schedule_slots": 2,
+        "requested_window_complete": true
+      },
+      "coverage": "Complete scheduled sampling",
+      "availability_verdict": "Not graded",
+      "overall_gitops_01_verdict": "Not established",
+      "scope": "Per-case HTTP samples over the complete evaluator-defined interval only. Missing/late slots and boundary gaps are unknown availability; sample windows are not continuous outage durations. The broader probe result is retained above. This report does not pass or replace the original continuous GITOPS-01 case."
+    },
+    "GITOPS-03": {
+      "case": "GITOPS-03",
+      "case_evidence_status": "Observed expected HA behavior",
+      "case_interval": {
+        "start_utc": "2026-11-12T14:45:36.473437Z",
+        "end_utc": "2026-11-12T14:48:31Z",
+        "definition": "HA patch start through final evidence capture",
+        "duration_seconds": 174.526563
+      },
+      "probe_span": {
+        "started_utc": "2026-11-12T14:44:50.787324Z",
+        "finished_utc": "2026-11-12T14:49:23.566987Z",
+        "requested_duration_seconds": 1800.0,
+        "observed_duration_seconds": 272.779663,
+        "interrupted": true,
+        "observation_complete": false,
+        "spans_entire_case_interval": true,
+        "requested_window_complete": false
+      },
+      "sampling": {
+        "interval_seconds": 1,
+        "timeout_seconds": 5,
+        "expected_http_status": 200,
+        "expected_body_sha256": "caca1e3d4ec63e9e388b25784ad9af21e7ce341bbb0054b86f8b7cb3daf1d34c",
+        "expected_slots_in_case_interval": 175,
+        "slots_with_request_started_in_interval": 175,
+        "missing_scheduled_slots": 0,
+        "missing_slots_outside_observed_probe_span": 0,
+        "missing_slots_inside_observed_probe_span": 0,
+        "requests_starting_in_case_interval": 175,
+        "requests_overlapping_start_boundary": 0,
+        "requests_overlapping_end_boundary": 0,
+        "max_sample_start_offset_within_slot_seconds": 0.00392800000000193
+      },
+      "case_requests": {
+        "failed_requests": 0,
+        "content_mismatches": 0,
+        "failure_sample_windows": []
+      },
+      "source_probe_totals": {
+        "samples": 273,
+        "failed_requests": 0,
+        "content_mismatches": 0,
+        "successful_requests": 273,
+        "reported_missed_schedule_slots": 0,
+        "requested_window_complete": false
+      },
+      "coverage": "Complete scheduled sampling",
+      "availability_verdict": "Not graded",
+      "overall_gitops_01_verdict": "Not established",
+      "scope": "Per-case HTTP samples over the complete evaluator-defined interval only. Missing/late slots and boundary gaps are unknown availability; sample windows are not continuous outage durations. The broader probe result is retained above. This report does not pass or replace the original continuous GITOPS-01 case."
+    }
+  },
+  "capacity": {
+    "samples": 260,
+    "first_observed_utc": "2026-11-12T12:46:34.844698+00:00",
+    "last_observed_utc": "2026-11-12T14:56:11.535994+00:00",
+    "host_min_available_mib": 4253.90234375,
+    "host_min_free_gib": 106.95735931396484,
+    "host_floor_breach_samples": 0,
+    "host_max_oom_kill_delta": 0,
+    "guest_unknown_metric_samples": 134,
+    "guest_oom_positive_samples": 0,
+    "scope": "Observed GitOps-only fixture; guest metrics unavailable during some startup/reboot intervals; no combined-operator, stress, or measured-cost-savings claim"
+  },
+  "post_ha_platform": {
+    "status": "Passed",
+    "observed_utc": "2026-11-12T14:48:37.887449+00:00",
+    "ready_controlplanes": 3,
+    "etcd_voters": 3,
+    "healthy_etcd_endpoints": 3,
+    "ha_redis_replicas": 3,
+    "ha_redis_distinct_hosts": 3,
+    "ha_proxy_replicas": 3,
+    "proxy_ownership_chain": "Pod -> ReplicaSet -> operator-owned Deployment verified"
+  },
+  "compute_final": {
+    "host_state": "stopped",
+    "guests": "fresh guests clean shutdown; retained3 remained off",
+    "forced_shutdown": false,
+    "observed_utc": "2026-11-12T15:04:39.467422+00:00",
+    "autostop": "preserved"
+  },
+  "shutdown_followup": {
+    "observed_utc": "2026-11-12T15:04:12.105393+00:00",
+    "first_attempt": "Graceful timeout after 5 minutes; no force used",
+    "later_observation": "Remaining master-2 reached shut off naturally at 15:03:31UTC; master-0/1 were already off",
+    "followup": "Reverify all six guests and timer, then stop AWS host; no guest reboot or forced shutdown"
+  },
+  "source_pr": "https://github.com/jerpeter1/operator-transition-harness/pull/1",
+  "source_delivery": "Private draft; unmerged; no source ZIP uploads",
+  "remaining": [
+    "Full original GITOPS-01 lacks continuous coverage across the earlier provisioning shutdown. A fully observed fresh run remains required.",
+    "Publish detailed Jira milestone only to restricted Red Hat Employee comments; UI requires unlocked Mac."
+  ],
+  "earlier_results_preserved": "Prior assisted/deadline-failed transition and interrupted observations remain separate; no retroactive pass",
+  "evidence_sha256": {
+    "topology-completion-verified.json": "4947629b89c8eaaef38153de9ee84d48bbd61bc7bc663be0f63a2b7795f5872c",
+    "gitops-02-evidence.json": "4e11a093f96e70b3243c57e77e1e2f5e6e6508b34a3f0c53dcec51c2f34414d3",
+    "gitops-03-evidence.json": "58f7098ae42a536184015435df0d477a9084e70f3d5db158299d5e9aa2d2d3ee",
+    "http-continuous.jsonl": "53659d5782f5b63dc4c3e42a8221eabbe6d80fe552588df28d1899d4d7f56e06",
+    "ha-http-continuous.jsonl": "ab646ce591b670efef06da878d9a254c9a46a825b45a5e0de3c53e21bee96846",
+    "resource-observations.jsonl": "a4d918bcaf69927d19e3e0237e70979340afb77fbbbff3828b4c104051823c14"
+  }
+}

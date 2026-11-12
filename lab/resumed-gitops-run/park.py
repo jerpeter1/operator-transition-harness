@@ -2,6 +2,7 @@ import datetime as dt,json,subprocess,time
 from remote import run,HERE
 import sys
 try:
+ if (HERE/'ha-http-start-receipt.json').exists() and not (HERE/'ha-http-finish-receipt.json').exists():subprocess.run([sys.executable,str(HERE/'finish-ha-http.py')],check=True,timeout=90)
  subprocess.run([sys.executable,str(HERE/'finish-observation.py')],check=True,timeout=160)
 except Exception as exc:
  print('Observation collection incomplete; raw host files retained; proceeding with graceful bounded parking:',type(exc).__name__,flush=True)
@@ -11,7 +12,7 @@ systemctl is-active lab-autostop.timer
 for old in ostest_master_0 ostest_master_1 ostest_master_2; do
  test "$(sudo virsh domstate "$old")" = 'shut off'
 done
-names=$(sudo virsh list --all --name | sed -n '/^gobase_master_[012]$/p')
+names='gobase_master_0 gobase_master_1 gobase_master_2'
 for name in $names; do
  state=$(sudo virsh domstate "$name")
  if [ "$state" = running ]; then sudo virsh shutdown "$name"; elif [ "$state" != 'shut off' ]; then exit 2; fi

@@ -2,6 +2,10 @@
 
 This is run-specific source for resuming the retained gobase fixture, joining the two authorized nodes with native credentials, and exercising the pinned topology command. It is delivered through private PR 1; no source ZIP or raw evidence is included.
 
+## GitOps and HTTP source coverage
+
+This bundle also contains the source steps for validating the private runtime, repeating the pinned GitOps-02 drift check, qualifying HA ingress, running the separate GitOps-03 HA enablement observation, and starting/finalizing its HTTP observation. The separate HA probe does not reset or replace the original two-hour window; await-completed-http.py waits for that original owned process to finish naturally. The live resumed GitOps-03 case was observed on November12; its independently summarized results are in the resumed qualification report under docs/. This source bundle contains no raw HA result receipt. Keep any runtime evidence and results in the private run directory.
+
 The source uses the reviewed private plan, retained cluster/guest identities, original installation media, and separate `attempt-20261112` observer paths. It deliberately refuses collisions and unsafe reinstallation. Do not run fresh installation or first-node provisioning against the retained first guest. `boot-added-node.py` permits only the second, previously absent addition.
 
 The original November 11 observation was interrupted. Its first provisioning mutation remains recorded, and the resumed event record explicitly carries that interruption. This source does not manufacture coverage across the shutdown or convert earlier failed/incomplete results into passes. The resumed observer began while only the retained SNO was registered and the first added guest was off.

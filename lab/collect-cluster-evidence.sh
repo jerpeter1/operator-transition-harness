@@ -38,6 +38,7 @@ capture catalogsources get catalogsources -A -o json
 capture installplans get installplans -A -o json
 capture operatorgroups get operatorgroups -A -o json
 capture deployments get deployments -A -o json
+capture replicasets get replicasets.apps -A -o json
 # Version/configuration evidence for the five selected operators. Missing CRDs
 # remain failed captures; their absence is never a passing operator result.
 capture hyperconvergeds get hyperconvergeds.hco.kubevirt.io -A -o json
