@@ -161,5 +161,19 @@ class AddedNodePreflightTests(unittest.TestCase):
         self.assertTrue(needs_original_xml_hash(2, 1, before_boot=False))
 
 
+class ResourceObservationTests(unittest.TestCase):
+    def test_current_resource_floors_and_stale_or_breached_refusal(self):
+        from boot_added import validate_resource_observation
+        now = dt.datetime.fromisoformat('2026-11-12T16:30:00+00:00')
+        good = dict(observed_utc='2026-11-12T16:29:40Z',host_floor_breached=False,
+                    host_available_mib=6000,host_free_gib=90,pool_identity_verified=True,
+                    pool_free_gib=100,host_oom_kill_delta=0)
+        validate_resource_observation(good,now=now)
+        for changes in [dict(observed_utc='2026-11-12T16:28:00Z'),dict(host_floor_breached=True),
+                        dict(pool_identity_verified=False),dict(host_oom_kill_delta=1),
+                        dict(host_available_mib=4095),dict(pool_free_gib=39)]:
+            with self.assertRaises(GuardError):validate_resource_observation(dict(good,**changes),now=now)
+
+
 if __name__ == '__main__':
     unittest.main()

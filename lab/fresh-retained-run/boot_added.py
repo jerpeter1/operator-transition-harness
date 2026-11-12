@@ -116,6 +116,18 @@ def validate_observation_budget(header, http_proof, window, first_mutation, *, n
     return end
 
 
+def validate_resource_observation(resource, *, now):
+    observed = utc(resource.get('observed_utc'), 'resource observation')
+    require(0 <= (now - observed).total_seconds() < 90, 'Resource observation is stale or future')
+    require(resource.get('host_floor_breached') is False
+            and resource.get('host_available_mib', 0) >= 4096
+            and resource.get('host_free_gib', 0) >= 40
+            and resource.get('pool_identity_verified') is True
+            and resource.get('pool_free_gib', 0) >= 40
+            and resource.get('host_oom_kill_delta') == 0,
+            'Current resource observation does not prove healthy host and pool floors')
+
+
 def read_http_header():
     lines = (BASE / 'http-continuous.jsonl').read_text().splitlines()
     require(bool(lines), 'Continuous HTTP output has no start header')
@@ -445,6 +457,17 @@ def main():
     verify_storage()
     verify_guest_state(plan, index, before_boot=True)
     verify_old_disks_and_nvram(plan)
+
+    # Potentially slow disk/guest checks above must not age the mutation budget.
+    now = dt.datetime.now(dt.timezone.utc)
+    validate_pre_add_receipts(marker, baseline, platform, etcd,
+                    plan=plan, plan_sha256=plan_sha, index=index, now=now)
+    http_header = read_http_header()
+    http_end = validate_observation_budget(http_header, marker['http'], window, first_mutation, now=now)
+    verify_observer_proofs(marker, http_header)
+    require(not (BASE / 'resource-floor-breach.json').exists(), 'Earlier resource floor breach prevents another addition')
+    validate_resource_observation(json.loads((BASE / 'resource-latest.json').read_text()), now=now)
+    verify_host_budget(node, deadline)
 
     write_new(intent_path, {
         'run': RUN, 'node_index': index, 'hostname': node_name,
