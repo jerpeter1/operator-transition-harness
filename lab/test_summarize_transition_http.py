@@ -29,6 +29,29 @@ def probe():
     return rows
 
 
+def fixed_probe():
+    begin = '2026-11-05T16:00:00Z'
+    rows = [{'type': 'start', 'model': 'fixed-cadence-bounded', 'started_utc': begin,
+             'duration_seconds': 3, 'interval_seconds': 1, 'timeout_seconds': 5,
+             'max_in_flight': 2, 'expected_status': 200,
+             'expected_body_sha256': CONTRACT['expected_body_sha256']}]
+    for sequence, (offset, elapsed) in enumerate(((0.1, 1.4), (1.1, 1.3), (2.1, 0.1))):
+        started = f'2026-11-05T16:00:0{int(offset)}.{int((offset % 1) * 1000):03d}Z'
+        finish_seconds = offset + elapsed
+        finished = f'2026-11-05T16:00:0{int(finish_seconds)}.{int((finish_seconds % 1) * 1000):03d}Z'
+        rows.append({'type': 'sample', 'sequence': sequence, 'scheduled_slot': sequence,
+                     'start_offset_seconds': offset, 'elapsed_seconds': elapsed,
+                     'started_utc': started, 'finished_utc': finished,
+                     'http_status': 200, 'body_sha256': CONTRACT['expected_body_sha256'],
+                     'ok': True, 'error': None})
+    rows.append({'type': 'summary', 'model': 'fixed-cadence-bounded', 'max_in_flight': 2,
+                 'considered_slots': 3, 'missed_slot_indices': [], 'samples': 3,
+                 'failed_samples': 0, 'successful_samples': 3, 'missed_schedule_slots': 0,
+                 'interrupted': False, 'observation_complete': True,
+                 'finished_utc': '2026-11-05T16:00:03Z'})
+    return rows
+
+
 class ExploratoryProbeTests(unittest.TestCase):
     def evaluate(self, rows):
         return MODULE.summarize(rows, CONTRACT, '2026-11-05T16:00:00Z', '2026-11-05T16:00:03Z')
@@ -70,6 +93,54 @@ class ExploratoryProbeTests(unittest.TestCase):
     def test_probe_must_span_first_mutation_to_convergence(self):
         result = MODULE.summarize(probe(), CONTRACT, '2026-11-05T15:59:59Z', '2026-11-05T16:00:04Z')
         self.assertEqual(result['coverage'], 'Incomplete')
+
+    def test_fixed_cadence_accepts_chronological_overlap_within_bound(self):
+        result = MODULE.summarize(fixed_probe(), CONTRACT,
+                                  '2026-11-05T16:00:00Z', '2026-11-05T16:00:03Z')
+        self.assertEqual(result['coverage'], 'Complete sampled window')
+
+    def test_fixed_cadence_rejects_fake_bound_duplicate_wrong_or_missing_slot(self):
+        cases = []
+        rows = fixed_probe()
+        rows[0]['max_in_flight'] = rows[-1]['max_in_flight'] = 1
+        cases.append(rows)
+        rows = fixed_probe()
+        rows[2]['scheduled_slot'] = 0
+        cases.append(rows)
+        rows = fixed_probe()
+        rows[2].update(start_offset_seconds=0.2, scheduled_slot=0,
+                       started_utc='2026-11-05T16:00:00.200Z',
+                       finished_utc='2026-11-05T16:00:01.500Z', elapsed_seconds=1.3)
+        cases.append(rows)
+        rows = fixed_probe()
+        rows[2]['start_offset_seconds'] = 2.1
+        cases.append(rows)
+        rows = fixed_probe()
+        rows[-1]['missed_slot_indices'] = [1]
+        rows[-1]['missed_schedule_slots'] = 1
+        cases.append(rows)
+        rows = fixed_probe()
+        rows[0]['max_in_flight'] = 1
+        cases.append(rows)
+        for candidate in cases:
+            with self.subTest(candidate=candidate), self.assertRaises(ValueError):
+                self.evaluate(candidate)
+
+    def test_fixed_interruption_only_accounts_for_considered_slots(self):
+        rows = fixed_probe()
+        rows[0]['duration_seconds'] = 5
+        rows[-1].update(considered_slots=3, interrupted=True, observation_complete=False)
+        result = MODULE.summarize(rows, CONTRACT,
+                                 '2026-11-05T16:00:00Z', '2026-11-05T16:00:03Z')
+        self.assertEqual(result['missing_scheduled_samples'], 2)
+        self.assertEqual(result['coverage'], 'Incomplete')
+
+    def test_legacy_sequential_model_still_rejects_overlapping_requests(self):
+        rows = probe()
+        rows[1]['finished_utc'] = '2026-11-05T16:00:01.500Z'
+        rows[1]['elapsed_seconds'] = 1.5
+        with self.assertRaisesRegex(ValueError, 'overlap'):
+            self.evaluate(rows)
 
     def test_failed_setup_and_existing_output_preserved(self):
         with tempfile.TemporaryDirectory() as directory:

@@ -54,6 +54,26 @@ def probe(begin="2026-11-11T21:00:00Z", duration=60, *, omit=(), sample_seconds=
     return rows
 
 
+def fixed_probe(begin="2026-11-11T21:00:00Z", duration=60, *, omit=()):
+    rows = probe(begin, duration, omit=omit)
+    rows[0].update(model="fixed-cadence-bounded", max_in_flight=2)
+    sequence = 0
+    actual_slots = []
+    for row in rows[1:-1]:
+        slot = int(row["start_offset_seconds"])
+        row["scheduled_slot"] = slot
+        row["sequence"] = sequence
+        sequence += 1
+        actual_slots.append(slot)
+    considered = duration
+    missed = sorted(set(range(considered)) - set(actual_slots))
+    rows[-1].update(model="fixed-cadence-bounded", max_in_flight=2,
+                     considered_slots=considered, missed_slot_indices=missed,
+                     samples=sequence, successful_samples=sequence,
+                     missed_schedule_slots=len(missed))
+    return rows
+
+
 def case02_evidence():
     result = CASE02_FIXTURES.evidence()
     stamp = CASE02_FIXTURES.stamp
@@ -129,6 +149,20 @@ class PerCaseHTTPTests(unittest.TestCase):
         self.assertEqual(result["source_probe_totals"]["failed_requests"], 1)
         self.assertEqual(result["case_requests"]["failed_requests"], 0)
         self.assertEqual(result["source_probe_totals"]["samples"], 60)
+
+    def test_fixed_cadence_consumer_accepts_and_counts_explicit_unknown_slot(self):
+        rows = fixed_probe(omit={20})
+        result = self.evaluate("GITOPS-02", case02_evidence(), rows)
+        self.assertEqual(result["source_probe_totals"]["reported_missed_schedule_slots"], 1)
+        self.assertEqual(result["source_probe_totals"]["reported_missed_slot_indices"], [20])
+        self.assertEqual(result["sampling"]["missing_scheduled_slots"], 1)
+
+    def test_fixed_cadence_consumer_rejects_inconsistent_explicit_miss_list(self):
+        rows = fixed_probe()
+        rows[-1]["missed_slot_indices"] = [20]
+        rows[-1]["missed_schedule_slots"] = 1
+        with self.assertRaisesRegex(ValueError, "partitioned|explicit missed|contradict"):
+            MODULE._validate_probe(rows, HTTP_CONTRACT)
 
 
 if __name__ == "__main__":

@@ -47,24 +47,68 @@ def summarize(rows, contract, mutation_started, converged):
     first_mutation, completion = timestamp(mutation_started), timestamp(converged)
     if completion < first_mutation:
         raise ValueError('completion precedes first mutation')
-    issues, slots, previous, bad_windows = [], set(), None, []
+    model = start.get('model')
+    fixed_model = model == 'fixed-cadence-bounded'
+    if model not in (None, 'fixed-cadence-bounded'):
+        raise ValueError('unknown probe model')
+    max_in_flight = None
+    considered_slots = None
+    missed_slot_indices = None
+    if fixed_model:
+        max_in_flight = start.get('max_in_flight')
+        if type(max_in_flight) is not int or max_in_flight < 1:
+            raise ValueError('fixed-cadence probe needs a positive max_in_flight')
+        if summary.get('model') != model or summary.get('max_in_flight') != max_in_flight:
+            raise ValueError('probe header and summary model/limit differ')
+        considered_slots = summary.get('considered_slots')
+        planned_slots = max(1, math.ceil(duration / interval - 1e-12))
+        if type(considered_slots) is not int or not 0 <= considered_slots <= planned_slots:
+            raise ValueError('invalid fixed-cadence considered_slots')
+        if summary.get('interrupted') is False and considered_slots != planned_slots:
+            raise ValueError('naturally completed probe did not consider every planned slot')
+        missed_slot_indices = summary.get('missed_slot_indices')
+        if (not isinstance(missed_slot_indices, list)
+                or any(type(slot) is not int or slot < 0 for slot in missed_slot_indices)
+                or missed_slot_indices != sorted(set(missed_slot_indices))
+                or any(slot >= considered_slots for slot in missed_slot_indices)):
+            raise ValueError('invalid fixed-cadence missed_slot_indices')
+        if type(summary.get('max_in_flight')) is not int or summary['max_in_flight'] < 1:
+            raise ValueError('invalid fixed-cadence summary max_in_flight')
+        if (type(summary.get('interrupted')) is not bool
+                or type(summary.get('observation_complete')) is not bool
+                or summary['observation_complete'] != (summary['interrupted'] is False)):
+            raise ValueError('fixed-cadence completion flags contradict')
+
+    issues, slots, previous, previous_slot, bad_windows = [], set(), None, None, []
     failed, mismatches, active_window = 0, 0, None
     max_gap = 0
+    timed_samples = []
     for index, sample in enumerate(samples):
-        if sample['sequence'] != index:
+        if ((fixed_model and type(sample.get('sequence')) is not int)
+                or sample['sequence'] != index):
             raise ValueError('sample sequence is missing, duplicated or unordered')
         offset, elapsed = number(sample['start_offset_seconds']), number(sample['elapsed_seconds'])
         when, finish = timestamp(sample['started_utc']), timestamp(sample['finished_utc'])
+        timing_tolerance = 0.1 if fixed_model else 1
         if (offset >= duration or finish < when or elapsed > start['timeout_seconds'] + 0.01
-                or abs((when - beginning).total_seconds() - offset) > 1
-                or abs((finish - when).total_seconds() - elapsed) > 1):
+                or abs((when - beginning).total_seconds() - offset) > timing_tolerance
+                or abs((finish - when).total_seconds() - elapsed) > timing_tolerance):
             raise ValueError('invalid sample timing')
         if previous is not None:
-            if when < previous[1]:
+            if ((fixed_model and when <= previous[0])
+                    or (not fixed_model and (when < previous[0] or when < previous[1]))):
                 raise ValueError('samples overlap or move backwards')
             max_gap = max(max_gap, (when - previous[0]).total_seconds())
         previous = (when, finish)
         slot = math.floor(offset / interval)
+        if fixed_model:
+            if (type(sample.get('scheduled_slot')) is not int or sample['scheduled_slot'] != slot
+                    or slot >= considered_slots or (previous_slot is not None and slot <= previous_slot)):
+                raise ValueError('fixed-cadence scheduled_slot differs from actual start slot')
+            if finish > ending:
+                raise ValueError('fixed-cadence sample finishes after probe summary')
+            timed_samples.append((when, finish))
+            previous_slot = slot
         if slot in slots:
             raise ValueError('multiple samples occupy the same scheduled slot')
         slots.add(slot)
@@ -85,7 +129,25 @@ def summarize(rows, contract, mutation_started, converged):
             active_window = None
     expected_slots = math.ceil(duration / interval)
     missing = expected_slots - len(slots)
+    if fixed_model:
+        actual_slots = slots
+        missed_set = set(missed_slot_indices)
+        considered_set = set(range(considered_slots))
+        if (actual_slots & missed_set or actual_slots | missed_set != considered_set
+                or summary.get('missed_schedule_slots') != len(missed_slot_indices)):
+            raise ValueError('fixed-cadence considered slots are not partitioned by samples and explicit misses')
+        active_finishes = []
+        peak_active = 0
+        for when, finish in timed_samples:
+            active_finishes = [end for end in active_finishes if end > when]
+            active_finishes.append(finish)
+            peak_active = max(peak_active, len(active_finishes))
+        if peak_active > max_in_flight:
+            raise ValueError('fixed-cadence observed concurrency exceeds configured bound')
+        missing = planned_slots - len(slots)
     for key, expected in [('samples', len(samples)), ('failed_samples', failed), ('successful_samples', len(samples) - failed)]:
+        if fixed_model and type(summary.get(key)) is not int:
+            raise ValueError('fixed-cadence summary count is not an integer: ' + key)
         if summary.get(key) != expected:
             raise ValueError('summary contradicts sample records: ' + key)
     reported_missing = summary.get('missed_schedule_slots')

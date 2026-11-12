@@ -334,11 +334,24 @@ def transform_retained_domain_xml(
     if media_source.get("file") != str(old_paths["old_media"]):
         raise GuardError("Existing CDROM media does not match trusted binding")
 
-    log_sources = []
+    log_bindings = []
     for kind in ("serial", "console"):
-        for endpoint in devices.findall(kind):
-            log_sources.extend(source for source in endpoint.findall("source") if "path" in source.attrib)
-    if not log_sources or any(source.get("path") != str(old_paths["old_serial_log"]) for source in log_sources):
+        for index, endpoint in enumerate(devices.findall(kind)):
+            endpoint_type = endpoint.get("type")
+            if endpoint_type == "pty":
+                logs = endpoint.findall("log")
+                if len(logs) != 1 or logs[0].get("file") != str(old_paths["old_serial_log"]):
+                    raise GuardError("Existing serial/console log path does not match trusted binding")
+                log_bindings.append((kind, index, "log"))
+            elif endpoint_type == "file":
+                sources = [source for source in endpoint.findall("source") if "path" in source.attrib]
+                if (len(sources) != 1 or len(endpoint.findall("source")) != 1 or endpoint.findall("log")
+                        or sources[0].get("path") != str(old_paths["old_serial_log"])):
+                    raise GuardError("Existing serial/console log path does not match trusted binding")
+                log_bindings.append((kind, index, "source"))
+            else:
+                raise GuardError("Unsupported serial/console log endpoint schema")
+    if not log_bindings:
         raise GuardError("Existing serial/console log path does not match trusted binding")
     expected_guest_serial = trusted_binding["guest_disk_serial"]
     if [disk.findtext("serial") for disk in writable] != [expected_guest_serial]:
@@ -353,11 +366,14 @@ def transform_retained_domain_xml(
     _find_one(result, "os/nvram", "NVRAM path").text = str(new_paths["new NVRAM"])
     result_media = [disk for disk in result_devices.findall("disk") if disk.get("device") == "cdrom"][0]
     _find_one(result_media, "source", "CDROM source").set("file", str(new_paths["new media"]))
-    for kind in ("serial", "console"):
-        for endpoint in result_devices.findall(kind):
-            for log_source in endpoint.findall("source"):
-                if "path" in log_source.attrib:
-                    log_source.set("path", str(new_paths["new serial log"]))
+    for kind, index, target_kind in log_bindings:
+        # PTY endpoints keep their runtime source (if present); only the
+        # configured log file moves.
+        result_endpoint = result_devices.findall(kind)[index]
+        if target_kind == "log":
+            result_endpoint.find("log").set("file", str(new_paths["new serial log"]))
+        else:
+            result_endpoint.find("source").set("path", str(new_paths["new serial log"]))
 
     after_writable = [disk for disk in result_devices.findall("disk")
                       if disk.get("device") == "disk" and disk.find("readonly") is None]

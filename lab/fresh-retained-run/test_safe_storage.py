@@ -182,6 +182,36 @@ class RetainedXmlTest(unittest.TestCase):
         self.assertEqual(interfaces[0].find("source").get("network"), "labnet")
         self.assertEqual(len(result.findall("devices/disk[@device='disk']")), 1)
 
+    def test_replaces_pty_log_files_and_preserves_runtime_sources_and_guest_bindings(self):
+        pty_xml = XML.replace(
+            "<serial type='file'><source path='/var/log/libvirt/qemu/old-serial.log'/><target type='isa-serial' port='0'/></serial>",
+            "<serial type='pty'><source path='/dev/pts/7'/><target type='isa-serial' port='0'/><log file='/var/log/libvirt/qemu/old-serial.log' append='on'/></serial>")
+        pty_xml = pty_xml.replace(
+            "<console type='file'><source path='/var/log/libvirt/qemu/old-serial.log'/><target type='serial' port='0'/></console>",
+            "<console type='pty'><source path='/dev/pts/8'/><target type='serial' port='0'/><log file='/var/log/libvirt/qemu/old-serial.log' append='on'/></console>")
+        result = ET.fromstring(self.transform(pty_xml))
+
+        for kind, pty_path, target_type in (
+                ("serial", "/dev/pts/7", "isa-serial"),
+                ("console", "/dev/pts/8", "serial")):
+            endpoint = result.find("devices/" + kind)
+            self.assertEqual(endpoint.get("type"), "pty")
+            self.assertEqual(endpoint.find("source").get("path"), pty_path)
+            self.assertEqual(endpoint.find("target").get("type"), target_type)
+            self.assertEqual(endpoint.find("target").get("port"), "0")
+            self.assertEqual(endpoint.find("log").get("file"), "/mnt/fresh-pool/node1-serial.log")
+            self.assertEqual(endpoint.find("log").get("append"), "on")
+        self.assertEqual(result.find("devices/disk").findtext("serial"), "gobase-master-1-root")
+        self.assertEqual(ET.tostring(result.find("devices/interface")),
+                         ET.tostring(ET.fromstring(pty_xml).find("devices/interface")))
+
+    def test_rejects_pty_endpoint_with_wrong_log_file(self):
+        pty_xml = XML.replace(
+            "<serial type='file'><source path='/var/log/libvirt/qemu/old-serial.log'/><target type='isa-serial' port='0'/></serial>",
+            "<serial type='pty'><target type='isa-serial' port='0'/><log file='/var/log/libvirt/qemu/wrong.log' append='on'/></serial>")
+        with self.assertRaisesRegex(GuardError, "serial/console log path does not match"):
+            self.transform(pty_xml)
+
     def test_rejects_guest_not_off_or_old_path_mismatches(self):
         with self.assertRaisesRegex(GuardError, "must be verified off"):
             self.transform(guest_off=False)

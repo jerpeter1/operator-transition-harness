@@ -11,6 +11,7 @@ import os
 from pathlib import Path
 import stat
 import subprocess
+import time
 import uuid
 
 from safe_storage import validate_new_ebs_device, validate_owned_formatted_ebs_device
@@ -53,6 +54,18 @@ def mounted():
     result = call(['findmnt', '--json', '--mountpoint', str(POOL), '--output',
                    'SOURCE,TARGET,FSTYPE,UUID'], allowed=(0, 1))
     return json.loads(result.stdout)['filesystems'] if result.returncode == 0 else []
+
+
+def wait_for_formatted_metadata(binding, intent):
+    """udev filesystem properties may lag mkfs; never format again to fix it."""
+    for attempt in range(20):
+        try:
+            return validate_owned_formatted_ebs_device(binding['volume_id'], lsblk(), binding['root_volume_id'],
+                       recorded_fs_uuid=intent['filesystem_uuid'], expected_pool_mountpoint=str(POOL))
+        except ValueError:
+            if attempt == 19:
+                raise
+            time.sleep(0.5)
 
 
 def main():
@@ -100,8 +113,8 @@ def main():
         fresh = validate_new_ebs_device(binding['volume_id'], lsblk(), binding['root_volume_id'])
         require(fresh['path'] == path, 'Kernel device mapping changed')
         call(['sudo', 'mkfs.xfs', '-L', 'gitopsfull12', '-m', 'uuid=' + intent['filesystem_uuid'], path], timeout=60)
-        validate_owned_formatted_ebs_device(binding['volume_id'], lsblk(), binding['root_volume_id'],
-                                           recorded_fs_uuid=intent['filesystem_uuid'], expected_pool_mountpoint=str(POOL))
+        call(['sudo', 'udevadm', 'settle', '--timeout=10'])
+        wait_for_formatted_metadata(binding, intent)
     existing = mounted()
     if not existing:
         if not POOL.exists():

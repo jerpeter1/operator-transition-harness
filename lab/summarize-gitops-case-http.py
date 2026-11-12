@@ -97,12 +97,35 @@ def _validate_probe(rows, contract):
     if (type(summary.get("interrupted")) is not bool
             or type(summary.get("observation_complete")) is not bool):
         raise ValueError("probe completion flags must be booleans")
-    slots = [math.floor(sample["start_offset_seconds"] / contract["probe_interval_seconds"])
-             for sample in rows[1:-1]]
-    internally_skipped = sum(max(0, current - previous - 1)
-                             for previous, current in zip(slots, slots[1:]))
-    if internally_skipped != summary["missed_schedule_slots"]:
-        raise ValueError("probe missed_schedule_slots contradicts recorded scheduled slots")
+    model = start.get("model")
+    reported_missed_indices = None
+    if model == "fixed-cadence-bounded":
+        considered = summary.get("considered_slots")
+        missed_indices = summary.get("missed_slot_indices")
+        if (type(considered) is not int or not isinstance(missed_indices, list)
+                or any(type(slot) is not int for slot in missed_indices)
+                or missed_indices != sorted(set(missed_indices))
+                or any(slot < 0 or slot >= considered for slot in missed_indices)):
+            raise ValueError("fixed-cadence probe has invalid explicit missed slots")
+        sample_slots = [sample.get("scheduled_slot") for sample in rows[1:-1]]
+        if any(type(slot) is not int or slot < 0 or slot >= considered for slot in sample_slots):
+            raise ValueError("fixed-cadence sample has invalid scheduled slot")
+        if len(sample_slots) != len(set(sample_slots)):
+            raise ValueError("fixed-cadence probe has duplicate actual slots")
+        observed_considered = {slot for slot in sample_slots if slot < considered}
+        expected_missed = set(range(considered)) - observed_considered
+        if set(missed_indices) != expected_missed:
+            raise ValueError("fixed-cadence explicit missed slots contradict sample count")
+        if summary["missed_schedule_slots"] != len(missed_indices):
+            raise ValueError("fixed-cadence missed count contradicts explicit missed slots")
+        reported_missed_indices = missed_indices
+    else:
+        slots = [math.floor(sample["start_offset_seconds"] / contract["probe_interval_seconds"])
+                 for sample in rows[1:-1]]
+        internally_skipped = sum(max(0, current - previous - 1)
+                                 for previous, current in zip(slots, slots[1:]))
+        if internally_skipped != summary["missed_schedule_slots"]:
+            raise ValueError("probe missed_schedule_slots contradicts recorded scheduled slots")
     if rows[1:-1] and _timestamp(rows[-2]["finished_utc"], "last sample.finished_utc") > finished:
         raise ValueError("probe summary finished before the final sample")
     return start, summary, rows[1:-1], started, finished, validated
@@ -176,7 +199,7 @@ def summarize(case, evidence, case_contract, http_contract, rows):
     source_mismatches = sum(sample["http_status"] == 200 and
                             sample["body_sha256"] != expected_body for sample in samples)
     slots_complete = spans and not missing_slots
-    return {
+    result = {
         "case": case,
         "case_evidence_status": validation.get("status"),
         "case_interval": {
@@ -235,6 +258,9 @@ def summarize(case, evidence, case_contract, http_contract, rows):
                   "are not continuous outage durations. The broader probe result is retained above. "
                   "This report does not pass or replace the original continuous GITOPS-01 case."),
     }
+    if start.get("model") == "fixed-cadence-bounded":
+        result["source_probe_totals"]["reported_missed_slot_indices"] = summary["missed_slot_indices"]
+    return result
 
 
 def main():
