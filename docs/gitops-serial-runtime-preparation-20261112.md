@@ -75,3 +75,21 @@ and fresh SNO installer inputs were prepared. The resource observer and single
 installer-image build launched at 20:24 UTC. This is setup evidence; no transition
 acceptance follows from it. The initial window retains its original 23:32 UTC
 parking start and 23:47 UTC graceful-stop deadline.
+
+
+The image build completed successfully at 20:26:35 UTC; the fresh SNO boot was
+verified at 20:26:42. Actual KVM acceleration passed at 20:28:13. A standalone
+public-CA precheck passed seven focused checks, including execution of its rendered
+host program with mocked filesystem/subprocess operations and preservation of an
+existing candidate. Its reviewed source was frozen and hashed before execution.
+The precheck imports the generated runtime only after declaration/source-graph
+verification; it extracts public CA data without exporting client credentials,
+checks intended guest identities/states and the native timer, and polls direct
+strict-TLS readiness under an absolute 30-minute/parking-reserve deadline.
+
+Actual direct API readiness passed at 20:38:10 UTC. The separately guarded proxy
+CA bind completed at 20:38:11, retaining the previous public CA, proxy configuration
+bytes and file permissions. The observer then verified the API through the proxy
+and recorded native bootstrap completion. This is fresh-fixture setup before any
+HTTP baseline or topology mutation, not a transition repair. The original installer
+waiter remains responsible for installation completion; no restart occurred.
