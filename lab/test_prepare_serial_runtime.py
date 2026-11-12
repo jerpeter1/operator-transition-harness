@@ -610,6 +610,55 @@ else:
                                   cwd=outside, text=True, capture_output=True)
         self.assertEqual(imported.returncode, 0, imported.stderr)
 
+    def test_generated_topology_event_write_returns_and_validates_remote_receipt(self):
+        source = (self.output / "verify-topology-completion.py").read_text()
+        tree = ast.parse(source)
+        assignment = next(node for node in ast.walk(tree)
+                          if isinstance(node, ast.Assign)
+                          and any(isinstance(target, ast.Name) and target.id == "host_script"
+                                  for target in node.targets))
+        expected_events = {
+            "run": RUN,
+            "first_mutation_utc": "2026-11-13T17:00:00+00:00",
+            "confirmed_utc": "2026-11-13T18:00:00+00:00",
+            "converged_utc": "2026-11-13T18:20:00+00:00",
+        }
+        payload = __import__("base64").b64encode(json.dumps(expected_events).encode()).decode()
+        host_script = eval(compile(ast.Expression(assignment.value),
+                                   "generated-topology-event-write.py", "eval"),
+                           {"__builtins__": {"repr": repr}}, {"payload": payload})
+        path_match = re.search(r"pathlib\.Path\('([^']+)/case-events-progress\.json'\)",
+                               host_script)
+        self.assertIsNotNone(path_match)
+        old_root = path_match.group(1)
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            payload_match = re.search(r"base64\.b64decode\('([^']+)'\)", host_script)
+            self.assertIsNotNone(payload_match)
+            self.assertEqual(json.loads(__import__("base64").b64decode(
+                payload_match.group(1))), expected_events)
+            events_path = root / "case-events-progress.json"
+            previous = {key: expected_events[key] for key in
+                        ("run", "first_mutation_utc", "confirmed_utc")}
+            events_path.write_text(json.dumps(previous))
+            adapted = host_script.replace(old_root, str(root))
+            result = subprocess.run([sys.executable, "-c", adapted], text=True,
+                                    capture_output=True, check=False)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            receipt = json.loads(result.stdout)
+            self.assertEqual(receipt, {
+                "run": expected_events["run"],
+                "first_mutation_utc": expected_events["first_mutation_utc"],
+                "confirmed_utc": expected_events["confirmed_utc"],
+                "converged_utc": expected_events["converged_utc"],
+                "sha256": hashlib.sha256(events_path.read_bytes()).hexdigest(),
+            })
+            self.assertEqual(json.loads(events_path.read_text()), expected_events)
+
+        self.assertIn("remote_event_receipt=host_python(host_script, 45)", source)
+        self.assertIn("expected_event_sha256=hashlib.sha256(json.dumps(events,indent=2).encode()).hexdigest()", source)
+        self.assertIn("assert remote_event_receipt ==", source)
+
     def test_generated_first_mutation_uses_original_header_budget_without_resetting_clock(self):
         protocol = observation_protocol.make_protocol(RUN, DURATION)
         start = "2026-11-13T17:00:00Z"

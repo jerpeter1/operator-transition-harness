@@ -474,13 +474,22 @@ with os.fdopen(fd,'w') as stream:json.dump(receipt,stream,sort_keys=True);stream
     verify_topology = files['verify-topology-completion.py']
     verify_topology = replace_once(verify_topology,
         'from common import HERE, ROOT, host_python, save\n',
-        'from common import HERE, ROOT, host_python, save\nfrom http_start_evidence import resolve_http_start\n')
+        'from common import HERE, ROOT, host_python, save\nimport hashlib\nfrom http_start_evidence import resolve_http_start\n')
     verify_topology = replace_once(verify_topology,
         'http_proof = read("http-start-receipt.json")\nassert http_proof["exit"] == 0',
         'http_start = resolve_http_start(HERE)\nhttp_start_provenance = http_start["provenance"]\nassert marker["gates"]["http_start_evidence"] == confirmation["http_start_evidence"] == http_start_provenance')
     verify_topology = replace_once(verify_topology,
         '"interventions_during_topology": [],',
         '"interventions_during_topology": [],\n    "http_start_evidence": http_start_provenance,\n    "harness_interventions": http_start_provenance["harness_interventions"],')
+    verify_topology = replace_once(verify_topology,
+        'host_script = "import base64,json,os,pathlib;',
+        'host_script = "import base64,hashlib,json,os,pathlib;')
+    verify_topology = replace_once(verify_topology,
+        'os.replace(tmp,p)"\nhost_python(host_script, 45)',
+        'os.replace(tmp,p); receipt={\'run\':new[\'run\'],\'first_mutation_utc\':new[\'first_mutation_utc\'],\'confirmed_utc\':new[\'confirmed_utc\'],\'converged_utc\':new[\'converged_utc\'],\'sha256\':hashlib.sha256(p.read_bytes()).hexdigest()}; print(json.dumps(receipt,sort_keys=True))"\n'
+        'remote_event_receipt=host_python(host_script, 45)\n'
+        'expected_event_sha256=hashlib.sha256(json.dumps(events,indent=2).encode()).hexdigest()\n'
+        'assert remote_event_receipt == {"run":events["run"],"first_mutation_utc":events["first_mutation_utc"],"confirmed_utc":events["confirmed_utc"],"converged_utc":events["converged_utc"],"sha256":expected_event_sha256}')
     files['verify-topology-completion.py'] = verify_topology
 
     marker = files['mark-first-addition.py']
