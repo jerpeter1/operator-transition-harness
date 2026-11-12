@@ -79,11 +79,13 @@ class RecordTests(unittest.TestCase):
         self.assertIn(result['fresh_run']['stage'], {
             'Fresh platform qualified; pinned GitOps installation started',
             'Fresh GitOps baseline qualified; continuous observation active',
-            'First added control-plane guest installed; enrollment awaiting certificate verification'})
+            'First added control-plane guest installed; enrollment awaiting certificate verification',
+            'Fresh run parked at certificate-verification gate'})
         self.assertTrue(result['fresh_run']['installation_complete'])
         self.assertTrue(result['fresh_run']['gitops_baseline_qualified'])
         self.assertFalse(result['fresh_run']['continuous_transition_case_complete'])
         self.assertIn(result['fresh_run']['added_guests_created'], (0, 1))
+        self.assertIs(type(result['fresh_run']['initial_guest_running']), bool)
         self.assertEqual(result['project']['next'], result['fresh_run']['next'])
         self.assertNotIn('clusterID', json.dumps(result))
 
@@ -115,6 +117,7 @@ class RecordTests(unittest.TestCase):
         self.assertEqual(clean['stage'], original['phase'])
         self.assertEqual(clean['recorded_at'], original['recorded_utc'])
         self.assertEqual(clean['added_guests_created'], original['added_guests_created'])
+        self.assertEqual(clean['initial_guest_running'], original['new_initial_guest_running'])
         self.assertTrue(clean['installation_complete'])
         self.assertTrue(clean['gitops_baseline_qualified'])
         self.assertNotIn('profile', clean)
@@ -133,6 +136,7 @@ class RecordTests(unittest.TestCase):
             installation_complete=False,
             gitops_baseline_qualified=False,
             added_guests_created=0,
+            new_initial_guest_running=True,
             continuous_transition_case_complete=False,
             next='Verify fresh installation and GitOps baseline, start continuous workload observations, then add control-plane nodes and invoke the pinned topology transition.')
         with tempfile.TemporaryDirectory() as directory:
@@ -149,6 +153,7 @@ class RecordTests(unittest.TestCase):
             gitops_baseline_qualified=False,
             continuous_transition_case_complete=False,
             added_guests_created=0,
+            new_initial_guest_running=True,
             next='Finish the pinned GitOps installation and qualify the application, start continuous workload observations, then add the control-plane nodes and invoke the pinned topology transition.')
         self.assertFalse(evaluate(installing)['gitops_baseline_qualified'])
 
@@ -159,6 +164,7 @@ class RecordTests(unittest.TestCase):
             gitops_baseline_qualified=True,
             continuous_transition_case_complete=False,
             added_guests_created=0,
+            new_initial_guest_running=True,
             next='Record the single-node workload baseline, add the two control-plane nodes under continuous observation, then invoke and evaluate the pinned topology transition.')
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -178,11 +184,22 @@ class RecordTests(unittest.TestCase):
             gitops_baseline_qualified=True,
             continuous_transition_case_complete=False,
             added_guests_created=1,
+            new_initial_guest_running=True,
             next='Resolve the certificate-verification decision for the first new control-plane guest, then continue observed node enrollment and the pinned topology transition.')
         first_added_result = evaluate(first_added)
         self.assertEqual(first_added_result['added_guests_created'], 1)
         self.assertNotIn('node_registration', first_added_result)
         self.assertNotIn('profile', first_added_result)
+
+        parked = copy.deepcopy(first_added)
+        parked.update(
+            phase='Fresh run parked at certificate-verification gate',
+            new_initial_guest_running=False,
+            next='Choose the enrollment verification method, then resume the retained single-node fixture and repeat continuous observations before continuing node enrollment.')
+        parked_result = evaluate(parked)
+        self.assertFalse(parked_result['initial_guest_running'])
+        self.assertEqual(parked_result['added_guests_created'], 1)
+        self.assertEqual(parked_result['next'], parked['next'])
 
         for candidate in (
             {**installing, 'phase': 'unknown future stage'},
@@ -193,8 +210,12 @@ class RecordTests(unittest.TestCase):
             {**baseline, 'added_guests_created': 1},
             {**first_added, 'added_guests_created': 0},
             {**first_added, 'added_guests_created': 2},
+            {**first_added, 'new_initial_guest_running': False},
             {**first_added, 'continuous_transition_case_complete': True},
             {**first_added, 'retained_cluster_offline': False},
+            {**parked, 'new_initial_guest_running': True},
+            {**parked, 'added_guests_created': 0},
+            {**parked, 'continuous_transition_case_complete': True},
         ):
             with self.subTest(phase=candidate['phase'], added=candidate['added_guests_created']):
                 with self.assertRaisesRegex(ValueError, 'Fresh-run phase'):

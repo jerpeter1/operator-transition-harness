@@ -134,6 +134,20 @@ test('latest qualification keeps behavior observations separate from the failed 
   assert.match(p.nodes.get('fresh-run-next').textContent,/Resolve the certificate-verification decision/);
   assert.doesNotMatch([p.nodes.get('fresh-run-status').textContent,p.nodes.get('fresh-run-detail').textContent,
     p.nodes.get('fresh-run-next').textContent].join(' '),/CSR|UUID|SPKI|\b(?:\d{1,3}\.){3}\d{1,3}\b/);
+  const parked=structuredClone(firstAdded);
+  parked.fresh_run.stage='Fresh run parked at certificate-verification gate';
+  parked.fresh_run.initial_guest_running=false;
+  parked.fresh_run.next='Choose the enrollment verification method, then resume the retained single-node fixture and repeat continuous observations before continuing node enrollment.';
+  parked.project.next=parked.fresh_run.next;
+  parked.latest_qualification.next=parked.fresh_run.next;
+  p.context.parkedRecord=parked;
+  vm.runInContext('render(parkedRecord)',p.context);
+  assert.equal(p.nodes.get('fresh-run-eyebrow').textContent,'FRESH RUN PARKED · ENROLLMENT VERIFICATION');
+  assert.equal(p.nodes.get('fresh-run-status').textContent,'Parked at verification gate · no enrollment exception approved');
+  assert.match(p.nodes.get('fresh-run-detail').textContent,/initial guest parked/);
+  assert.match(p.nodes.get('fresh-run-detail').textContent,/node registration not established/);
+  assert.match(p.nodes.get('fresh-run-detail').textContent,/no certificate-approval exception recorded/);
+  assert.match(p.nodes.get('fresh-run-next').textContent,/Choose the enrollment verification method/);
 });
 test('network failure or malformed response keeps prior facts and restores button',async()=>{
   const record=JSON.parse(fs.readFileSync(path.join(root,'dist/status.json'),'utf8'));

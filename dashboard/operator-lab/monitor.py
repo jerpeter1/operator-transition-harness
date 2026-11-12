@@ -280,31 +280,42 @@ def fresh_run_record(project_root):
             'installation_complete': False,
             'gitops_baseline_qualified': False,
             'added_guests_created': 0,
+            'new_initial_guest_running': True,
             'next': 'Verify fresh installation and GitOps baseline, start continuous workload observations, then add control-plane nodes and invoke the pinned topology transition.',
         },
         'Fresh platform qualified; pinned GitOps installation started': {
             'installation_complete': True,
             'gitops_baseline_qualified': False,
             'added_guests_created': 0,
+            'new_initial_guest_running': True,
             'next': 'Finish the pinned GitOps installation and qualify the application, start continuous workload observations, then add the control-plane nodes and invoke the pinned topology transition.',
         },
         'Fresh GitOps baseline qualified; continuous observation active': {
             'installation_complete': True,
             'gitops_baseline_qualified': True,
             'added_guests_created': 0,
+            'new_initial_guest_running': True,
             'next': 'Record the single-node workload baseline, add the two control-plane nodes under continuous observation, then invoke and evaluate the pinned topology transition.',
         },
         'First added control-plane guest installed; enrollment awaiting certificate verification': {
             'installation_complete': True,
             'gitops_baseline_qualified': True,
             'added_guests_created': 1,
+            'new_initial_guest_running': True,
             'next': 'Resolve the certificate-verification decision for the first new control-plane guest, then continue observed node enrollment and the pinned topology transition.',
+        },
+        'Fresh run parked at certificate-verification gate': {
+            'installation_complete': True,
+            'gitops_baseline_qualified': True,
+            'added_guests_created': 1,
+            'new_initial_guest_running': False,
+            'next': 'Choose the enrollment verification method, then resume the retained single-node fixture and repeat continuous observations before continuing node enrollment.',
         },
     }
     expected = phases.get(source.get('phase'))
     if (expected is None or booted_at > recorded_at
             or source.get('retained_cluster_offline') is not True
-            or source.get('new_initial_guest_running') is not True
+            or source.get('new_initial_guest_running') is not expected['new_initial_guest_running']
             or type(source.get('added_guests_created')) is not int
             or source.get('added_guests_created') != expected['added_guests_created']
             or source.get('installation_complete') is not expected['installation_complete']
@@ -317,7 +328,7 @@ def fresh_run_record(project_root):
         'stage': source['phase'],
         'recorded_at': source['recorded_utc'],
         'initial_guest_booted_at': source['initial_guest_booted_utc'],
-        'initial_guest_running': True,
+        'initial_guest_running': source['new_initial_guest_running'],
         'added_guests_created': source['added_guests_created'],
         'installation_complete': source['installation_complete'],
         'gitops_baseline_qualified': source['gitops_baseline_qualified'],

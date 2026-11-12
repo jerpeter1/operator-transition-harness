@@ -1,17 +1,17 @@
 {
   "schema_version": 2,
   "mode": "published-snapshot",
-  "generated_at": "2026-11-12T00:06:25.165305+00:00",
+  "generated_at": "2026-11-12T00:39:06.880722+00:00",
   "project": {
     "observed_at": "2026-11-11T22:27:16.290229+00:00",
     "milestone": "HA platform snapshot and two separate GitOps behavior observations",
-    "next": "Resolve the certificate-verification decision for the first new control-plane guest, then continue observed node enrollment and the pinned topology transition.",
+    "next": "Choose the enrollment verification method, then resume the retained single-node fixture and repeat continuous observations before continuing node enrollment.",
     "scope": "Bounded exploratory fixture on one shared hypervisor; not host-failure HA, stress-capacity qualification, or product support certification."
   },
   "host": {
-    "state": "running",
-    "observed_at": "2026-11-12T00:06:28.949743+00:00",
-    "checks": "Infrastructure state verified; no cluster-health inference."
+    "state": "stopped",
+    "observed_at": "2026-11-12T00:39:11.035316+00:00",
+    "checks": "Host stopped; runtime health checks do not apply."
   },
   "sno": {
     "state": "HA platform snapshot \u00b7 historical",
@@ -56,7 +56,7 @@
     "detail": "0 transition passes \u00b7 2 separate behavior observations \u00b7 1 original case incomplete \u00b7 12 other matrix cases unrun."
   },
   "jira": {
-    "observed_at": "2026-11-12T00:06:26.526904+00:00"
+    "observed_at": "2026-11-12T00:39:08.716313+00:00"
   },
   "tasks": [
     {
@@ -287,18 +287,18 @@
     "goal_complete": false,
     "report_url": "https://github.com/jerpeter1/operator-transition-harness/blob/codex/operator-baseline-evidence/docs/gitops-qualification-results-20261111.md",
     "source_pr": "https://github.com/jerpeter1/operator-transition-harness/pull/1",
-    "next": "Resolve the certificate-verification decision for the first new control-plane guest, then continue observed node enrollment and the pinned topology transition."
+    "next": "Choose the enrollment verification method, then resume the retained single-node fixture and repeat continuous observations before continuing node enrollment."
   },
   "fresh_run": {
-    "stage": "First added control-plane guest installed; enrollment awaiting certificate verification",
-    "recorded_at": "2026-11-11T23:58:51.441692+00:00",
+    "stage": "Fresh run parked at certificate-verification gate",
+    "recorded_at": "2026-11-12T00:34:55.659734+00:00",
     "initial_guest_booted_at": "2026-11-11T22:51:02.890170+00:00",
-    "initial_guest_running": true,
+    "initial_guest_running": false,
     "added_guests_created": 1,
     "installation_complete": true,
     "gitops_baseline_qualified": true,
     "continuous_transition_case_complete": false,
-    "next": "Resolve the certificate-verification decision for the first new control-plane guest, then continue observed node enrollment and the pinned topology transition."
+    "next": "Choose the enrollment verification method, then resume the retained single-node fixture and repeat continuous observations before continuing node enrollment."
   },
-  "revision": "5ace06c66ca0da3e"
+  "revision": "b4bee3c2c6d65cf8"
 }
