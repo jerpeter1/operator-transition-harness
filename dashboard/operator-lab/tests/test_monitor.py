@@ -1,4 +1,5 @@
 import copy
+import hashlib
 import importlib.util
 import json
 from pathlib import Path
@@ -330,6 +331,49 @@ class RecordTests(unittest.TestCase):
             self.assertFalse(result['added_node_provisioning_not_started'])
             self.assertNotIn('private raw reason', json.dumps(result))
             self.assertNotIn('do-not-export', json.dumps(result))
+
+    def test_observation_complete_requires_matching_natural_end_receipt_and_original_window(self):
+        now = monitor.dt.datetime.fromisoformat('2026-11-12T20:00:00+00:00')
+        with tempfile.TemporaryDirectory() as directory:
+            run = self._active_run(directory)
+            self._write_incomplete_attempt(run, outcome_changes={
+                'observed_utc': '2026-11-12T19:46:01Z',
+                'original_http_end_utc': '2026-11-12T19:46:00.102004+00:00',
+                'http_observation_complete': True,
+                'http_completion_receipt': 'http-natural-completion.json',
+            })
+            start_receipt = {'exit': 0, 'stdout': json.dumps({'http_process': {
+                'started_utc': '2026-11-12T17:46:00.102004+00:00',
+                'duration_seconds': 7200, 'model': 'fixed-cadence-bounded'}})}
+            (run / 'http-start-receipt.json').write_text(json.dumps(start_receipt))
+            summary = {'type': 'summary', 'model': 'fixed-cadence-bounded',
+                       'observation_complete': True, 'interrupted': False,
+                       'considered_slots': 7200,
+                       'finished_utc': '2026-11-12T19:46:00.102004+00:00'}
+            completion = {'observed_utc': '2026-11-12T19:46:00.5Z', 'summary': summary}
+            (run / 'http-natural-completion.json').write_text(json.dumps(completion))
+            raw = (json.dumps({'type': 'start'}) + '\n' + json.dumps(summary) + '\n').encode()
+            (run / 'http-continuous.jsonl').write_bytes(raw)
+            completion['sha256'] = hashlib.sha256(raw).hexdigest()
+            (run / 'http-natural-completion.json').write_text(json.dumps(completion))
+
+            result = monitor.active_attempt_record(run, now_at=now)
+            self.assertEqual(result['stage'],
+                             'Attempt incomplete before topology confirmation; original observation complete')
+            self.assertEqual(result['observed_at'], '2026-11-12T19:46:01+00:00')
+            self.assertNotIn('summary', json.dumps(result))
+            self.assertNotIn('sha256', json.dumps(result))
+
+    def test_observation_complete_boolean_alone_does_not_advance_attempt_stage(self):
+        now = monitor.dt.datetime.fromisoformat('2026-11-12T20:00:00+00:00')
+        with tempfile.TemporaryDirectory() as directory:
+            run = self._active_run(directory)
+            self._write_incomplete_attempt(run, outcome_changes={
+                'observed_utc': '2026-11-12T19:46:01Z',
+                'http_observation_complete': True,
+            })
+            result = monitor.active_attempt_record(run, now_at=now)
+            self.assertEqual(result['stage'], 'Node-addition phase started; qualification pending')
 
     def test_incomplete_attempt_rejects_mismatched_bindings_and_falls_back(self):
         now = monitor.dt.datetime.fromisoformat('2026-11-12T16:00:00+00:00')

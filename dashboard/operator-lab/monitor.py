@@ -761,7 +761,7 @@ def active_attempt_record(run_directory, *, now_at=None):
                         or outcome.get('topology_confirmation_invoked') is not False
                         or outcome.get('no_case_clock_reset') is not True
                         or outcome.get('topology_repairs_applied') is not False
-                        or outcome.get('http_observation_complete') is not False
+                        or type(outcome.get('http_observation_complete')) is not bool
                         or outcome.get('state_receipt') != 'pre-topology-cutoff-state.json'):
                     return None
 
@@ -786,12 +786,83 @@ def active_attempt_record(run_directory, *, now_at=None):
                         or state.get('node2_boot_intent_absent') is not True
                         or state.get('topology_confirmation_absent') is not True):
                     return None
-                return outcome_at
+                if outcome['http_observation_complete'] is False:
+                    if outcome.get('http_completion_receipt') is not None:
+                        return None
+                    return outcome_at, False
 
-            stamp = try_phase(attempt_incomplete)
-            if stamp is not None:
+                def original_http_end():
+                    start_receipt = phase_receipt('http-start-receipt.json')
+                    if start_receipt is None or start_receipt.get('exit') != 0:
+                        raise ValueError('original HTTP start receipt missing')
+                    processes = []
+                    for line in start_receipt.get('stdout', '').splitlines():
+                        try:
+                            value = json.loads(line)
+                        except (TypeError, ValueError):
+                            continue
+                        if isinstance(value, dict) and isinstance(value.get('http_process'), dict):
+                            processes.append(value['http_process'])
+                    if len(processes) != 1:
+                        raise ValueError('original HTTP process binding is ambiguous')
+                    proof = processes[0]
+                    if (type(proof.get('duration_seconds')) is not int
+                            or proof['duration_seconds'] != 7200
+                            or proof.get('model') != 'fixed-cadence-bounded'):
+                        raise ValueError('original HTTP plan does not match')
+                    return _utc(proof.get('started_utc'), 'original HTTP start') + dt.timedelta(seconds=7200)
+
+                try:
+                    expected_http_end = original_http_end()
+                except (OSError, ValueError, KeyError, TypeError, AttributeError):
+                    return None
+                try:
+                    outcome_http_end = _utc(outcome.get('original_http_end_utc'), 'original HTTP end')
+                except (ValueError, TypeError, AttributeError):
+                    return None
+                if outcome_http_end != expected_http_end or outcome.get('http_completion_receipt') != 'http-natural-completion.json':
+                    return None
+                completion_path = run_directory / 'http-natural-completion.json'
+                raw_path = run_directory / 'http-continuous.jsonl'
+                if (completion_path.is_symlink() or not completion_path.is_file()
+                        or raw_path.is_symlink() or not raw_path.is_file()):
+                    return None
+                completion = receipt('http-natural-completion.json')
+                summary = completion.get('summary')
+                if (not isinstance(summary, dict)
+                        or summary.get('type') != 'summary'
+                        or summary.get('model') != 'fixed-cadence-bounded'
+                        or summary.get('observation_complete') is not True
+                        or summary.get('interrupted') is not False
+                        or type(summary.get('considered_slots')) is not int
+                        or summary['considered_slots'] != 7200):
+                    return None
+                try:
+                    summary_finished = phase_time(summary.get('finished_utc'), 'original HTTP finish')
+                    completion_at = phase_time(completion.get('observed_utc'), 'HTTP completion receipt time')
+                except (ValueError, TypeError, AttributeError):
+                    return None
+                if (summary_finished < expected_http_end or completion_at < summary_finished
+                        or completion_at > outcome_at):
+                    return None
+                raw = raw_path.read_bytes()
+                if hashlib.sha256(raw).hexdigest() != completion.get('sha256'):
+                    return None
+                try:
+                    raw_summary = json.loads(raw.splitlines()[-1])
+                except (ValueError, IndexError):
+                    return None
+                if raw_summary != summary:
+                    return None
+                return outcome_at, True
+
+            incomplete = try_phase(attempt_incomplete)
+            if incomplete is not None:
+                stamp, observation_complete = incomplete
                 record.update({
-                    'stage': 'Attempt incomplete before topology confirmation; observation pending',
+                    'stage': ('Attempt incomplete before topology confirmation; original observation complete'
+                              if observation_complete else
+                              'Attempt incomplete before topology confirmation; observation pending'),
                     'observed_at': stamp.isoformat(),
                 })
                 return record
