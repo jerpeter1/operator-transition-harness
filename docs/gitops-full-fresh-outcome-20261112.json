@@ -1,6 +1,6 @@
 {
   "run": "gitops-full-20261112",
-  "reported_utc": "2026-11-12T19:49:07.727142+00:00",
+  "reported_utc": "2026-11-12T19:59:00+00:00",
   "full_GITOPS_01_status": "Incomplete",
   "reason": "The original third-node admission cutoff expired; no third-node boot or topology confirmation occurred.",
   "http_observation": {
@@ -35,7 +35,14 @@
   "normal_certificate_rotation_unchanged": true,
   "topology_repairs_applied": false,
   "clock_reset": false,
-  "compute_parking": "In progress; not yet claimed stopped",
+  "compute_parking": {
+    "host_state": "stopped",
+    "guests": "fresh guests clean shutdown; retained3 remained off",
+    "forced_shutdown": false,
+    "observed_utc": "2026-11-12T19:49:27.575177+00:00",
+    "autostop": "preserved"
+  },
   "availability_verdict": "Not graded; no outage SLA",
-  "scope": "Exploratory partial onboarding on the pinned release; not full fresh qualification or production support."
+  "scope": "Exploratory partial onboarding on the pinned release; not full fresh qualification or production support.",
+  "next_inventory_captured": true
 }
