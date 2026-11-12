@@ -326,6 +326,59 @@ class PrepareSerialRuntimeTests(unittest.TestCase):
             self.assertNotEqual(refused.returncode, 0)
             self.assertEqual(list(remote.iterdir()), [])
 
+    def test_generated_confirmation_imports_local_and_remote_receipt_dependencies(self):
+        source = (self.output / "confirm-topology.py").read_text()
+        tree = ast.parse(source)
+
+        # Execute the generated module's real local import block, then run its
+        # inserted receipt-validation fragment against a private temp receipt.
+        namespace = {"__builtins__": __builtins__}
+        for statement in tree.body:
+            if isinstance(statement, (ast.Import, ast.ImportFrom)):
+                if isinstance(statement, ast.ImportFrom) and statement.module == "common":
+                    break
+                exec(compile(ast.Module(body=[statement], type_ignores=[]),
+                             "generated-confirm-imports.py", "exec"), namespace)
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            consumed = {"status": "Passed", "node": "master-1",
+                        "csr": "serving-master-1", "uid": "uid-1"}
+            (root / "serving-consumed-master-1.json").write_text(json.dumps(consumed))
+            namespace.update({"HERE": root, "consumed": consumed,
+                              "serving": {"name": "serving-master-1", "uid": "uid-1"},
+                              "node": "master-1", "serving_receipts": {}})
+            start = source.index("    receipt_path = HERE / (\"serving-consumed-\" + node")
+            end = source.index("serving_receipt_hashes =", start)
+            fragment = "\n".join(line[4:] if line.startswith("    ") else line
+                                  for line in source[start:end].splitlines())
+            exec(compile(fragment, "generated-confirm-local-receipt-gate.py", "exec"),
+                 namespace)
+            self.assertEqual(namespace["serving_receipts"]["master-1"]["sha256"],
+                             hashlib.sha256((root / "serving-consumed-master-1.json").read_bytes()).hexdigest())
+
+        # Extract the generated remote script expression without executing it,
+        # then execute only its import and receipt-hash decode lines locally.
+        script_assignment = next(node for node in ast.walk(tree)
+                                 if isinstance(node, ast.Assign)
+                                 and any(isinstance(target, ast.Name) and target.id == "script"
+                                         for target in node.targets))
+        script_env = {
+            "base64": __import__("base64"), "json": json,
+            "marker_hash": "marker-hash", "approval_payload": "[]",
+            "execution_authorization_sha256": "auth-hash",
+            "serving_receipt_hashes": {"master-1": "a" * 64, "master-2": "b" * 64},
+        }
+        remote_script = eval(compile(ast.Expression(script_assignment.value),
+                                     "generated-confirm-remote-template.py", "eval"),
+                             {"__builtins__": {}}, script_env)
+        decode_line = next(line for line in remote_script.splitlines()
+                           if line.startswith("serving_receipt_sha256="))
+        remote_namespace = {}
+        exec(remote_script.splitlines()[0] + "\n" + decode_line,
+             remote_namespace)
+        self.assertEqual(remote_namespace["serving_receipt_sha256"],
+                         script_env["serving_receipt_hashes"])
+
     def test_duration_bound_cutoffs_and_fixed_reserves_are_preserved(self):
         second = (self.output / "start-second-add.py").read_text()
         self.assertIn("seconds=7200", second)  # 10,800 observation minus 3,600 seconds.

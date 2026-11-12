@@ -382,6 +382,8 @@ with os.fdopen(fd,'w') as stream:json.dump(receipt,stream,sort_keys=True);stream
     files['prepare-join-media.py'] = join_media
 
     confirm = files['confirm-topology.py']
+    confirm = replace_once(confirm, 'import base64\nimport glob\n',
+        'import base64\nimport glob\nimport os\n')
     confirm = replace_once(confirm, 'from common import HERE, host_python, save\n',
         'from common import HERE, host_python, save, PROTOCOL\n'
         'from http_start_evidence import resolve_http_start\n'
@@ -446,6 +448,9 @@ with os.fdopen(fd,'w') as stream:json.dump(receipt,stream,sort_keys=True);stream
         'staged_serving = host_python(stage_script, 45)\n'
         'assert staged_serving == {\'files\': serving_receipt_hashes}\n'
         'approval_payload =')
+    confirm = replace_once(confirm,
+        "script = r'''import datetime as dt,hashlib,json,os,pathlib,subprocess, time",
+        "script = r'''import base64,datetime as dt,hashlib,json,os,pathlib,subprocess, time")
     confirm = replace_once(confirm,
         "approval_bundle=json.loads(__import__('base64').b64decode('APPROVAL_PAYLOAD'))",
         "approval_bundle=json.loads(__import__('base64').b64decode('APPROVAL_PAYLOAD'))\n"
