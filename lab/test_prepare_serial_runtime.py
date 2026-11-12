@@ -88,6 +88,7 @@ class PrepareSerialRuntimeTests(unittest.TestCase):
                 ("shared/observation_protocol.py", "observation_protocol.py"),
                 ("shared/retained_inventory.py", "retained_inventory.py"),
                 ("shared/restore_retained_storage.py", "restore_retained_storage.py"),
+                ("shared/serial_ssh_transport.py", "serial_ssh_transport.py"),
                 ("generator/prepare_serial_runtime.py", "prepare_serial_runtime.py"),
             )
         })

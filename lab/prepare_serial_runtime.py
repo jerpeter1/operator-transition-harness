@@ -124,6 +124,7 @@ def build_run(output, run, duration_seconds, *, lab=LAB):
                      ('shared/observation_protocol.py','observation_protocol.py'),
                      ('shared/retained_inventory.py','retained_inventory.py'),
                      ('shared/restore_retained_storage.py','restore_retained_storage.py'),
+                     ('shared/serial_ssh_transport.py','serial_ssh_transport.py'),
                      ('generator/prepare_serial_runtime.py','prepare_serial_runtime.py')]:
         origins[key]=hashlib.sha256((lab/name).read_bytes()).hexdigest()
 
@@ -133,6 +134,9 @@ def build_run(output, run, duration_seconds, *, lab=LAB):
                 .replace("ROOT/'repos/transition-readiness/lab/fresh-retained-run'", "HERE/'guards'"))
 
     files = {name: transform(text) for name, text in source_files.items()}
+    # Keep the historical transport template frozen. This reviewed successor
+    # quotes OpenSSH configuration paths without changing the pinned trust.
+    files['remote.py']=(lab/'serial_ssh_transport.py').read_text()
     guards = {name: transform(text) for name, text in guard_sources.items()}
     digest = protocol_sha256(protocol)
     binding = binding_source(protocol)

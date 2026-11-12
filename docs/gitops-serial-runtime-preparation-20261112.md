@@ -50,3 +50,12 @@ can start only if its full duration plus20minutes fits before the unchanged park
 start. Setup-only parking/resume remains separate from the measured case. Full
 fresh GITOPS01, separate drift/ArgoHA, final reporting and graceful parking remain
 required; this source preparation proves none of those live outcomes.
+
+During setup, strict SSH checking refused a known-hosts filename containing spaces.
+A read-only connection with the original pinned path confirmed the unchanged
+ED25519 server identity. The reviewed successor transport quotes OpenSSH config
+paths while retaining strict checking, authentication options and key records.
+The historical adapter remains frozen. Reproducible source comparison changed
+only the generated transport; inventory, window, credentials and declaration
+were preserved. The refusal occurred before remote preparation or any guest boot.
+Four focused transport checks and eleven generated-runtime checks passed.
