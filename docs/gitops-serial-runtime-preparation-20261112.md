@@ -1,9 +1,10 @@
 # Isolated serial runtime preparation — November12
 
-The next attempt has source prepared under the distinct identity
-`gitops-full-20261112-serial3h`; no new cluster, observer, volume or guest has been
-started. The current7,200-second attempt remains unchanged and Incomplete before
-topology confirmation. Its natural-end collector still owns the19:46 finish.
+The isolated successor uses the distinct identity
+`gitops-full-20261112-serial3h`. At initial source preparation no volume, guest or
+observer had started; subsequent setup is recorded below. The previous attempt
+remains Incomplete before topology confirmation. Its original 7,200-second probe
+finished naturally at 19:46 UTC with 7,200 successful requests and no missing slots.
 
 `lab/prepare_serial_runtime.py` reproducibly prepares an exclusive private source
 directory from the preserved runtime hashes and reviewed host guards. The new
@@ -35,7 +36,8 @@ The prior owned200-GiB XFS volume is preserved. A separate helper can only verif
 and remount its exact existing serial/UUID at the original mountpoint; it has no
 format fallback or permission-change operation. A next-run owned volume uses a
 distinct attachment hint and refuses occupied hints without matching provenance.
-No storage operation has been executed by this preparation.
+Initial source preparation performed no storage operation; subsequent guarded
+setup is recorded below.
 
 Focused validation covers the declaration, mixed inventory, read-only storage
 restore and generated runtime, including actual generated guard behavior and
@@ -43,9 +45,9 @@ embedded HTTP Python. A same-date path substitution issue was caught in a
 source-only preview, corrected and regression-tested before any execution. That
 preview is preserved separately; it is not a test attempt or a qualification result.
 
-Required next steps are natural completion/current evidence collection, graceful
-shutdown and offline inventory capture, verified cloud stop and old deadline-guard
-exit, then reviewed next-run storage/host bindings and setup. The3-hour observation
+The previous attempt completed natural observation, graceful shutdown, offline
+inventory capture, verified cloud stop and old deadline-guard exit before the next
+window began. Those receipts allowed next-run storage/host bindings and setup. The3-hour observation
 can start only if its full duration plus20minutes fits before the unchanged parking
 start. Setup-only parking/resume remains separate from the measured case. Full
 fresh GITOPS01, separate drift/ArgoHA, final reporting and graceful parking remain
@@ -58,4 +60,18 @@ paths while retaining strict checking, authentication options and key records.
 The historical adapter remains frozen. Reproducible source comparison changed
 only the generated transport; inventory, window, credentials and declaration
 were preserved. The refusal occurred before remote preparation or any guest boot.
-Four focused transport checks and eleven generated-runtime checks passed.
+Six focused transport checks and eleven generated-runtime checks passed.
+
+A second pre-staging refusal exposed the remote-shell argument-size limit. The
+successor now streams the script through fixed `bash -s` stdin; it preserves pinned
+trust, authentication options and command-hash logging. A >200-KB regression check
+and local Bash execution cover the change. Reproducible comparison again changed
+only `remote.py`; prior source and manifest revisions were archived privately.
+Read-only verification proved remote preparation absent before the corrected run.
+
+Actual setup subsequently completed: the previous XFS pool was restored without
+formatting, the separate owned volume was mounted, retained hardware was checked,
+and fresh SNO installer inputs were prepared. The resource observer and single
+installer-image build launched at 20:24 UTC. This is setup evidence; no transition
+acceptance follows from it. The initial window retains its original 23:32 UTC
+parking start and 23:47 UTC graceful-stop deadline.
