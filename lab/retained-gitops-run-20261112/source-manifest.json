@@ -118,6 +118,11 @@
       "binding": "Exact private runtime source"
     },
     {
+      "file": "finish-sno-setup.py",
+      "sha256": "6bba946260c66f4f393ae5951477be8a0e388b038b36df623a4bd54f4dbdf7f3",
+      "binding": "Exact private runtime source"
+    },
+    {
       "file": "follow-install.py",
       "sha256": "14a4a36b68128e8d63c11aec3d7c3ecfd6ff951977cf1169f30d376c7d1a14df",
       "binding": "Exact private runtime source"
