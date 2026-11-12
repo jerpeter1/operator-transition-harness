@@ -13,6 +13,23 @@ monitor = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(monitor)
 
 class RecordTests(unittest.TestCase):
+    def _active_run(self, directory):
+        run = Path(directory) / 'gitops-full-20261112'
+        run.mkdir()
+        (run / 'prepared-inputs.json').write_text(json.dumps({
+            'prepared': True, 'guest_definitions_changed': False, 'addition_resources_created': False,
+            'plan': {'run': 'gitops-full-20261112',
+                     'fixture_model': 'Fresh OS installations on exact retained virtual hardware'},
+        }))
+        (run / 'boot-sno.json').write_text(json.dumps({
+            'new_sno_running': True, 'domain_uuid_bound': True, 'fresh_os_on_retained_hardware': True,
+            'added_guest_definitions_unchanged': True, 'old_disks_untouched': True,
+        }))
+        (run / 'window.json').write_text(json.dumps({
+            'started_utc': '2026-11-12T15:00:00Z', 'deadline_utc': '2026-11-12T19:00:00Z',
+        }))
+        return run
+
     def test_aws_failure_retains_observation_time_and_project_results(self):
         base = {'host': {'state': 'stopped', 'observed_at': '2026-11-05T14:37:00Z'},
                 'project': {'observed_at': '2026-11-05T14:33:00Z'}, 'http': {'successful_samples': 600}}
@@ -125,7 +142,7 @@ class RecordTests(unittest.TestCase):
             terminal = monitor.active_attempt_record(run, now_at=now)
             self.assertEqual(terminal['stage'], 'SNO installed; qualification pending')
             self.assertEqual(terminal['observed_at'], '2026-11-12T15:30:00Z')
-            self.assertEqual(terminal['scope'], 'Initial SNO only; no full-case qualification claim.')
+            self.assertEqual(terminal['scope'], 'Current attempt stage only; no full-case qualification claim.')
 
     def test_active_attempt_unknown_for_stale_or_unverified_installer_state(self):
         now = monitor.dt.datetime.fromisoformat('2026-11-12T16:00:00+00:00')
@@ -157,6 +174,122 @@ class RecordTests(unittest.TestCase):
             unverified = monitor.active_attempt_record(run, now_at=now)
             self.assertEqual(unverified['stage'], 'Unknown · verification needed')
             self.assertEqual(unverified['observed_at'], latest['observed_utc'])
+
+    def test_active_attempt_reports_single_node_qualification_from_exact_dated_receipts(self):
+        now = monitor.dt.datetime.fromisoformat('2026-11-12T16:00:00+00:00')
+        with tempfile.TemporaryDirectory() as directory:
+            run = self._active_run(directory)
+            receipts = {
+                'fresh-sno-ready.json': {'status': 'Passed', 'nodes': 1, 'etcd_voters': 1,
+                                         'observed_utc': '2026-11-12T15:50:00Z'},
+                'latest-platform-qualification.json': {'snapshot_prerequisites_pass': True,
+                    'failures': [], 'expected_nodes': 1, 'observed_utc': '2026-11-12T15:55:00Z'},
+                'latest-etcd-health.json': {'status': 'Passed', 'members': 1, 'voters': 1,
+                    'learners': 0, 'healthy_endpoints': 1, 'observed_utc': '2026-11-12T15:56:00Z'},
+            }
+            for name, value in receipts.items():
+                (run / name).write_text(json.dumps(value))
+            result = monitor.active_attempt_record(run, now_at=now)
+            self.assertEqual(result['stage'], 'Fresh SNO qualified; GitOps baseline pending')
+            self.assertEqual(result['observed_at'], '2026-11-12T15:56:00+00:00')
+            self.assertTrue(result['added_node_provisioning_not_started'])
+            self.assertNotIn('member_names', json.dumps(result))
+
+            receipts['latest-etcd-health.json']['healthy_endpoints'] = 2
+            (run / 'latest-etcd-health.json').write_text(json.dumps(receipts['latest-etcd-health.json']))
+            invalid = monitor.active_attempt_record(run, now_at=now)
+            self.assertEqual(invalid['stage'], 'Unknown · verification needed')
+            self.assertIsNone(invalid['added_node_provisioning_not_started'])
+
+            receipts['latest-etcd-health.json']['healthy_endpoints'] = 1
+            receipts['latest-platform-qualification.json']['observed_utc'] = '2026-11-12T16:00:01Z'
+            (run / 'latest-etcd-health.json').write_text(json.dumps(receipts['latest-etcd-health.json']))
+            (run / 'latest-platform-qualification.json').write_text(json.dumps(receipts['latest-platform-qualification.json']))
+            future = monitor.active_attempt_record(run, now_at=now)
+            self.assertEqual(future['stage'], 'Unknown · verification needed')
+
+    def test_active_attempt_reports_baseline_only_with_current_pinned_nonha_fixture(self):
+        now = monitor.dt.datetime.fromisoformat('2026-11-12T16:00:00+00:00')
+        with tempfile.TemporaryDirectory() as directory:
+            run = self._active_run(directory)
+            (run / 'fresh-sno-ready.json').write_text(json.dumps({
+                'status': 'Passed', 'nodes': 1, 'etcd_voters': 1,
+                'observed_utc': '2026-11-12T15:50:00Z',
+            }))
+            (run / 'latest-platform-qualification.json').write_text(json.dumps({
+                'snapshot_prerequisites_pass': True, 'failures': [], 'expected_nodes': 1,
+                'observed_utc': '2026-11-12T15:55:00Z',
+            }))
+            (run / 'latest-etcd-health.json').write_text(json.dumps({
+                'status': 'Passed', 'members': 1, 'voters': 1, 'learners': 0,
+                'healthy_endpoints': 1, 'observed_utc': '2026-11-12T15:56:00Z',
+            }))
+            (run / 'baseline-http-first600.json').write_text(json.dumps({
+                'accepted': True, 'complete': True, 'window_seconds': 600,
+                'expected_slots': 600, 'recorded_samples': 600, 'failed_samples': 0,
+                'missing_slots': 0, 'duplicate_slots': 0, 'observed_utc': '2026-11-12T15:58:00Z',
+                'raw_samples': [{'must_not_escape': 'private'}],
+            }))
+            fixture = {'ready': True, 'ha_enabled': False,
+                       'application_revision': '96585cb6460c3f85142197a808fe51c577525e97',
+                       'expected_body_sha256': 'caca1e3d4ec63e9e388b25784ad9af21e7ce341bbb0054b86f8b7cb3daf1d34c',
+                       'observed_utc': '2026-11-12T15:58:30Z', 'url': 'private-url'}
+            (run / 'current-fixture-ready.json').write_text(json.dumps(fixture))
+            accepted = monitor.active_attempt_record(run, now_at=now)
+            self.assertEqual(accepted['stage'], 'First baseline accepted; additions pending')
+            self.assertEqual(accepted['observed_at'], '2026-11-12T15:58:30+00:00')
+            self.assertTrue(accepted['added_node_provisioning_not_started'])
+            self.assertNotIn('private-url', json.dumps(accepted))
+            self.assertNotIn('must_not_escape', json.dumps(accepted))
+
+            fixture['observed_utc'] = '2026-11-12T16:00:01Z'
+            (run / 'current-fixture-ready.json').write_text(json.dumps(fixture))
+            future_fixture = monitor.active_attempt_record(run, now_at=now)
+            self.assertEqual(future_fixture['stage'], 'Unknown · verification needed')
+            fixture['observed_utc'] = '2026-11-12T15:58:30Z'
+            fixture['ha_enabled'] = True
+            (run / 'current-fixture-ready.json').write_text(json.dumps(fixture))
+            ha = monitor.active_attempt_record(run, now_at=now)
+            self.assertEqual(ha['stage'], 'Fresh SNO qualified; GitOps baseline pending')
+            self.assertTrue(ha['added_node_provisioning_not_started'])
+
+    def test_first_mutation_marker_precedes_baseline_and_malformed_marker_is_unknown(self):
+        now = monitor.dt.datetime.fromisoformat('2026-11-12T16:00:00+00:00')
+        with tempfile.TemporaryDirectory() as directory:
+            run = self._active_run(directory)
+            baseline = {'accepted': True, 'complete': True, 'window_seconds': 600,
+                        'expected_slots': 600, 'recorded_samples': 600, 'failed_samples': 0,
+                        'missing_slots': 0, 'duplicate_slots': 0,
+                        'observed_utc': '2026-11-12T15:55:00Z'}
+            (run / 'baseline-http-first600.json').write_text(json.dumps(baseline))
+            (run / 'current-fixture-ready.json').write_text(json.dumps({
+                'ready': True, 'ha_enabled': False,
+                'application_revision': '96585cb6460c3f85142197a808fe51c577525e97',
+                'expected_body_sha256': 'caca1e3d4ec63e9e388b25784ad9af21e7ce341bbb0054b86f8b7cb3daf1d34c',
+                'observed_utc': '2026-11-12T15:54:00Z',
+            }))
+            (run / 'first-mutation.json').write_text(json.dumps({
+                'run': 'gitops-full-20261112', 'first_mutation_utc': '2026-11-12T15:59:00Z',
+                'prior_observation_interrupted': False, 'gates': {'baseline': baseline},
+                'private_process_data': 'must not escape',
+            }))
+            started = monitor.active_attempt_record(run, now_at=now)
+            self.assertEqual(started['stage'], 'Node-addition phase started; qualification pending')
+            self.assertEqual(started['observed_at'], '2026-11-12T15:59:00Z')
+            self.assertFalse(started['added_node_provisioning_not_started'])
+            self.assertNotIn('private_process_data', json.dumps(started))
+
+            marker = json.loads((run / 'first-mutation.json').read_text())
+            marker['run'] = 'other-run'
+            (run / 'first-mutation.json').write_text(json.dumps(marker))
+            malformed = monitor.active_attempt_record(run, now_at=now)
+            self.assertEqual(malformed['stage'], 'Unknown · verification needed')
+            self.assertIsNone(malformed['added_node_provisioning_not_started'])
+
+            (run / 'first-mutation.json').write_text('{broken')
+            broken = monitor.active_attempt_record(run, now_at=now)
+            self.assertEqual(broken['stage'], 'Unknown · verification needed')
+            self.assertIsNone(broken['added_node_provisioning_not_started'])
 
     def test_live_host_refresh_never_reintroduces_old_installer_checkpoint(self):
         record = {'schema_version': 2, 'host': {'state': 'stopped', 'observed_at': 'old'},

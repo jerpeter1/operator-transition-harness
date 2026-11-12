@@ -663,7 +663,7 @@ def active_attempt_record(run_directory, *, now_at=None):
         'observed_at': None,
         'deadline_at': None,
         'added_node_provisioning_not_started': None,
-        'scope': 'Initial SNO only; no full-case qualification claim.',
+        'scope': 'Current attempt stage only; no full-case qualification claim.',
     }
     try:
         prepared = json.loads((run_directory / 'prepared-inputs.json').read_text())
@@ -684,6 +684,93 @@ def active_attempt_record(run_directory, *, now_at=None):
         if deadline <= started:
             return record
         record['deadline_at'] = window['deadline_utc']
+
+        def receipt(name):
+            value = json.loads((run_directory / name).read_text())
+            if not isinstance(value, dict):
+                raise ValueError(name + ' must contain an object')
+            return value
+
+        def exact_healthy_600(value):
+            return (value.get('accepted') is True and value.get('complete') is True
+                    and all(type(value.get(key)) is int and value[key] == expected
+                            for key, expected in (
+                                ('window_seconds', 600), ('expected_slots', 600),
+                                ('recorded_samples', 600), ('failed_samples', 0),
+                                ('missing_slots', 0), ('duplicate_slots', 0))))
+
+        def phase_time(value, label):
+            stamp = _utc(value, label)
+            if stamp > now_at:
+                raise ValueError(label + ' is in the future')
+            return stamp
+
+        # Once present, the first-mutation marker is authoritative. A malformed
+        # marker must not fall back to an earlier phase or imply no additions.
+        marker_path = run_directory / 'first-mutation.json'
+        if marker_path.exists() or marker_path.is_symlink():
+            if marker_path.is_symlink() or not marker_path.is_file():
+                return record
+            marker = receipt('first-mutation.json')
+            baseline = marker.get('gates', {}).get('baseline') if isinstance(marker.get('gates'), dict) else None
+            if (marker.get('run') != plan.get('run') or marker.get('prior_observation_interrupted') is not False
+                    or not isinstance(baseline, dict) or not exact_healthy_600(baseline)):
+                return record
+            mutated = phase_time(marker.get('first_mutation_utc'), 'first mutation time')
+            baseline_at = phase_time(baseline.get('observed_utc'), 'accepted baseline time')
+            if baseline_at > mutated:
+                return record
+            record.update({
+                'stage': 'Node-addition phase started; qualification pending',
+                'observed_at': marker['first_mutation_utc'],
+                'added_node_provisioning_not_started': False,
+            })
+            return record
+
+        # The first workload baseline is a separate phase and requires both
+        # the accepted sample receipt and current pinned, non-HA fixture proof.
+        baseline_path = run_directory / 'baseline-http-first600.json'
+        if baseline_path.exists():
+            baseline = receipt('baseline-http-first600.json')
+            fixture = receipt('current-fixture-ready.json')
+            if (exact_healthy_600(baseline) and fixture.get('ready') is True
+                    and fixture.get('ha_enabled') is False
+                    and fixture.get('application_revision') == '96585cb6460c3f85142197a808fe51c577525e97'
+                    and fixture.get('expected_body_sha256') == 'caca1e3d4ec63e9e388b25784ad9af21e7ce341bbb0054b86f8b7cb3daf1d34c'):
+                baseline_at = phase_time(baseline.get('observed_utc'), 'first baseline time')
+                fixture_at = phase_time(fixture.get('observed_utc'), 'fixture qualification time')
+                record.update({
+                    'stage': 'First baseline accepted; additions pending',
+                    'observed_at': max(baseline_at, fixture_at).isoformat(),
+                    'added_node_provisioning_not_started': True,
+                })
+                return record
+
+        # Prefer the latest timestamp among the actual SNO and single-node
+        # qualification receipts; never stamp this phase with collection time.
+        sno_path = run_directory / 'fresh-sno-ready.json'
+        if sno_path.exists():
+            sno = receipt('fresh-sno-ready.json')
+            platform = receipt('latest-platform-qualification.json')
+            etcd = receipt('latest-etcd-health.json')
+            if (sno.get('status') == 'Passed' and type(sno.get('nodes')) is int and sno['nodes'] == 1
+                    and type(sno.get('etcd_voters')) is int and sno['etcd_voters'] == 1
+                    and platform.get('snapshot_prerequisites_pass') is True
+                    and platform.get('failures') == []
+                    and type(platform.get('expected_nodes')) is int and platform['expected_nodes'] == 1
+                    and etcd.get('status') == 'Passed'
+                    and all(type(etcd.get(key)) is int and etcd[key] == expected for key, expected in (
+                        ('members', 1), ('voters', 1), ('learners', 0), ('healthy_endpoints', 1)))):
+                stamps = [phase_time(sno.get('observed_utc'), 'fresh SNO qualification time'),
+                          phase_time(platform.get('observed_utc'), 'single-node platform time'),
+                          phase_time(etcd.get('observed_utc'), 'single-voter etcd time')]
+                record.update({
+                    'stage': 'Fresh SNO qualified; GitOps baseline pending',
+                    'observed_at': max(stamps).isoformat(),
+                    'added_node_provisioning_not_started': True,
+                })
+                return record
+
         latest = json.loads((run_directory / 'latest-install.json').read_text())
         observed = _utc(latest['observed_utc'], 'fresh SNO installer observation')
         record['observed_at'] = latest['observed_utc']
