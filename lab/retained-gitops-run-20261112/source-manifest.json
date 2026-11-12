@@ -258,6 +258,11 @@
       "binding": "Exact private runtime source"
     },
     {
+      "file": "start-first-add.py",
+      "sha256": "9a1b4e0bedd1633271af8dc83c5b8b1b7018b9ab33d02371fa771c7043251b40",
+      "binding": "Exact private runtime source"
+    },
+    {
       "file": "start-ha-http.py",
       "sha256": "b9e6b315760cdfe689b49b6c338ad692637ddf8854c5243073d8d61f4a72f20e",
       "binding": "Exact private runtime source"
@@ -285,6 +290,11 @@
     {
       "file": "summarize-active-http.py",
       "sha256": "fae3f94b461a78b13f00642aacf129e8773b4b065862dcc41a4fa8c682aa5788",
+      "binding": "Exact private runtime source"
+    },
+    {
+      "file": "update-boot-guard.py",
+      "sha256": "9d422936f6739661e599d4504978a76b3aa8f363c4c11ed80f27b9bd0b522e4d",
       "binding": "Exact private runtime source"
     },
     {

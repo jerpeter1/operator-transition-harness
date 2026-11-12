@@ -233,7 +233,7 @@ def validate_plan(plan):
             and plan.get('bridge') == 'gobasebm', 'Plan does not contain exactly three retained guests')
     for i, node in enumerate(plan['nodes']):
         vcpus, memory_mib, disk_gib = expected_profile(i)
-        name = 'gobase_master_' + str(i)
+        name = 'master-' + str(i)
         expected_paths = {
             'disk_path': str(POOL / (name + '.qcow2')),
             'nvram_path': str(POOL / (name + '-VARS.fd')),

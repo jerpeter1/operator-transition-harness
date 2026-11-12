@@ -17,13 +17,14 @@ def sample_plan():
     for index in range(3):
         vcpus, memory_mib, disk_gib = expected_profile(index)
         name = f'gobase_master_{index}'
+        storage_name = f'master-{index}'
         nodes.append({'name': name, 'hostname': f'master-{index}', 'mac': f'52:54:00:00:00:{index + 1:02x}',
                       'ip': f'192.168.112.{80 + index}', 'vcpus': vcpus,
                       'memory_mib': memory_mib, 'disk_gib': disk_gib,
-                      'disk_path': str(POOL / (name + '.qcow2')),
-                      'nvram_path': str(POOL / (name + '-VARS.fd')),
-                      'serial_log': str(POOL / (name + '-serial0.log')),
-                      'media_path': str(POOL / (name + '.iso'))})
+                      'disk_path': str(POOL / (storage_name + '.qcow2')),
+                      'nvram_path': str(POOL / (storage_name + '-VARS.fd')),
+                      'serial_log': str(POOL / (storage_name + '-serial0.log')),
+                      'media_path': str(POOL / (storage_name + '.iso'))})
     return {'run': RUN, 'fixture_model': 'Fresh OS installations on exact retained virtual hardware',
             'cluster': 'gobase', 'pool_root': str(POOL), 'bridge': 'gobasebm',
             'old_domains_retained_offline': ['ostest_master_0', 'ostest_master_1', 'ostest_master_2'],
@@ -58,6 +59,10 @@ class AddedNodePreflightTests(unittest.TestCase):
         changed['nodes'][0]['vcpus'] = 4
         with self.assertRaisesRegex(GuardError, 'hardware/address/storage plan changed'):
             validate_plan(changed)
+
+    def test_domain_named_disk_path_does_not_match_hostname_based_producer(self):
+        plan=sample_plan();plan['nodes'][1]['disk_path']=str(POOL/'gobase_master_1.qcow2')
+        with self.assertRaisesRegex(GuardError,'hardware/address/storage plan changed'):validate_plan(plan)
 
     def test_pre_add_receipts_require_baseline_and_exact_fresh_platform_and_etcd_counts(self):
         stamp = validate_pre_add_receipts(self.marker, self.baseline, self.platform, self.etcd,
