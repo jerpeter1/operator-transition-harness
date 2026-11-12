@@ -153,6 +153,11 @@
       "binding": "Exact private runtime source"
     },
     {
+      "file": "prepare-gitops-baseline.py",
+      "sha256": "3341c52d7ffa08b8a92376150d0efc701c00f00fd1c413413981d7797765aa39",
+      "binding": "Exact private runtime source"
+    },
+    {
       "file": "prepare-host.py",
       "sha256": "ca0001212591171429953c85fe0118dd26b7b0adfa81d563c6e3937f6e544f6c",
       "binding": "Exact private runtime source"
@@ -176,6 +181,11 @@
       "file": "qualify-routing.py",
       "sha256": "72a0b76e43f60b7d74608aef7dab60a4dcdf166a43ae0866152f62e44862eac3",
       "binding": "Exact private runtime source"
+    },
+    {
+      "file": "remote.py",
+      "sha256": "c0c2f1ac191ee9464e9c80fbe7693f1bdf27a9f78c47bc5f2315fdcc479efa05",
+      "binding": "Safe external-binding transport; private SSH adapter excluded"
     },
     {
       "file": "run-gitops-02.py",
@@ -251,11 +261,6 @@
       "file": "watch-topology.py",
       "sha256": "f85a2a34732453fe26893ed0f0ce4397d49624e8c318f48f908bd3dfee7aa28d",
       "binding": "Exact private runtime source"
-    },
-    {
-      "file": "remote.py",
-      "sha256": "c0c2f1ac191ee9464e9c80fbe7693f1bdf27a9f78c47bc5f2315fdcc479efa05",
-      "binding": "Safe external-binding transport; private SSH adapter excluded"
     }
   ]
 }
