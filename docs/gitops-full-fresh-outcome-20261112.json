@@ -1,0 +1,41 @@
+{
+  "run": "gitops-full-20261112",
+  "reported_utc": "2026-11-12T19:49:07.727142+00:00",
+  "full_GITOPS_01_status": "Incomplete",
+  "reason": "The original third-node admission cutoff expired; no third-node boot or topology confirmation occurred.",
+  "http_observation": {
+    "coverage": "Complete sampled window",
+    "samples": 7200,
+    "failed_requests": 0,
+    "content_mismatches": 0,
+    "missing_scheduled_samples": 0,
+    "window_started_utc": "2026-11-12T17:46:00.102004+00:00",
+    "window_finished_utc": "2026-11-12T19:46:00.102829+00:00",
+    "raw_sha256": "b4f3f8aab5c28dae982124595ba277855176258230187a95c6e6d75cdacecdb4"
+  },
+  "resource_observations": {
+    "samples": 256,
+    "first_observed_utc": "2026-11-12T17:38:14.348448+00:00",
+    "last_observed_utc": "2026-11-12T19:45:51.273873+00:00",
+    "maximum_sample_gap_seconds": 30.029235,
+    "all_recorded_host_floors_pass": true,
+    "minimum_host_available_mib": 21033.2890625,
+    "minimum_root_free_gib": 105.9551773071289,
+    "minimum_pool_free_gib": 135.13765335083008
+  },
+  "case_components": {
+    "first600_baseline": "Accepted",
+    "first_added_node_native_enrollment": "Verified and consumed",
+    "exact_two_node_platform_and_voters": "Passed after native recovery, late for admission",
+    "third_node_boot": "Not attempted",
+    "topology_confirmation": "Not attempted",
+    "fresh_GITOPS_02": "Unrun",
+    "fresh_GITOPS_03": "Unrun"
+  },
+  "normal_certificate_rotation_unchanged": true,
+  "topology_repairs_applied": false,
+  "clock_reset": false,
+  "compute_parking": "In progress; not yet claimed stopped",
+  "availability_verdict": "Not graded; no outage SLA",
+  "scope": "Exploratory partial onboarding on the pinned release; not full fresh qualification or production support."
+}
