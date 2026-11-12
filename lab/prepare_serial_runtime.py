@@ -1,0 +1,352 @@
+#!/usr/bin/env python3
+"""Build an isolated, declared serial run from the preserved source bundle.
+
+This prepares source only. It never contacts a host, starts an observer, creates
+storage, or boots a guest. Existing run directories are never reused.
+"""
+import argparse
+import ast
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+
+from observation_protocol import make_protocol, protocol_sha256
+
+LAB = Path(__file__).resolve().parent
+OLD_RUN = 'gitops-full-20261112'
+OLD_REMOTE = '/home/ec2-user/gitops-full-gobase-20261112'
+HISTORICAL_ONLY = {
+    'await-two-node-health-extension.py', 'await-two-node-health-final-window.py',
+    'continue-first-add.py', 'finish-observed-two-node-health.py',
+    'finish-sno-setup.py', 'record-cutoff-outcome.py', 'update-boot-guard.py',
+    'follow-original-http-completion.py',
+}
+GUARDS = {
+    'safe_storage.py', 'mount_storage.py', 'init_retained.py', 'boot_sno.py',
+    'boot_added.py', 'resume_sno.py', 'rollover_setup_window.py', 'cloud_storage.py',
+}
+EVALUATION_FILES = {
+    'check-gitops-01-convergence.py', 'check-baseline.py', 'qualify-sno.py',
+    'summarize-transition-http.py', 'gitops-01-contract.json',
+}
+
+
+def replace_once(source, old, new):
+    if source.count(old) != 1:
+        raise ValueError('Source anchor changed: ' + old[:90])
+    return source.replace(old, new, 1)
+
+
+def binding_source(protocol):
+    digest = protocol_sha256(protocol)
+    return f'''"""Immutable declaration binding for this generated source bundle."""
+import json,hashlib
+from pathlib import Path
+from observation_protocol import load_protocol, protocol_sha256, validate_header
+EXPECTED_SHA256 = {digest!r}
+EXPECTED_RUN = {protocol['run']!r}
+EXPECTED_REMOTE = {protocol['remote_root']!r}
+
+def verify(directory):
+    directory = Path(directory)
+    p = load_protocol(directory / 'run-protocol.json')
+    assert protocol_sha256(p) == EXPECTED_SHA256 and p['run'] == EXPECTED_RUN, 'Declaration changed or belongs to another run'
+    if str(directory.resolve()) != EXPECTED_REMOTE:
+        manifest_path=directory/'generated-source-manifest.json'
+        assert manifest_path.is_file() and not manifest_path.is_symlink(), 'Generated source manifest missing'
+        manifest=json.loads(manifest_path.read_text())
+        assert manifest['run']==EXPECTED_RUN and manifest['observation_protocol_sha256']==EXPECTED_SHA256, 'Generated source context differs'
+        for name,digest in manifest['files'].items():
+            relative=Path(name)
+            assert not relative.is_absolute() and '..' not in relative.parts, 'Invalid generated source path'
+            source=directory/relative
+            assert source.is_file() and not source.is_symlink() and hashlib.sha256(source.read_bytes()).hexdigest()==digest, 'Generated source changed: '+name
+    for name in ('plan.json', 'first-mutation.json', 'http-process.json', 'case-events-progress.json'):
+        path = directory / name
+        if path.exists() or path.is_symlink():
+            assert path.is_file() and not path.is_symlink(), 'Invalid bound receipt: ' + name
+            receipt = json.loads(path.read_text())
+            assert receipt.get('observation_protocol_sha256') == EXPECTED_SHA256, 'Receipt declaration differs: ' + name
+            if 'run' in receipt:
+                assert receipt['run'] == EXPECTED_RUN, 'Receipt belongs to another run'
+    header_path = directory / 'http-continuous.jsonl'
+    if header_path.exists():
+        header = json.loads(header_path.read_text().splitlines()[0])
+        validate_header(p, header, declared_sha256=EXPECTED_SHA256)
+    marker_path = directory / 'first-mutation.json'
+    if marker_path.exists() and (directory / 'window.json').exists():
+        marker = json.loads(marker_path.read_text())
+        assert marker['gates']['window'] == json.loads((directory / 'window.json').read_text()), 'Original case window changed'
+    return p
+
+def verify_retained_inputs(directory):
+    from retained_inventory import canonical_sha256
+    directory=Path(directory)
+    for name in ('retained-input-plan.json','retained-input-receipt.json'):
+        path=directory/name
+        assert path.is_file() and not path.is_symlink(), 'Verified offline inventory missing'
+    plan=json.loads((directory/'retained-input-plan.json').read_text())
+    receipt=json.loads((directory/'retained-input-receipt.json').read_text())
+    assert receipt['schema']=='retained-inventory-receipt-v1' and receipt['output_plan_sha256']==canonical_sha256(plan), 'Offline inventory receipt differs'
+    assert receipt['inventory_sha256']==canonical_sha256(plan['retained_inventory']) and plan['retained_inventory']['all_six_guests_off'] is True, 'Offline inventory provenance differs'
+    return plan
+'''
+
+
+def build_run(output, run, duration_seconds, *, lab=LAB):
+    protocol = make_protocol(run, duration_seconds)
+    if run == OLD_RUN:
+        raise ValueError('Historical run identity cannot be generated or reused')
+    output = Path(output)
+    if output.name != run or output.exists() or output.is_symlink():
+        raise ValueError('Output must be a new directory named for the declared run')
+    source = lab / 'retained-gitops-run-20261112'
+    source_manifest = json.loads((source / 'source-manifest.json').read_text())
+    source_files = {}
+    origins = {}
+    for entry in source_manifest['files']:
+        raw = (source / entry['file']).read_bytes()
+        if hashlib.sha256(raw).hexdigest() != entry['sha256']:
+            raise ValueError('Preserved runtime source hash changed: ' + entry['file'])
+        if entry['file'] not in HISTORICAL_ONLY:
+            source_files[entry['file']] = raw.decode()
+            origins['runtime/' + entry['file']] = entry['sha256']
+    guard_sources = {}
+    for name in sorted(GUARDS):
+        raw = (lab / 'fresh-retained-run' / name).read_bytes()
+        guard_sources[name] = raw.decode()
+        origins['guards/' + name] = hashlib.sha256(raw).hexdigest()
+    for name in EVALUATION_FILES:
+        origins['evaluation/'+name] = hashlib.sha256((lab/name).read_bytes()).hexdigest()
+    for key,name in [('evaluator/qualify-fresh-gitops-run.py','qualify-fresh-gitops-run.py'),
+                     ('shared/observation_protocol.py','observation_protocol.py'),
+                     ('shared/retained_inventory.py','retained_inventory.py'),
+                     ('shared/restore_retained_storage.py','restore_retained_storage.py'),
+                     ('generator/prepare_serial_runtime.py','prepare_serial_runtime.py')]:
+        origins[key]=hashlib.sha256((lab/name).read_bytes()).hexdigest()
+
+    def transform(text):
+        return (text.replace(OLD_RUN, run)
+                .replace(OLD_REMOTE, protocol['remote_root']).replace('7200', str(duration_seconds))
+                .replace("ROOT/'repos/transition-readiness/lab/fresh-retained-run'", "HERE/'guards'"))
+
+    files = {name: transform(text) for name, text in source_files.items()}
+    guards = {name: transform(text) for name, text in guard_sources.items()}
+    digest = protocol_sha256(protocol)
+    binding = binding_source(protocol)
+
+    # Every common host-Python operation checks the remote declaration before its
+    # original program. Direct setup staging is handled separately below.
+    common = files['common.py']
+    common = replace_once(common, 'KUBECONFIG=',
+        'from protocol_binding import verify, EXPECTED_SHA256\n'
+        'PROTOCOL=verify(HERE)\n'
+        'KUBECONFIG=')
+    common = replace_once(common, 'def host_python(script,timeout=150):\n',
+        'def host_python(script,timeout=150):\n'
+        f' script="import sys;sys.path.insert(0,{protocol["remote_root"]!r});from protocol_binding import verify;verify({protocol["remote_root"]!r})\\n"+script\n')
+    common += '''
+def observation_end():
+ from observation_protocol import natural_end
+ receipt=json.loads((HERE/'http-start-receipt.json').read_text());assert receipt['exit']==0
+ proofs=[]
+ for line in receipt['stdout'].splitlines():
+  try:item=json.loads(line)
+  except ValueError:continue
+  if isinstance(item,dict) and 'http_process' in item:proofs.append(item['http_process'])
+ assert len(proofs)==1
+ proof=proofs[0]
+ assert proof['observation_protocol_sha256']==EXPECTED_SHA256 and proof['duration_seconds']==PROTOCOL['duration_seconds']
+ return natural_end(PROTOCOL,proof['started_utc'])
+'''
+    files['common.py'] = common
+    files['start-host.py'] = replace_once(files['start-host.py'],
+        'os.umask(0o077);p=Path(__file__).resolve().parent\n',
+        'os.umask(0o077);p=Path(__file__).resolve().parent\nfrom protocol_binding import verify\nverify(p)\n')
+    files['prepare-gitops-baseline.py'] = files['prepare-gitops-baseline.py'].replace('8100', str(duration_seconds+1200))
+
+    # Host helpers verify before any original side effect. The cloud helper runs
+    # locally and therefore binds the parsed state directory instead of BASE.
+    for name in GUARDS - {'safe_storage.py', 'cloud_storage.py', 'rollover_setup_window.py'}:
+        guards[name] = replace_once(guards[name], 'def main():\n',
+            'def main():\n    from protocol_binding import verify\n    verify(BASE)\n')
+    guards['cloud_storage.py'] = replace_once(guards['cloud_storage.py'], '    state = args.state_dir.resolve()\n',
+        '    state = args.state_dir.resolve()\n    from protocol_binding import verify,verify_retained_inputs\n    verify(state)\n    verify_retained_inputs(state)\n')
+    # The previous owned volume uses /dev/sdf. A new isolated volume must use a
+    # different attachment hint, without replacing or detaching the earlier one.
+    guards['cloud_storage.py'] = guards['cloud_storage.py'].replace('/dev/sdf', '/dev/sdg')
+    guards['cloud_storage.py'] = replace_once(guards['cloud_storage.py'],
+        "    intent_file = state / 'storage-intent.json'\n",
+        "    occupied=[row for row in instance['BlockDeviceMappings'] if row['DeviceName']=='/dev/sdg']\n"
+        "    if occupied:\n"
+        "        require(len(occupied)==1 and (state/'volume-created.json').is_file() and occupied[0]['Ebs']['VolumeId']==json.loads((state/'volume-created.json').read_text())['VolumeId'], 'New attachment hint already occupied without matching provenance')\n"
+        "    intent_file = state / 'storage-intent.json'\n")
+    guards['rollover_setup_window.py'] = replace_once(guards['rollover_setup_window.py'],
+        ' p=private_directory(args.project_root,args.run_directory)\n',
+        ' p=private_directory(args.project_root,args.run_directory)\n from protocol_binding import verify\n verify(p)\n')
+
+    # New retained inventory is collected only after the preceding attempt is
+    # parked. Original installer input files remain at their preserved location.
+    guards['init_retained.py'] = replace_once(guards['init_retained.py'],
+        "    old = json.loads((OLD / 'plan.json').read_text())\n",
+        "    old = json.loads((BASE / 'retained-input-plan.json').read_text())\n"
+        "    from retained_inventory import canonical_sha256\n"
+        "    inventory_receipt=json.loads((BASE/'retained-input-receipt.json').read_text())\n"
+        "    require(inventory_receipt['schema']=='retained-inventory-receipt-v1' and inventory_receipt['output_plan_sha256']==canonical_sha256(old), 'Retained inventory plan binding differs')\n"
+        "    inventory=old['retained_inventory'];require(inventory_receipt['inventory_sha256']==canonical_sha256(inventory) and inventory['all_six_guests_off'] is True, 'Retained inventory provenance differs')\n")
+    guards['init_retained.py'] = replace_once(guards['init_retained.py'],
+        "        tree = ET.fromstring(xml)\n",
+        "        tree = ET.fromstring(xml)\n"
+        "        require(hashlib.sha256(xml.encode()).hexdigest()==inventory['nodes'][i]['xml_sha256'], 'Retained offline XML differs from captured inventory')\n"
+        "        cpu=ET.tostring(tree.find('cpu'),encoding='unicode') if tree.find('cpu') is not None else ''\n"
+        "        require(original['cpu_profile'] in (cpu,hashlib.sha256(cpu.encode()).hexdigest()), 'Retained CPU profile differs')\n")
+    guards['init_retained.py'] = replace_once(guards['init_retained.py'],
+        "        require(old_media.startswith('/var/lib/libvirt/images/gobase-20261111/'), 'Retained media path outside prior owned fixture')",
+        "        require(old_media == original['media_path'], 'Retained media differs from verified offline inventory')")
+    guards['init_retained.py'] = replace_once(guards['init_retained.py'],
+        "    write(BASE / 'plan.json', json.dumps(plan, indent=2) + '\\n')",
+        f"    plan['observation_protocol_sha256'] = {digest!r}\n    write(BASE / 'plan.json', json.dumps(plan, indent=2) + '\\n')")
+
+    prep = files['prepare-host.py']
+    prep = replace_once(prep, "'window.json':(HERE/'window.json').read_text()", 
+        "'window.json':(HERE/'window.json').read_text(),"
+        "'retained-input-plan.json':(HERE/'retained-input-plan.json').read_text(),"
+        "'retained-input-receipt.json':(HERE/'retained-input-receipt.json').read_text(),"
+        "'retained_inventory.py':(HERE/'retained_inventory.py').read_text(),"
+        "'retained-storage.json':(HERE/'retained-storage.json').read_text(),"
+        "'restore_retained_storage.py':(HERE/'guards/restore_retained_storage.py').read_text(),"
+        "'run-protocol.json':(HERE/'run-protocol.json').read_text(),"
+        "'protocol_binding.py':(HERE/'protocol_binding.py').read_text(),"
+        "'observation_protocol.py':(HERE/'observation_protocol.py').read_text()")
+    prep=replace_once(prep,
+        "for name,resultfile in [('mount_storage.py','storage-mounted.json'),('init_retained.py','prepared-inputs.json')]:",
+        "for name,resultfile in [('restore_retained_storage.py','retained-storage-restored.json'),('mount_storage.py','storage-mounted.json'),('init_retained.py','prepared-inputs.json')]:")
+    prep=replace_once(prep,
+        " r=run('python3 "+protocol['remote_root']+"/'+name,150)",
+        " r=run('python3 "+protocol['remote_root']+"/'+name+(' --state-dir "+protocol['remote_root']+"' if name=='restore_retained_storage.py' else ''),150)")
+    files['prepare-host.py'] = prep
+
+    http = files['start-http.py']
+    http = replace_once(http, "from common import HERE,ROOT,run,save\n",
+        "from common import HERE,ROOT,run,save,PROTOCOL\nfrom protocol_binding import EXPECTED_SHA256\n")
+    http = replace_once(http, "import importlib.util,json\n", 
+        f"import importlib.util,json,sys,datetime\nsys.path.insert(0,{protocol['remote_root']!r})\n"
+        f"from protocol_binding import verify\nfrom observation_protocol import validate_launch_budget\np=verify({protocol['remote_root']!r})\n"
+        f"window=json.loads(open({protocol['remote_root']!r}+'/window.json').read())\n"
+        "validate_launch_budget(p,proposed_start_utc=datetime.datetime.now(datetime.timezone.utc)+datetime.timedelta(seconds=30),parking_start_utc=window['parking_start_utc'])\n")
+    http = replace_once(http, "proof={{'pid':pid,", f"proof={{{{'observation_protocol_sha256':{digest!r},'pid':pid,")
+    # Recheck the actual header start against the same absolute parking budget.
+    http = replace_once(http, "(p/'http-process.json').write_text",
+        "from protocol_binding import verify\nfrom observation_protocol import validate_launch_budget,validate_process_argv\n"
+        "decl=verify(p);window=json.loads((p/'window.json').read_text())\n"
+        "validate_process_argv(decl,[a.decode() for a in argv if a])\n"
+        "validate_launch_budget(decl,proposed_start_utc=header['started_utc'],parking_start_utc=window['parking_start_utc'])\n"
+        "(p/'http-process.json').write_text")
+    files['start-http.py'] = http
+
+    marker = files['mark-first-addition.py']
+    marker = replace_once(marker, "value={'run':p['run'],", f"value={{'observation_protocol_sha256':{digest!r},'run':p['run'],")
+    marker = replace_once(marker, "events={'run':value['run'],", f"events={{'observation_protocol_sha256':{digest!r},'run':value['run'],")
+    files['mark-first-addition.py'] = marker
+    files['confirm-topology.py'] = replace_once(files['confirm-topology.py'], "marker2={'confirmed_utc':", f"marker2={{'observation_protocol_sha256':{digest!r},'confirmed_utc':")
+
+    # Observation deadlines are declared from the original HTTP end before these
+    # waits start. Preserve every readiness predicate and a capture/boot reserve.
+    for count, reserve in (('two', 3600 + 120), ('three', 2400 + 180)):
+        name = f'await-{count}-node-health.py'
+        files[name] = replace_once(files[name], 'end=time.monotonic()+1200;stable=None',
+            'from common import observation_end\n'
+            f'end=time.monotonic()+max(0,(observation_end()-dt.timedelta(seconds={reserve})-dt.datetime.now(dt.timezone.utc)).total_seconds());stable=None')
+        files[name] = files[name].replace('not stable within20minutes', 'not stable before the declared absolute admission deadline')
+    for name in ('start-first-add.py', 'start-second-add.py'):
+        files[name] = files[name].replace("'await-two-node-health.py',[],1500", f"'await-two-node-health.py',[],{duration_seconds+600}")
+        files[name] = files[name].replace("'await-three-node-health.py',[],1500", f"'await-three-node-health.py',[],{duration_seconds+600}")
+    files['start-second-add.py'] = replace_once(files['start-second-add.py'],
+        "cutoff=dt.datetime.fromisoformat(proof['started_utc'])+dt.timedelta(seconds=3600)",
+        f"cutoff=dt.datetime.fromisoformat(proof['started_utc'])+dt.timedelta(seconds={duration_seconds-3600})")
+
+    # Do not carry dated recovery scripts or fixed wall-clock observation bounds
+    # into a fresh attempt. Natural completion is always derived from the header.
+    files['follow-original-http-completion.py'] = '''"""Collect the declared original observer; never start or restart one."""
+import datetime as dt,json,os,subprocess,sys,time
+from common import HERE,PROTOCOL,observation_end,save
+os.umask(0o077);end=observation_end()
+with (HERE/'http-completion-follower-start.json').open('x') as f:
+ json.dump({'original_end_utc':end.isoformat()},f);f.flush();os.fsync(f.fileno())
+while dt.datetime.now(dt.timezone.utc)<end-dt.timedelta(seconds=60):
+ time.sleep(min(30,max(0,(end-dt.timedelta(seconds=60)-dt.datetime.now(dt.timezone.utc)).total_seconds())))
+r=subprocess.run([sys.executable,str(HERE/'await-completed-http.py')],timeout=700);assert r.returncode==0
+x=json.loads((HERE/'http-natural-completion.json').read_text());s=x['summary']
+assert s['observation_complete'] is True and s['interrupted'] is False and s['considered_slots']==PROTOCOL['duration_seconds']
+assert dt.datetime.fromisoformat(s['finished_utc'])>=end
+save('http-completion-follower-result.json',{'status':'Collected declared natural completion','observed_utc':dt.datetime.now(dt.timezone.utc).isoformat()})
+'''
+
+    evaluator = transform((lab / 'qualify-fresh-gitops-run.py').read_text())
+    evaluator = replace_once(evaluator, 'HERE=Path(__file__).resolve().parent',
+        "HERE=Path(__file__).resolve().parent/'evaluation'")
+    evaluator = replace_once(evaluator, ' try:\n  marker=',
+        ' try:\n  from protocol_binding import verify, EXPECTED_SHA256\n  verify(directory)\n  marker=')
+    evaluator = replace_once(evaluator, "  first=utc(marker['first_mutation_utc']);", 
+        "  need(marker['observation_protocol_sha256']==confirmation['observation_protocol_sha256']==EXPECTED_SHA256,'Declaration receipt binding differs')\n  first=utc(marker['first_mutation_utc']);")
+
+    files['capture.py']=files['capture.py'].replace("repo/'lab/check-baseline.py'", "HERE/'evaluation/check-baseline.py'").replace("repo/'lab/qualify-sno.py'", "HERE/'evaluation/qualify-sno.py'")
+    files['capture.py']=replace_once(files['capture.py'],
+        "prior_roots=[ROOT/'lab/private/remaining-enrollment-20261111',ROOT/'lab/private/gitops-fresh-20261111',ROOT/'lab/private/gitops-resume-20261112']",
+        "prior_roots=[ROOT/'lab/private'/name for name in json.loads((HERE/'prior-run-directories.json').read_text())]")
+    files['verify-topology-completion.py']=replace_once(files['verify-topology-completion.py'],
+        'evaluator_path = ROOT / "repos/transition-readiness/lab/check-gitops-01-convergence.py"',
+        'evaluator_path = HERE / "evaluation/check-gitops-01-convergence.py"')
+    rendered = dict(files)
+    rendered.update({'guards/' + name: text for name, text in guards.items()})
+    # This helper intentionally retains the prior pool identity: it can only
+    # remount that preserved filesystem, never format it or boot a guest.
+    rendered['guards/restore_retained_storage.py']=(lab/'restore_retained_storage.py').read_text()
+    shared = (lab / 'observation_protocol.py').read_text()
+    rendered.update({'protocol_binding.py': binding, 'observation_protocol.py': shared,
+                     'guards/protocol_binding.py': binding, 'guards/observation_protocol.py': shared,
+                     'guards/retained_inventory.py':(lab/'retained_inventory.py').read_text(),
+                     'retained_inventory.py':(lab/'retained_inventory.py').read_text(),
+                     'evaluate-full.py': evaluator})
+    rendered.update({'evaluation/'+name:(lab/name).read_text() for name in EVALUATION_FILES})
+    rendered['prior-run-directories.json']=json.dumps([
+        'remaining-enrollment-20261111','gitops-fresh-20261111',
+        'gitops-resume-20261112',OLD_RUN],indent=2)+'\n'
+    for name, text in rendered.items():
+        if name.endswith('.py'):
+            ast.parse(text, filename=name)
+        if name not in ('observation_protocol.py', 'guards/observation_protocol.py',
+                        'guards/restore_retained_storage.py','prior-run-directories.json') and (
+                OLD_REMOTE in text or re.search(re.escape(OLD_RUN)+r"(?=[/'\"]|$)",text)):
+            raise ValueError('Historical run binding survived rendering: ' + name)
+    # No output is created until every source anchor and compilation check passes.
+    output.mkdir(mode=0o700, parents=False)
+    (output/'guards').mkdir(mode=0o700)
+    (output/'evaluation').mkdir(mode=0o700)
+    for name, text in rendered.items():
+        path = output/name
+        with path.open('x') as stream:
+            os.chmod(path,0o600);stream.write(text)
+    (output/'run-protocol.json').write_text(json.dumps(protocol,indent=2)+'\n')
+    (output/'run-protocol.json').chmod(0o600)
+    manifest={'run':run,'observation_protocol_sha256':digest,'source_only':True,
+              'source_inputs':origins,'files':{name:hashlib.sha256(text.encode()).hexdigest() for name,text in sorted(rendered.items())}}
+    (output/'generated-source-manifest.json').write_text(json.dumps(manifest,indent=2)+'\n')
+    (output/'generated-source-manifest.json').chmod(0o600)
+    return manifest
+
+
+def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--run',required=True)
+    parser.add_argument('--duration-seconds',type=int,choices=(7200,10800),required=True)
+    parser.add_argument('--output',type=Path,required=True)
+    args=parser.parse_args()
+    manifest=build_run(args.output,args.run,args.duration_seconds)
+    print(json.dumps({'run':manifest['run'],'source_only':True,'files':len(manifest['files']),'protocol_sha256':manifest['observation_protocol_sha256']}))
+
+
+if __name__=='__main__':
+    main()
