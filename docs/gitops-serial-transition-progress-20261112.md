@@ -1,8 +1,8 @@
-# Fresh serial transition progress — November 12, 22:31 UTC
+# Fresh serial transition progress — November 12, 22:48 UTC
 
-Full fresh GITOPS-01 and fresh separate GITOPS-02/03 remain incomplete. The
-first added node has completed native certificate enrollment; strict two-node
-platform health is still pending. No topology confirmation or convergence is
+Full fresh GITOPS-01 and fresh separate GITOPS-02/03 remain incomplete. Both
+added nodes have completed native certificate enrollment; strict three-node
+platform health is pending. No topology confirmation or convergence is
 claimed. Twelve other operator cases remain unrun.
 
 The original installer completed at21:10:56UTC. Single-node platform and exact
@@ -14,7 +14,7 @@ disks preserved. The smaller host and native four-hour safeguard remain unchange
 The declared10,800-second observer started once at21:33:59.053849UTC. Its original
 natural end is November13 at00:33:59.053849UTC. The first600 scheduled baseline
 samples succeeded without missing or duplicate slots. A current owned-process
-check at22:30:47 found3,407/3,407 successful responses, zero failures or missing
+check at22:43:24 found4,164/4,164 successful responses, zero failures or missing
 slots through the last sample, and five recent healthy responses. The window is
 still running; availability remains Not graded and no outage SLA is claimed.
 
@@ -24,8 +24,20 @@ was verified and approved; issued/live serving certificate chain, hostname and
 time verification passed at22:21:02. Native enrollment remains limited to the two
 authorized retained additions using fresh guest identity, local request journal,
 subject/signature and issued-certificate consumption evidence. Normal rotation
-remains unchanged. At22:30:19 several platform operators remained outstanding;
-earlier incomplete API reads are preserved. No manual platform repair occurred.
+remains unchanged. The initial two-node service checks stabilized, but a broader
+snapshot at22:39:23
+captured ClusterVersion Failing=True. It cleared naturally at22:39:27. A fresh read
+confirmed recovery; only the read-only health qualification was repeated, retaining
+its failed predecessor and the original deadline. The new platform snapshot passed
+at22:42:29 and exact two-voter health passed at22:42:30. No installation, enrollment
+or monitoring restart occurred.
+
+The final added guest booted at22:42:48.632183, only after that actual two-node
+proof. Its native client and issued/live serving certificates verified at22:47:27.
+The three-node health controller is active; initial checks show expected node,
+operator and master-pool readiness outstanding. Earlier incomplete API reads and
+the failed ClusterVersion snapshot remain preserved. No manual platform repair
+occurred.
 
 Two pre-mutation harness interventions are explicitly part of this execution:
 
@@ -47,10 +59,11 @@ recovery checks, ten observation-protocol checks and seventeen generator checks
 passed. The actual recovery creator and first-mutation gate also completed. Raw
 identity and transport evidence stays private.
 
-The final-node controller is queued behind exact two-node health. The topology
-controller is queued behind exact three-node/three-voter health; it alone owns the
+The final-node controller is running strict three-node qualification. The topology
+controller waits for exact three-node/three-voter health; it alone owns the
 supported transition invocation and its original30-minute convergence clock.
-Neither pending controller establishes its prerequisite or a passing result.
+Enrollment and pending health checks do not establish topology convergence or a
+full-case result.
 Separate drift/ArgoCD-HA cases, full natural-window evaluation, final reporting
 and graceful parking remain required. No drain, forced uncordon or status patch
 is permitted as an unreported baseline repair.
