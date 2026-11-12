@@ -113,6 +113,11 @@
       "binding": "Exact private runtime source"
     },
     {
+      "file": "continue-first-add.py",
+      "sha256": "1c3962aa33fdffa80b286dd9e8d5fdc8218d83d3eca23379cd4f06ff2d586339",
+      "binding": "Exact private runtime source"
+    },
+    {
       "file": "continue-gitops-setup.py",
       "sha256": "856643bec006ae1bb108f06438721bcd8ad6f43672ff27808192004f66183b34",
       "binding": "Exact private runtime source"
@@ -285,6 +290,11 @@
     {
       "file": "start-resource-monitor.py",
       "sha256": "c84260a452e62a3864394bfd80357503fb0fe8280a62c4bf7cce4654f0059c29",
+      "binding": "Exact private runtime source"
+    },
+    {
+      "file": "start-second-add.py",
+      "sha256": "69f3b95bc58b3a19e08cb1b3f8c63665405a11843ad4317cf48a39f2883ad904",
       "binding": "Exact private runtime source"
     },
     {
