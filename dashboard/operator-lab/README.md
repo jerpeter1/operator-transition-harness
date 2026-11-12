@@ -80,9 +80,53 @@ redated. The old private installer log/checkpoint cannot override qualification.
    `.openai/hosting.json` Site ID and audience. A local JSON change alone does not
    update the hosted page. Do not upload source ZIPs or private evidence to Jira.
 
-No unattended updater or live hosted AWS connection is configured. The cloud
-cannot read this local workspace. Future work should regenerate and publish the
-record at each project milestone; the button only checks those publications.
+## Automatic updates
+
+`auto_update.py` runs without an AI agent every two minutes through this user's
+macOS LaunchAgent (`com.operator-lab.dashboard-updater`). The computer must be
+awake, logged in, and able to reach the lab and Site. The hosted page checks the
+stored feed every minute while visible. Routine data updates do not republish
+source. A five-minute delay is visibly labeled; observation dates never advance
+just because the page reloads.
+
+The collector refreshes read-only AWS host state, Jira issue states (at most every
+15 minutes after a successful Jira observation), and allowlisted local test
+receipts. The optional owned HTTP-probe summarizer updates its local receipt
+while the existing probe is running; it never restarts a stopped probe or lab.
+Completed topology, drift, and HA observations retain their evidence dates.
+Invalid or temporarily missing receipts retain the last valid observation.
+The older reviewed checkpoint remains historical; it is not regenerated from
+newer private files or redated. Narrative milestones, acceptance criteria,
+original coverage gaps, and final project verdicts still require review.
+
+`worker/handler.mjs` serves the existing assets plus `/api/status` and
+`/status.json`. Sanitized snapshots persist in the `STATUS_STORE` R2 binding.
+Reads keep the existing Site audience. PUT requires both platform Site access
+and the separate secret `STATUS_WRITE_TOKEN`. Workspace visitors cannot write.
+Secrets stay in hosted runtime settings and an ignored mode-0600 configuration
+under `lab/private/dashboard-updater`; they never enter source or the browser.
+The publisher refuses redirects and reads back the exact revision after writing.
+It rejects older snapshots and preserves the displayed record after errors.
+
+Install or inspect the collector:
+
+```sh
+python3 scripts/install-updater.py --project-root '/Volumes/Projects/Layered Operators Topology Testing' --config '/Volumes/Projects/Layered Operators Topology Testing/lab/private/dashboard-updater/credentials.json'
+launchctl print gui/$(id -u)/com.operator-lab.dashboard-updater
+```
+
+Stop it with `launchctl bootout gui/$(id -u)/com.operator-lab.dashboard-updater`.
+The plist is in `~/Library/LaunchAgents`; remove it to prevent future logins from
+starting the updater. Status and non-sensitive failure messages are under
+`lab/private/dashboard-updater`. Restarting the job does not start lab compute.
+A credential expiry is a failed update, never an invitation to change access.
+
+For a new run, explicitly update the ignored config's `run_directory` and ensure
+its receipts match the evaluator schemas. The current run is
+`lab/private/gitops-resume-20261112`. New case types require a reviewed allowlist.
+Build the Worker with `python3 scripts/build-worker.py` before packaging through
+the existing Sites workflow. Site publication is required only for code or
+reviewed narrative changes, not routine observations.
 
 ## Validate / preview
 

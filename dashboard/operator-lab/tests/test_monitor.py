@@ -2,6 +2,7 @@ import copy
 import importlib.util
 import json
 from pathlib import Path
+import shutil
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -54,11 +55,57 @@ class RecordTests(unittest.TestCase):
 
     def test_qualification_is_separate_from_transition_counts(self):
         source = json.loads((ROOT / 'dist/status.json').read_text())
-        project = Path(__file__).resolve().parents[3]
-        # Integration fixture is the reviewed binding, not a copy of implementation logic.
-        if not (project / 'repos/operator-transition-harness/fixtures/gitops-http/binding.json').exists():
-            self.skipTest('Run with --project-root workspace for source binding integration')
-        result = monitor.project_record(project, source)
+        workspace = Path(__file__).resolve().parents[3]
+        # Reuse the reviewed immutable fixture binding, while mocking mutable
+        # milestone receipts so this contract test cannot depend on live run state.
+        binding = workspace / 'repos/operator-transition-harness/fixtures/gitops-http/binding.json'
+        if not binding.exists():
+            self.skipTest('Reviewed GitOps binding is unavailable')
+        latest = {
+            'observed_at': '2026-11-11T22:08:46Z',
+            'snapshot_at': '2026-11-11T22:08:46Z',
+            'compute_stop_observed_at': '2026-11-11T22:20:24.274205+00:00',
+            'compute_state_at_snapshot_end': 'stopped',
+            'case_counts': {'behavior_observations': 2, 'incomplete': 1,
+                            'other_matrix_cases_unrun': 12, 'completed_transition_passes': 0,
+                            'matrix_total': 15},
+            'drift_case': {'http': {'samples': 10}},
+            'ha_case': {'redis_distinct_ready_hosts': 3, 'http': {'samples': 296}},
+            'broader_http': {'failed_samples': 34, 'planned_window_complete': False},
+            'goal_complete': False,
+            'scope': 'Bounded exploratory fixture; no product support or outage SLA claim.',
+            'next': 'Continue the fresh SNO fixture; preserve prior observations separately.',
+        }
+        fresh_run = {
+            'stage': 'Topology transition in progress',
+            'recorded_at': '2026-11-12T13:51:57Z',
+            'initial_guest_booted_at': '2026-11-12T12:45:12Z',
+            'initial_guest_running': True,
+            'added_guests_created': 2,
+            'installation_complete': True,
+            'gitops_baseline_qualified': True,
+            'continuous_transition_case_complete': False,
+            'next': 'Monitor topology convergence through the original deadline.',
+            'enrollment_authorized': True,
+            'enrollment_scope': 'Two fresh control-plane nodes',
+            'topology_confirmation_pending': False,
+            'topology_transition_in_progress': True,
+            'registered_ready_controlplanes': 3,
+            'healthy_etcd_voters': 3,
+            'native_client_approvals': 2,
+            'native_serving_approvals': 2,
+            'new_nodes_registered': 2,
+            'first_baseline_complete': True,
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            project = Path(directory)
+            target = project / 'repos/operator-transition-harness/fixtures/gitops-http/binding.json'
+            target.parent.mkdir(parents=True)
+            shutil.copyfile(binding, target)
+            with patch.object(monitor, 'enrollment_record', return_value=None), \
+                    patch.object(monitor, 'latest_qualification_record', return_value=copy.deepcopy(latest)), \
+                    patch.object(monitor, 'fresh_run_record', return_value=copy.deepcopy(fresh_run)):
+                result = monitor.project_record(project, source)
         self.assertEqual(result['transitions']['completed'], 0)
         self.assertEqual(result['http']['successful_samples'], 600)
         gitops = next(x for x in result['operators'] if x['name'] == 'GitOps')
@@ -128,28 +175,32 @@ class RecordTests(unittest.TestCase):
                     monitor.latest_qualification_record(root)
 
     def test_fresh_run_allowlist_rejects_install_or_transition_completion_claims(self):
-        workspace = ROOT.parents[1]
-        original = json.loads((workspace / 'lab/gitops-fresh-run.json').read_text())
-        clean = monitor.fresh_run_record(workspace)
+        original = {
+            'recorded_utc': '2026-11-12T12:00:00Z',
+            'initial_guest_booted_utc': '2026-11-12T11:00:00Z',
+            'phase': 'Fresh GitOps baseline qualified; continuous observation active',
+            'retained_cluster_offline': True,
+            'new_initial_guest_running': True,
+            'added_guests_created': 0,
+            'installation_complete': True,
+            'gitops_baseline_qualified': True,
+            'continuous_transition_case_complete': False,
+            'profile': 'Original single-node profile retained: 24 GiB, 8 vCPU, 120 GiB thin disk',
+            'next': 'Record the single-node workload baseline, add the two control-plane nodes under continuous observation, then invoke and evaluate the pinned topology transition.',
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            workspace = Path(directory)
+            target = workspace / 'lab/gitops-fresh-run.json'
+            target.parent.mkdir(parents=True)
+            target.write_text(json.dumps(original))
+            clean = monitor.fresh_run_record(workspace)
         self.assertEqual(clean['stage'], original['phase'])
         self.assertEqual(clean['recorded_at'], original['recorded_utc'])
         self.assertEqual(clean['added_guests_created'], original['added_guests_created'])
         self.assertEqual(clean['initial_guest_running'], original['new_initial_guest_running'])
         self.assertTrue(clean['installation_complete'])
         self.assertTrue(clean['gitops_baseline_qualified'])
-        self.assertTrue(clean['enrollment_authorized'])
-        self.assertEqual(clean['enrollment_scope'], 'Two fresh control-plane nodes')
-        if clean.get('topology_confirmation_pending') or clean.get('topology_transition_in_progress'):
-            self.assertEqual(clean['registered_ready_controlplanes'], 3)
-            self.assertEqual(clean['healthy_etcd_voters'], 3)
-            self.assertEqual(clean['new_nodes_registered'], 2)
-            self.assertTrue(clean['first_baseline_complete'])
-            self.assertFalse(clean['continuous_transition_case_complete'])
-        else:
-            self.assertEqual(clean['resumed_etcd_voters'], 1)
-            self.assertFalse(clean['first_baseline_complete'])
-            self.assertEqual(clean['new_nodes_registered'], 0)
-            self.assertEqual(clean['csr_approvals_issued'], 0)
+        self.assertFalse(clean['continuous_transition_case_complete'])
         self.assertNotIn('profile', clean)
 
         def evaluate(candidate):
@@ -188,14 +239,6 @@ class RecordTests(unittest.TestCase):
         self.assertFalse(evaluate(installing)['gitops_baseline_qualified'])
 
         baseline = copy.deepcopy(original)
-        baseline.update(
-            phase='Fresh GitOps baseline qualified; continuous observation active',
-            installation_complete=True,
-            gitops_baseline_qualified=True,
-            continuous_transition_case_complete=False,
-            added_guests_created=0,
-            new_initial_guest_running=True,
-            next='Record the single-node workload baseline, add the two control-plane nodes under continuous observation, then invoke and evaluate the pinned topology transition.')
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             target = root / 'lab/gitops-fresh-run.json'

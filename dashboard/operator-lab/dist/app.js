@@ -58,7 +58,8 @@ function operatorsRender() {
 function render(data) {
   current = validate(data);
   const live = data.mode === 'local-live';
-  text('mode', data.mode === 'imported-snapshot' ? 'Imported record' : live ? 'Local AWS feed + recorded results' : 'Published project record');
+  const automatic = data.mode === 'automatic-feed';
+  text('mode', automatic ? 'Automatic evidence feed' : data.mode === 'imported-snapshot' ? 'Imported record' : live ? 'Local AWS feed + recorded results' : 'Published project record');
   $('mode').className = 'pill ' + (live ? 'done' : 'blue');
   text('updated', 'Project evidence: ' + formatTime(data.project.observed_at));
   text('published-stamp', 'Record generated: ' + formatTime(data.generated_at));
@@ -195,6 +196,36 @@ function render(data) {
   text('notice', data.host.error ? 'AWS could not be checked. The dated last observation is retained.' :
     live && age > 5 * 60 * 1000 ? 'Local AWS observation is stale.' :
     live ? 'AWS only is live. Workload results are dated evidence.' : 'Recorded results, not live cluster health.');
+  renderAutomatic(data);
+}
+function renderAutomatic(data) {
+  const panel = $('automatic-observations');
+  if (!panel) return;
+  panel.hidden = !data.automatic;
+  if (!data.automatic) return;
+  const {observations: o, collected_at: at, invalid_sections: errors} = data.automatic;
+  const stale = Date.now() - new Date(at).valueOf() > 5 * 60 * 1000;
+  text('automatic-stamp', (stale ? 'Updates delayed · last collected ' : 'Collected ') + formatTime(at, true) +
+    '. Collector runs every two minutes while the project computer is awake; this page checks every minute.');
+  text('automatic-topology', o.topology ? 'HA convergence observed in ' + (o.topology.elapsed_seconds / 60).toFixed(2) + ' minutes' : 'No verified completion receipt');
+  text('automatic-topology-detail', o.topology ? 'Verified ' + formatTime(o.topology.observed_at, true) +
+    ' within the original 30-minute limit. Earlier interrupted provisioning coverage remains unproven; full GITOPS-01 is not established.' : 'No transition verdict inferred.');
+  text('automatic-drift', o.drift ? o.drift.elapsed_seconds.toFixed(3) + ' seconds to automatic restoration' : 'No new verified drift receipt');
+  text('automatic-drift-detail', o.drift ? 'Observed ' + formatTime(o.drift.observed_at, true) + '. Separate behavior observation; no availability SLA.' : 'Earlier observations remain dated below.');
+  text('automatic-http', o.http ? o.http.successful_samples.toLocaleString() + ' successful · ' + o.http.failed_samples + ' failed · ' + o.http.missed_slots + ' missed' : 'No current HTTP summary');
+  text('automatic-http-detail', o.http ? 'Last sample ' + formatTime(o.http.last_sample_at, true) + '. Planned window ' +
+    (o.http.planned_window_complete ? 'complete' : 'incomplete') + '; availability not graded. ' +
+    (Date.now() - new Date(o.http.last_sample_at).valueOf() > 5 * 60 * 1000 ? 'Sampling receipt is stale; no running-probe claim.' : '') : 'Sampling health is not inferred from the host state.');
+  text('automatic-ha', o.ha ? 'Three Redis hosts · three ready proxies' : 'No new verified GitOps HA receipt');
+  text('automatic-ha-detail', o.ha ? 'Observed ' + formatTime(o.ha.observed_at, true) + '. Separate HA behavior observation.' : 'Pending or not established; earlier HA evidence remains historical.');
+  text('automatic-errors', errors.length ? 'Invalid evidence retained its previous date: ' + errors.join(', ') + '.' : 'Only validated summaries are copied. Test verdicts, historical coverage and narrative conclusions remain separately reviewed.');
+  if (stale) text('notice', 'Automatic updates delayed. All observation dates are retained.');
+  if (o.topology && data.fresh_run) {
+    text('fresh-run-status', 'Historical pre-completion checkpoint');
+    text('fresh-run-eyebrow', 'EARLIER CHECKPOINT · SUPERSEDED BY RECEIPTS ABOVE');
+    text('fresh-run-stage', 'Topology command had been confirmed');
+    text('fresh-run-next', 'See the automatic observations above for subsequently verified results.');
+  }
 }
 async function refresh({manual = false} = {}) {
   if (refreshing) return;
@@ -213,7 +244,7 @@ async function refresh({manual = false} = {}) {
     render(data);
     const result = previous === data.revision ? 'No newer published project record.' : previous ? 'A newer project record was loaded.' : 'Project record loaded.';
     text('refresh-message', 'Checked ' + formatTime(new Date().toISOString(), true) + '. ' + result +
-      (data.mode === 'local-live' ? ' Local AWS observation refreshed.' : ' Refresh reloads published data; it does not query AWS or the stopped cluster.'));
+      (data.mode === 'automatic-feed' ? ' Background observations refresh independently every two minutes while the project computer is awake.' : data.mode === 'local-live' ? ' Local AWS observation refreshed.' : ' Refresh reloads published data; it does not query AWS or the stopped cluster.'));
   } catch {
     text('refresh-message', 'Could not check for updates. ' + (current ? 'The last displayed record is retained; its observation dates have not changed.' : 'No status record is available. Try again.'));
     text('notice', 'Update unavailable · no new health claim.');

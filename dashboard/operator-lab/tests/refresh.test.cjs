@@ -231,3 +231,22 @@ test('network failure or malformed response keeps prior facts and restores butto
   p.context.fetch=async()=>response({schema_version:1}); await p.refresh();
   assert.equal(vm.runInContext('current.revision',p.context),revision);
 });
+test('automatic panel marks stale collection and keeps validated evidence counts',async()=>{
+  const record=JSON.parse(fs.readFileSync(path.join(root,'dist/status.json'),'utf8'));
+  const collectedAt=new Date(Date.now()-10*60*1000).toISOString();
+  record.mode='automatic-feed';
+  record.automatic={collected_at:collectedAt,interval_seconds:120,invalid_sections:['topology'],observations:{
+    topology:{observed_at:'2026-11-12T14:13:05Z',elapsed_seconds:1259},
+    drift:{observed_at:'2026-11-12T14:15:52Z',elapsed_seconds:7.632},
+    http:{observed_at:collectedAt,last_sample_at:collectedAt,samples:4756,
+      successful_samples:4483,failed_samples:273,missed_slots:2,planned_window_complete:false}
+  }};
+  const p=page(async()=>response(record)); await settle();
+  assert.equal(p.nodes.get('automatic-observations').hidden,false);
+  assert.match(p.nodes.get('automatic-stamp').textContent,/Updates delayed · last collected/);
+  assert.match(p.nodes.get('automatic-http').textContent,/4,483 successful · 273 failed · 2 missed/);
+  assert.match(p.nodes.get('automatic-http-detail').textContent,/Planned window incomplete; availability not graded/);
+  assert.match(p.nodes.get('automatic-http-detail').textContent,/Sampling receipt is stale/);
+  assert.match(p.nodes.get('automatic-errors').textContent,/Invalid evidence retained its previous date: topology/);
+  assert.match(p.nodes.get('notice').textContent,/Automatic updates delayed/);
+});
