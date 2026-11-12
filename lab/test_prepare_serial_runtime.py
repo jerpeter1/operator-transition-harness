@@ -171,6 +171,161 @@ class PrepareSerialRuntimeTests(unittest.TestCase):
         rejected = self._verify_generated_binding(self.output)
         self.assertNotEqual(rejected.returncode, 0)
 
+    def _generated_protocol_binding(self):
+        spec = importlib.util.spec_from_file_location(
+            "generated_protocol_binding_for_auth_test", self.output / "protocol_binding.py")
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        return module
+
+    def _execution_authorization(self):
+        digest = json.loads((self.output / "generated-source-manifest.json").read_text())[
+            "observation_protocol_sha256"]
+        return {
+            "schema": "serial-execution-authorization-v1",
+            "authorization_id": "approval-fixture-001",
+            "run": RUN,
+            "observation_protocol_sha256": digest,
+            "authorized_scope": "fresh-serial-run-transition",
+            "authorized": True,
+            "node_addition_authorized": True,
+            "topology_confirmation_authorized": True,
+            "authorized_utc": "2026-11-13T17:00:00Z",
+            "expires_utc": "2026-11-13T23:00:00Z",
+            "convergence_seconds": 1800,
+            "outage_sla_seconds": None,
+            "automatic_repair_authorized": False,
+        }
+
+    def test_generated_execution_authorization_is_explicit_run_bound_fresh_and_owner_only(self):
+        path = self.output / "execution-authorization.json"
+        module = self._generated_protocol_binding()
+        now = dt.datetime.fromisoformat("2026-11-13T18:00:00+00:00")
+        with self.assertRaisesRegex(ValueError, "missing"):
+            module.validate_execution_authorization(self.output, now=now)
+
+        valid = self._execution_authorization()
+
+        def write(value, mode=0o600):
+            path.write_text(json.dumps(value))
+            path.chmod(mode)
+
+        write(valid)
+        accepted = module.validate_execution_authorization(self.output, now=now)
+        self.assertEqual(accepted["record"], valid)
+        self.assertEqual(accepted["sha256"], hashlib.sha256(path.read_bytes()).hexdigest())
+
+        invalid_records = (
+            {**valid, "authorized": False},
+            {**valid, "node_addition_authorized": False},
+            {**valid, "topology_confirmation_authorized": False},
+            {**valid, "run": "gitops-full-20261112-serial3h"},
+            {**valid, "observation_protocol_sha256": "0" * 64},
+            {**valid, "authorized_scope": "standing-goal-only"},
+            {**valid, "convergence_seconds": 1801},
+            {**valid, "outage_sla_seconds": 1800},
+            {**valid, "automatic_repair_authorized": True},
+            {**valid, "authorized_utc": "2026-11-13T09:59:59Z",
+             "expires_utc": "2026-11-13T17:59:59Z"},
+            {**valid, "authorized_utc": "2026-11-13T18:01:01Z"},
+            {**valid, "expires_utc": "2026-11-13T17:59:59Z"},
+            {**valid, "expires_utc": "2026-11-14T02:00:01Z"},
+        )
+        for candidate in invalid_records:
+            with self.subTest(candidate=candidate):
+                write(candidate)
+                with self.assertRaises(ValueError):
+                    module.validate_execution_authorization(self.output, now=now)
+
+        write(valid, mode=0o644)
+        with self.assertRaisesRegex(ValueError, "mode-0600"):
+            module.validate_execution_authorization(self.output, now=now)
+
+        start_host = (self.output / "start-host.py").read_text()
+        self.assertIn("validate_execution_authorization(p)", start_host)
+        self.assertLess(start_host.index("validate_execution_authorization(p)"),
+                        start_host.index("def aws("))
+        self.assertLess(start_host.index("validate_execution_authorization(p)"),
+                        start_host.index("start-instances"))
+        confirm = (self.output / "confirm-topology.py").read_text()
+        self.assertNotIn("execution-contract.json", confirm)
+        self.assertIn("validate_execution_authorization(HERE)", confirm)
+        self.assertLess(confirm.index("validate_execution_authorization(HERE)"),
+                        confirm.index("host_python(script, 200)"))
+        self.assertIn("topology_confirmation_authorized", confirm)
+
+    def test_generated_confirmation_stages_exact_verified_serving_receipts_without_overwrite(self):
+        source = (self.output / "confirm-topology.py").read_text()
+        tree = ast.parse(source)
+        template_node = next(node for node in ast.walk(tree)
+                             if isinstance(node, ast.Assign)
+                             and any(isinstance(target, ast.Name)
+                                     and target.id == "stage_script_template"
+                                     for target in node.targets))
+        template = ast.literal_eval(template_node.value)
+        confirm = source
+        self.assertLess(confirm.index("staged_serving = host_python(stage_script, 45)"),
+                        confirm.index("x = host_python(script, 200)"))
+        self.assertIn("receipt_stat.st_mode & 0o777 == 0o600", confirm)
+        self.assertIn('consumed["csr"] == serving["name"]', confirm)
+        self.assertIn('consumed["uid"] == serving["uid"]', confirm)
+        self.assertIn('consumed["node"] == node', confirm)
+        self.assertIn("actual=path.read_bytes();assert actual==raw", template)
+        self.assertIn("os.O_EXCL", template)
+        self.assertIn("hashlib.sha256(actual).hexdigest()==expected", template)
+
+        def entries():
+            result = {}
+            for node, csr, uid in (("master-1", "csr-serving-1", "uid-1"),
+                                   ("master-2", "csr-serving-2", "uid-2")):
+                raw = json.dumps({"status": "Passed", "node": node,
+                                  "csr": csr, "uid": uid}, sort_keys=True).encode()
+                result[node] = {"raw_base64": __import__("base64").b64encode(raw).decode(),
+                                "sha256": hashlib.sha256(raw).hexdigest()}
+            return result
+
+        def run_stage(root, values):
+            payload = __import__("base64").b64encode(
+                json.dumps(values, sort_keys=True).encode()).decode()
+            script = template.replace("REMOTE_ROOT", repr(str(root))).replace(
+                "SERVING_PAYLOAD", payload)
+            return subprocess.run([sys.executable, "-c", script], text=True,
+                                  capture_output=True, check=False)
+
+        with tempfile.TemporaryDirectory() as directory:
+            remote = Path(directory)
+            payload = entries()
+            first = run_stage(remote, payload)
+            self.assertEqual(first.returncode, 0, first.stderr)
+            expected = {node: entry["sha256"] for node, entry in payload.items()}
+            self.assertEqual(json.loads(first.stdout), {"files": expected})
+            inodes = {}
+            for node, entry in payload.items():
+                path = remote / ("serving-consumed-" + node + ".json")
+                self.assertEqual(path.read_bytes(), __import__("base64").b64decode(entry["raw_base64"]))
+                self.assertEqual(path.stat().st_mode & 0o777, 0o600)
+                inodes[node] = path.stat().st_ino
+            repeated = run_stage(remote, payload)
+            self.assertEqual(repeated.returncode, 0, repeated.stderr)
+            self.assertEqual({node: (remote / ("serving-consumed-" + node + ".json")).stat().st_ino
+                              for node in payload}, inodes)
+
+            conflict_path = remote / "serving-consumed-master-2.json"
+            conflict = b'{"status":"Passed","node":"master-2","csr":"other","uid":"other"}'
+            conflict_path.write_bytes(conflict)
+            conflict_path.chmod(0o600)
+            refused = run_stage(remote, payload)
+            self.assertNotEqual(refused.returncode, 0)
+            self.assertEqual(conflict_path.read_bytes(), conflict)
+
+        with tempfile.TemporaryDirectory() as directory:
+            remote = Path(directory)
+            corrupt = entries()
+            corrupt["master-1"]["sha256"] = "0" * 64
+            refused = run_stage(remote, corrupt)
+            self.assertNotEqual(refused.returncode, 0)
+            self.assertEqual(list(remote.iterdir()), [])
+
     def test_duration_bound_cutoffs_and_fixed_reserves_are_preserved(self):
         second = (self.output / "start-second-add.py").read_text()
         self.assertIn("seconds=7200", second)  # 10,800 observation minus 3,600 seconds.

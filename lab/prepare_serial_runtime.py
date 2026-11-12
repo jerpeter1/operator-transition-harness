@@ -3,6 +3,18 @@
 
 This prepares source only. It never contacts a host, starts an observer, creates
 storage, or boots a guest. Existing run directories are never reused.
+
+Each future run requires an operator-authored, owner-only
+``execution-authorization.json`` before startup. Its exact schema is enforced by
+the generated protocol binding. Required fields are ``schema``
+(``serial-execution-authorization-v1``), nonempty ``authorization_id``, exact
+``run`` and ``observation_protocol_sha256``, ``authorized_scope``
+(``fresh-serial-run-transition``), true ``authorized``,
+``node_addition_authorized``, and ``topology_confirmation_authorized``, UTC
+``authorized_utc`` and ``expires_utc`` no more than eight hours apart,
+``convergence_seconds`` set to 1800, ``outage_sla_seconds`` set to null, and
+``automatic_repair_authorized`` set to false. The builder deliberately does not
+create this record or infer approval from a standing goal or another run.
 """
 import argparse
 import ast
@@ -42,12 +54,62 @@ def replace_once(source, old, new):
 def binding_source(protocol):
     digest = protocol_sha256(protocol)
     return f'''"""Immutable declaration binding for this generated source bundle."""
-import json,hashlib
+import datetime as dt,hashlib,json,os,stat
 from pathlib import Path
 from observation_protocol import load_protocol, protocol_sha256, validate_header
 EXPECTED_SHA256 = {digest!r}
 EXPECTED_RUN = {protocol['run']!r}
 EXPECTED_REMOTE = {protocol['remote_root']!r}
+
+def validate_execution_authorization(directory, now=None):
+    directory=Path(directory)
+    path=directory/'execution-authorization.json'
+    try: metadata=path.lstat()
+    except FileNotFoundError as exc: raise ValueError('Explicit current-run execution authorization is missing') from exc
+    if stat.S_ISLNK(metadata.st_mode) or not stat.S_ISREG(metadata.st_mode) or metadata.st_uid!=os.getuid() or stat.S_IMODE(metadata.st_mode)!=0o600:
+        raise ValueError('Execution authorization must be an owner-only regular mode-0600 file')
+    def unique(pairs):
+        result={{}}
+        for key,value in pairs:
+            if key in result: raise ValueError('Duplicate execution authorization field')
+            result[key]=value
+        return result
+    record=json.loads(path.read_text(),object_pairs_hook=unique)
+    required={{'schema','authorization_id','run','observation_protocol_sha256','authorized_scope','authorized','node_addition_authorized','topology_confirmation_authorized','authorized_utc','expires_utc','convergence_seconds','outage_sla_seconds','automatic_repair_authorized'}}
+    if not isinstance(record,dict) or set(record)!=required:
+        raise ValueError('Execution authorization schema differs')
+    if (record.get('schema')!='serial-execution-authorization-v1'
+        or not isinstance(record.get('authorization_id'),str) or not record['authorization_id'].strip()
+        or record.get('run')!=EXPECTED_RUN
+        or record.get('observation_protocol_sha256')!=EXPECTED_SHA256
+        or record.get('authorized_scope')!='fresh-serial-run-transition'
+        or record.get('authorized') is not True
+        or record.get('node_addition_authorized') is not True
+        or record.get('topology_confirmation_authorized') is not True
+        or type(record.get('convergence_seconds')) is not int or record['convergence_seconds']!=1800
+        or record.get('outage_sla_seconds') is not None
+        or record.get('automatic_repair_authorized') is not False):
+        raise ValueError('Execution authorization is false, cross-run, or outside the approved scope')
+    def aware(value,label):
+        if not isinstance(value,str): raise ValueError(label+' must be a UTC timestamp')
+        try: stamp=dt.datetime.fromisoformat(value.replace('Z','+00:00'))
+        except ValueError as exc: raise ValueError(label+' must be a UTC timestamp') from exc
+        if stamp.tzinfo is None or stamp.utcoffset()!=dt.timedelta(0): raise ValueError(label+' must be a UTC timestamp')
+        return stamp.astimezone(dt.timezone.utc)
+    current=dt.datetime.now(dt.timezone.utc) if now is None else now
+    if isinstance(current,str): current=aware(current,'Authorization validation time')
+    if not isinstance(current,dt.datetime) or current.tzinfo is None or current.utcoffset()!=dt.timedelta(0):
+        raise ValueError('Authorization validation time must be UTC')
+    current=current.astimezone(dt.timezone.utc)
+    authorized=aware(record['authorized_utc'],'Authorization time')
+    expires=aware(record['expires_utc'],'Authorization expiry')
+    if (authorized>current+dt.timedelta(seconds=60)
+        or authorized<current-dt.timedelta(hours=8)
+        or expires<=current
+        or expires<=authorized
+        or expires>authorized+dt.timedelta(hours=8)):
+        raise ValueError('Execution authorization is stale, future-dated, or expired')
+    return {{'record':record,'sha256':hashlib.sha256(path.read_bytes()).hexdigest()}}
 
 def verify(directory):
     directory = Path(directory)
@@ -164,7 +226,9 @@ def observation_end():
     files['common.py'] = common
     files['start-host.py'] = replace_once(files['start-host.py'],
         'os.umask(0o077);p=Path(__file__).resolve().parent\n',
-        'os.umask(0o077);p=Path(__file__).resolve().parent\nfrom protocol_binding import verify\nverify(p)\n')
+        'os.umask(0o077);p=Path(__file__).resolve().parent\n'
+        'from protocol_binding import verify,validate_execution_authorization\n'
+        'verify(p)\nvalidate_execution_authorization(p)\n')
     files['prepare-gitops-baseline.py'] = files['prepare-gitops-baseline.py'].replace('8100', str(duration_seconds+1200))
 
     # Host helpers verify before any original side effect. The cloud helper runs
@@ -319,7 +383,14 @@ with os.fdopen(fd,'w') as stream:json.dump(receipt,stream,sort_keys=True);stream
 
     confirm = files['confirm-topology.py']
     confirm = replace_once(confirm, 'from common import HERE, host_python, save\n',
-        'from common import HERE, host_python, save\nfrom http_start_evidence import resolve_http_start\n')
+        'from common import HERE, host_python, save, PROTOCOL\n'
+        'from http_start_evidence import resolve_http_start\n'
+        'from protocol_binding import validate_execution_authorization\n'
+        'execution_authorization=validate_execution_authorization(HERE)\n'
+        'execution_authorization_sha256=execution_authorization["sha256"]\n')
+    confirm = replace_once(confirm,
+        'contract = read("execution-contract.json")\nassert contract["topology_confirmation_authorized"] is True',
+        'assert execution_authorization["record"]["topology_confirmation_authorized"] is True')
     confirm = replace_once(confirm,
         'assert read("http-start-receipt.json")["exit"] == 0',
         "http_start=resolve_http_start(HERE)\nassert marker['gates']['http_start_evidence']==http_start['provenance']")
@@ -335,6 +406,64 @@ with os.fdopen(fd,'w') as stream:json.dump(receipt,stream,sort_keys=True);stream
     confirm = replace_once(confirm,
         'assert x["first_mutation_utc"] == marker["first_mutation_utc"]',
         'assert x["first_mutation_utc"] == marker["first_mutation_utc"]\nassert x["http_start_evidence"] == http_start["provenance"]')
+    confirm = replace_once(confirm,
+        'for node in ("master-1", "master-2"):\n    consumed = read("serving-consumed-" + node + ".json")',
+        'serving_receipts = {}\nfor node in ("master-1", "master-2"):\n    consumed = read("serving-consumed-" + node + ".json")')
+    confirm = replace_once(confirm,
+        '    assert consumed["csr"] == serving["name"] and consumed["uid"] == serving["uid"]\napproval_payload =',
+        '    assert consumed["csr"] == serving["name"] and consumed["uid"] == serving["uid"]\n'
+        '    receipt_path = HERE / ("serving-consumed-" + node + ".json")\n'
+        '    receipt_stat = receipt_path.lstat()\n'
+        '    assert receipt_path.is_file() and not receipt_path.is_symlink() and receipt_stat.st_uid == os.getuid() and receipt_stat.st_mode & 0o077 == 0 and receipt_stat.st_mode & 0o777 == 0o600\n'
+        '    receipt_raw = receipt_path.read_bytes()\n'
+        '    assert json.loads(receipt_raw) == consumed\n'
+        '    serving_receipts[node] = {"raw_base64": base64.b64encode(receipt_raw).decode(), "sha256": hashlib.sha256(receipt_raw).hexdigest()}\n'
+        'serving_receipt_hashes = {node: entry["sha256"] for node, entry in serving_receipts.items()}\n'
+        'serving_payload = base64.b64encode(json.dumps(serving_receipts, sort_keys=True).encode()).decode()\n'
+        'stage_script_template = r\'\'\'import base64,hashlib,json,os,pathlib,stat\n'
+        'b=pathlib.Path(REMOTE_ROOT)\n'
+        'entries=json.loads(base64.b64decode(\'SERVING_PAYLOAD\',validate=True))\n'
+        'assert isinstance(entries,dict) and set(entries)=={\'master-1\',\'master-2\'}\n'
+        'result={}\n'
+        'for node in (\'master-1\',\'master-2\'):\n'
+        ' name=\'serving-consumed-\'+node+\'.json\';entry=entries[node]\n'
+        ' raw=base64.b64decode(entry[\'raw_base64\'],validate=True);expected=entry[\'sha256\']\n'
+        ' assert hashlib.sha256(raw).hexdigest()==expected\n'
+        ' value=json.loads(raw);assert value.get(\'status\')==\'Passed\' and value.get(\'node\')==node and isinstance(value.get(\'csr\'),str) and isinstance(value.get(\'uid\'),str)\n'
+        ' path=b/name\n'
+        ' if path.exists() or path.is_symlink():\n'
+        '  st=path.lstat();assert stat.S_ISREG(st.st_mode) and not stat.S_ISLNK(st.st_mode) and st.st_uid==os.getuid() and stat.S_IMODE(st.st_mode)==0o600\n'
+        '  actual=path.read_bytes();assert actual==raw,\'A different serving-consumption receipt already exists\'\n'
+        ' else:\n'
+        '  fd=os.open(path,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600)\n'
+        '  with os.fdopen(fd,\'wb\') as stream:stream.write(raw);stream.flush();os.fsync(stream.fileno())\n'
+        '  dfd=os.open(b,os.O_RDONLY);os.fsync(dfd);os.close(dfd);actual=path.read_bytes()\n'
+        ' assert hashlib.sha256(actual).hexdigest()==expected\n'
+        ' result[node]=expected\n'
+        'print(json.dumps({\'files\':result},sort_keys=True))\n'
+        '\'\'\'\n'
+        'stage_script = stage_script_template.replace(\'REMOTE_ROOT\', repr(PROTOCOL[\'remote_root\'])).replace(\'SERVING_PAYLOAD\', serving_payload)\n'
+        'staged_serving = host_python(stage_script, 45)\n'
+        'assert staged_serving == {\'files\': serving_receipt_hashes}\n'
+        'approval_payload =')
+    confirm = replace_once(confirm,
+        "approval_bundle=json.loads(__import__('base64').b64decode('APPROVAL_PAYLOAD'))",
+        "approval_bundle=json.loads(__import__('base64').b64decode('APPROVAL_PAYLOAD'))\n"
+        "serving_receipt_sha256=json.loads(base64.b64decode('SERVING_RECEIPT_HASHES',validate=True))")
+    confirm = replace_once(confirm,
+        "marker2={'confirmed_utc':now.isoformat(),",
+        "marker2={'execution_authorization_sha256':'AUTH_SHA','serving_consumption_receipt_sha256':serving_receipt_sha256,'confirmed_utc':now.isoformat(),")
+    confirm = replace_once(confirm,
+        ".replace('MARKER_HASH', marker_hash).replace('APPROVAL_PAYLOAD', approval_payload)",
+        ".replace('MARKER_HASH', marker_hash).replace('APPROVAL_PAYLOAD', approval_payload)"
+        ".replace('AUTH_SHA', execution_authorization_sha256)"
+        ".replace('SERVING_RECEIPT_HASHES', base64.b64encode(json.dumps(serving_receipt_hashes,sort_keys=True).encode()).decode())")
+    confirm = replace_once(confirm,
+        'x = host_python(script, 200)\nsave("topology-confirmation-result.json", x)',
+        'x = host_python(script, 200)\n'
+        'assert x["execution_authorization_sha256"] == execution_authorization_sha256\n'
+        'assert x["serving_consumption_receipt_sha256"] == serving_receipt_hashes\n'
+        'save("topology-confirmation-result.json", x)')
     files['confirm-topology.py'] = confirm
 
     verify_topology = files['verify-topology-completion.py']
@@ -375,7 +504,9 @@ with os.fdopen(fd,'w') as stream:json.dump(receipt,stream,sort_keys=True);stream
     marker = replace_once(marker, "value={'run':p['run'],", f"value={{'observation_protocol_sha256':{digest!r},'run':p['run'],")
     marker = replace_once(marker, "events={'run':value['run'],", f"events={{'observation_protocol_sha256':{digest!r},'run':value['run'],")
     files['mark-first-addition.py'] = marker
-    files['confirm-topology.py'] = replace_once(files['confirm-topology.py'], "marker2={'confirmed_utc':", f"marker2={{'observation_protocol_sha256':{digest!r},'confirmed_utc':")
+    files['confirm-topology.py'] = replace_once(files['confirm-topology.py'],
+        "marker2={'execution_authorization_sha256':'AUTH_SHA','serving_consumption_receipt_sha256':serving_receipt_sha256,'confirmed_utc':",
+        f"marker2={{'observation_protocol_sha256':{digest!r},'execution_authorization_sha256':'AUTH_SHA','serving_consumption_receipt_sha256':serving_receipt_sha256,'confirmed_utc':")
 
     # Observation deadlines are declared from the original HTTP end before these
     # waits start. Preserve every readiness predicate and a capture/boot reserve.
