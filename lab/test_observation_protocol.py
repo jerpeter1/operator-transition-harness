@@ -91,6 +91,31 @@ class ObservationProtocolTests(unittest.TestCase):
             protocol.validate_launch_budget(
                 self.new, proposed_start_utc=start, parking_start_utc="2026-11-13T20:20:00")
 
+    def test_delayed_first_mutation_uses_original_header_without_resetting_budget(self):
+        result = protocol.validate_first_mutation_budget(
+            self.new, original_start_utc="2026-11-12T21:33:59+00:00",
+            baseline_start_utc="2026-11-12T21:33:59+00:00",
+            parking_start_utc="2026-11-13T00:56:30+00:00", now_utc="2026-11-12T22:00:00+00:00")
+        self.assertEqual(result["observation_end_utc"], "2026-11-13T00:33:59+00:00")
+        self.assertEqual(result["post_reserve_end_utc"], "2026-11-13T00:53:59+00:00")
+        self.assertEqual(result["first_node_health_cutoff_utc"], "2026-11-12T23:31:59+00:00")
+        self.assertTrue(result["legacy_duration_from_mutation_gate_would_refuse"])
+
+    def test_mutation_rejects_shifted_header_missing_reserve_and_exhausted_cutoff(self):
+        arguments = dict(original_start_utc="2026-11-12T21:33:59+00:00",
+                         baseline_start_utc="2026-11-12T21:33:59+00:00",
+                         parking_start_utc="2026-11-13T00:56:30+00:00",
+                         now_utc="2026-11-12T22:00:00+00:00")
+        for key, changed in (
+            ("original_start_utc", "2026-11-12T21:34:00+00:00"),
+            ("parking_start_utc", "2026-11-13T00:53:58+00:00"),
+            ("now_utc", "2026-11-12T23:31:59+00:00"),
+            ("now_utc", "2026-11-12T23:32:00+00:00"),
+            ("now_utc", "2026-11-12T21:33:58+00:00"),
+        ):
+            with self.subTest(key=key, changed=changed), self.assertRaises(ValueError):
+                protocol.validate_first_mutation_budget(self.new, **dict(arguments, **{key: changed}))
+
     def test_manifest_file_requires_regular_nonsymlink_mode_0600(self):
         with tempfile.TemporaryDirectory() as temp:
             path = Path(temp) / "protocol.json"

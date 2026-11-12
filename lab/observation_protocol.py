@@ -233,3 +233,36 @@ def validate_launch_budget(
     required_end = end + timedelta(seconds=validated["post_observation_reserve_seconds"])
     if required_end > parking:
         _fail("natural observation end plus post-observation reserve exceeds parking start")
+
+
+def validate_first_mutation_budget(
+    protocol: dict[str, Any], *, original_start_utc: datetime | str,
+    baseline_start_utc: datetime | str, parking_start_utc: datetime | str,
+    now_utc: datetime | str,
+) -> dict[str, Any]:
+    """Use the running observation's original clock, preserving serial cutoffs.
+
+    Mutation does not launch another observation. The first node must still
+    qualify before the existing end-minus-node-reserve-minus-120s health cutoff.
+    """
+    validated = validate_protocol(protocol)
+    started = _aware_datetime(original_start_utc, "original HTTP start")
+    baseline = _aware_datetime(baseline_start_utc, "first-600 HTTP start")
+    parking = _aware_datetime(parking_start_utc, "parking start")
+    now = _aware_datetime(now_utc, "first mutation budget check")
+    if started != baseline:
+        _fail("original header and accepted first-600 start differ")
+    validate_launch_budget(validated, proposed_start_utc=started, parking_start_utc=parking)
+    end = natural_end(validated, started)
+    health_cutoff = end - timedelta(seconds=validated["node_admission_reserve_seconds"] + 120)
+    if not started <= now < health_cutoff:
+        _fail("original first-node health admission cutoff is exhausted or not started")
+    return {
+        "basis": "original-declared-http-header", "original_http_started_utc": started.isoformat(),
+        "observation_end_utc": end.isoformat(),
+        "post_reserve_end_utc": (end + timedelta(seconds=validated["post_observation_reserve_seconds"])).isoformat(),
+        "parking_start_utc": parking.isoformat(), "first_node_health_cutoff_utc": health_cutoff.isoformat(),
+        "checked_utc": now.isoformat(),
+        "legacy_duration_from_mutation_gate_would_refuse":
+            (parking - now).total_seconds() <= validated["duration_seconds"],
+    }
