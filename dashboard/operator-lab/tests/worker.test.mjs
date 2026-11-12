@@ -7,7 +7,7 @@ function makeEnv(initial = null) {
   let stored = initial;
   return {
     env: {
-      STATUS_WRITE_TOKEN: TOKEN,
+      SECRET_STATUS_WRITE_TOKEN: {async get() { return TOKEN; }},
       STATUS_STORE: {
         async get() { return stored === null ? null : {text: async () => stored}; },
         async put(_key, value) { stored = value; },

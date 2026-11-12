@@ -11,7 +11,10 @@ export async function handle(request, env, assets) {
     if (request.method === 'PUT') {
       // The Site audience protects reads. A separate secret restricts writes,
       // including writes from signed-in workspace visitors.
-      if (!env.STATUS_WRITE_TOKEN || request.headers.get('Authorization') !== 'Bearer ' + env.STATUS_WRITE_TOKEN)
+      // This Site's regional secret store exposes an asynchronous SECRET_ binding.
+      const writeToken = env.SECRET_STATUS_WRITE_TOKEN
+        ? await env.SECRET_STATUS_WRITE_TOKEN.get() : env.STATUS_WRITE_TOKEN;
+      if (!writeToken || request.headers.get('Authorization') !== 'Bearer ' + writeToken)
         return reply({error: 'Unauthorized'}, 401);
       if (Number(request.headers.get('Content-Length')) > 262144) return reply({error: 'Too large'}, 413);
       const body = await request.text();

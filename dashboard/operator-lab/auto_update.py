@@ -196,7 +196,10 @@ def main():
 if __name__ == '__main__':
     try:
         main()
-    except Exception:
+    except Exception as error:
         # Never log request headers, config contents, or private evidence.
-        print('Dashboard update failed; last published evidence retained.', flush=True)
+        code = getattr(error, 'code', None)
+        print('Dashboard update failed (' + type(error).__name__ +
+              (', HTTP ' + str(code) if type(code) is int else '') +
+              '); last published evidence retained.', flush=True)
         raise SystemExit(1)
