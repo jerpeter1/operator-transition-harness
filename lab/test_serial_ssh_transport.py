@@ -79,12 +79,39 @@ class SerialSSHTransportTests(unittest.TestCase):
             with self.subTest(option=required):
                 self.assertIn(required, config_options)
         self.assertEqual(run.call_args.kwargs, {
-            "text": True, "capture_output": True, "timeout": 17, "check": False,
+            "input": "true", "text": True, "capture_output": True, "timeout": 17, "check": False,
         })
+        self.assertEqual(argv[-3:], ["ec2-user@fixture.invalid", "bash", "-s"])
+        self.assertNotIn("true", argv)
         self.assertEqual(self.identity.read_bytes(), self.identity_bytes)
         self.assertEqual(self.known_hosts.read_bytes(), self.known_hosts_bytes)
         self.assertEqual(self.identity.stat().st_mode & 0o777, 0o600)
         self.assertEqual(self.known_hosts.stat().st_mode & 0o777, 0o600)
+
+    def test_large_remote_script_is_stdin_not_an_argv_item_and_hash_is_logged(self):
+        command = "# large safe fixture\n" + ("# padding xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n" * 6000) + "printf 'done\\n'\n"
+        self.assertGreater(len(command), 200_000)
+        result = subprocess.CompletedProcess(["ssh"], 0, "done\n", "")
+        with mock.patch.object(self.module.subprocess, "run", return_value=result) as run:
+            self.module.run(command, timeout=91)
+        argv = run.call_args.args[0]
+        self.assertEqual(argv[-3:], ["ec2-user@fixture.invalid", "bash", "-s"])
+        self.assertNotIn(command, argv)
+        self.assertLess(sum(len(part) for part in argv), 2048)
+        self.assertEqual(run.call_args.kwargs["input"], command)
+        log_path = max(self.module.LOG_DIR.glob("ssh-*.json"), key=lambda path: path.stat().st_mtime_ns)
+        record = json.loads(log_path.read_text())
+        self.assertEqual(record["command_sha256"], __import__("hashlib").sha256(command.encode()).hexdigest())
+
+    def test_large_payload_runs_through_local_bash_stdin_without_ssh(self):
+        payload = "# local bash stdin fixture\n" + ("# padding yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy\n" * 6000) + "printf 'local-stdin-ok\\n'\n"
+        self.assertGreater(len(payload), 200_000)
+        result = subprocess.run(
+            ["/bin/bash", "-s"], input=payload, text=True,
+            capture_output=True, timeout=10, check=False,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout, "local-stdin-ok\n")
 
     def test_ssh_config_parser_accepts_quoted_path_and_rejects_raw_embedded_quote(self):
         ssh = shutil.which("ssh")

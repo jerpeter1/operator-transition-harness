@@ -115,13 +115,13 @@ def run(command: str, timeout: int = 150) -> subprocess.CompletedProcess:
         "-o", "UpdateHostKeys=no",
         "-o", "CanonicalizeHostname=no",
         "-o", "ConnectTimeout=10",
-        binding["user"] + "@" + binding["host"], command,
+        binding["user"] + "@" + binding["host"], "bash", "-s",
     ]
     started = dt.datetime.now(dt.timezone.utc)
     tick = time.monotonic()
     command_hash = hashlib.sha256(command.encode()).hexdigest()
     try:
-        result = subprocess.run(argv, text=True, capture_output=True, timeout=timeout, check=False)
+        result = subprocess.run(argv, input=command, text=True, capture_output=True, timeout=timeout, check=False)
     except subprocess.TimeoutExpired as exc:
         stdout = exc.stdout or ""
         stderr = exc.stderr or ""
