@@ -105,8 +105,12 @@ function render(data) {
   const freshRunPanel = $('fresh-run-progress');
   if (freshRunPanel) freshRunPanel.hidden = !freshRun;
   if (freshRun) {
-    text('fresh-run-eyebrow', freshRun.enrollment_authorized
-      ? 'RESUMED SNO · ENROLLMENT AUTHORIZED'
+    text('fresh-run-eyebrow', freshRun.topology_transition_in_progress
+      ? 'TOPOLOGY CONFIRMED · CONVERGENCE IN PROGRESS'
+      : freshRun.topology_confirmation_pending
+        ? 'THREE CONTROL PLANES · TOPOLOGY PENDING'
+      : freshRun.enrollment_authorized
+        ? 'RESUMED SNO · ENROLLMENT AUTHORIZED'
       : !freshRun.initial_guest_running
         ? 'FRESH RUN PARKED · ENROLLMENT VERIFICATION'
         : freshRun.added_guests_created === 1
@@ -114,8 +118,12 @@ function render(data) {
           : freshRun.gitops_baseline_qualified ? 'GITOPS BASELINE · CONTINUOUS OBSERVATION'
             : freshRun.installation_complete ? 'FRESH SNO PLATFORM · GITOPS INSTALLATION'
               : 'FRESH SNO FIXTURE · INSTALLATION IN PROGRESS');
-    text('fresh-run-status', freshRun.enrollment_authorized
-      ? 'SNO qualified · 0 new nodes registered'
+    text('fresh-run-status', freshRun.topology_transition_in_progress
+      ? 'Confirmed ' + formatTime(freshRun.topology_confirmed_at, true) + ' · original deadline ' + formatTime(freshRun.topology_deadline_at, true)
+      : freshRun.topology_confirmation_pending
+        ? '3 / 3 Ready · 3 healthy etcd voters · topology confirmation pending'
+      : freshRun.enrollment_authorized
+        ? 'SNO qualified · 0 new nodes registered'
       : !freshRun.initial_guest_running
         ? 'Parked at verification gate · no enrollment exception approved'
         : freshRun.added_guests_created === 1
@@ -125,8 +133,12 @@ function render(data) {
               ? 'Platform installation complete · GitOps baseline not qualified'
               : 'Installation in progress · no API health inferred');
     text('fresh-run-stage', freshRun.stage);
-    text('fresh-run-detail', freshRun.enrollment_authorized
-      ? 'Resumed SNO prerequisites passed at ' + formatTime(freshRun.resumed_sno_qualified_at, true) + ' · 1 healthy etcd voter · enrollment authorized for two fresh control-plane nodes · first added guest remains off; second is not created · 0 new nodes registered · 0 CSR approvals. The 7,200-second HTTP observation started ' + formatTime(freshRun.continuous_observation_started_at, true) + '; first 600-sample baseline is pending. Full continuous GITOPS-01 remains incomplete.'
+    text('fresh-run-detail', freshRun.topology_transition_in_progress
+      ? 'Topology command confirmation returned exit 0 at ' + formatTime(freshRun.topology_confirmed_at, true) + ' · the original 1,800-second convergence deadline is ' + formatTime(freshRun.topology_deadline_at, true) + ' and has not been reset. Pre-transition snapshot at ' + formatTime(freshRun.pre_transition_snapshot_at, true) + ' recorded 3 Ready control planes and 3 healthy etcd voters; that dated snapshot does not establish current post-confirmation health. Two new nodes were enrolled under the scoped authorization with 2 client and 2 serving approvals. The 7,200-second HTTP observation started ' + formatTime(freshRun.continuous_observation_started_at, true) + ' and remains incomplete. The original first-provisioning observation was interrupted by shutdown and remains separate. Historical matrix: 0 transition passes, two separate behavior observations, one incomplete case, and 12 unrun cases. Convergence and full continuous GITOPS-01 remain incomplete.'
+      : freshRun.topology_confirmation_pending
+        ? 'Fresh platform prerequisite snapshot passed at ' + formatTime(freshRun.resumed_sno_qualified_at, true) + ' · ' + freshRun.registered_ready_controlplanes + ' Ready control planes · ' + freshRun.healthy_etcd_voters + ' healthy etcd voters · two new control-plane nodes enrolled under the scoped authorization · ' + freshRun.native_client_approvals + ' client and ' + freshRun.native_serving_approvals + ' serving approvals verified, with both serving certificates consumed · first 600-sample baseline accepted. The 7,200-second HTTP observation started ' + formatTime(freshRun.continuous_observation_started_at, true) + ' and remains incomplete. The original first-provisioning observation was interrupted by shutdown and remains separate. The historical matrix still has 0 transition passes, two separate behavior observations, one incomplete case, and 12 unrun cases. Topology confirmation has not been invoked; full continuous GITOPS-01 remains incomplete.'
+      : freshRun.enrollment_authorized
+        ? 'Resumed SNO prerequisites passed at ' + formatTime(freshRun.resumed_sno_qualified_at, true) + ' · 1 healthy etcd voter · enrollment authorized for two fresh control-plane nodes · first added guest remains off; second is not created · 0 new nodes registered · 0 CSR approvals. The 7,200-second HTTP observation started ' + formatTime(freshRun.continuous_observation_started_at, true) + '; first 600-sample baseline is pending. Full continuous GITOPS-01 remains incomplete.'
       : 'Fresh SNO installation ' + (freshRun.installation_complete ? 'complete' : 'in progress') + ' · initial guest ' + (freshRun.initial_guest_running ? 'running' : 'parked') + ' · ' + freshRun.added_guests_created + (freshRun.added_guests_created === 1 ? ' added control-plane VM installed' : ' added control-plane VMs') + ' · GitOps baseline ' + (freshRun.gitops_baseline_qualified ? 'qualified' : 'not qualified') + (freshRun.added_guests_created === 1 ? ' · node registration not established' : '') + (!freshRun.initial_guest_running ? ' · no certificate-approval exception recorded' : '') + ' · full continuous GITOPS-01 incomplete.');
     text('fresh-run-booted', formatTime(freshRun.initial_guest_booted_at, true));
     text('fresh-run-recorded', 'Status recorded ' + formatTime(freshRun.recorded_at, true));

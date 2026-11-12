@@ -81,13 +81,21 @@ class RecordTests(unittest.TestCase):
             'Fresh GitOps baseline qualified; continuous observation active',
             'First added control-plane guest installed; enrollment awaiting certificate verification',
             'Fresh run parked at certificate-verification gate',
-            'Resumed SNO qualified; standard enrollment authorized'})
+            'Resumed SNO qualified; standard enrollment authorized',
+            'Three control planes enrolled; topology confirmation pending',
+            'Topology transition in progress'})
         self.assertTrue(result['fresh_run']['installation_complete'])
         self.assertTrue(result['fresh_run']['gitops_baseline_qualified'])
         self.assertFalse(result['fresh_run']['continuous_transition_case_complete'])
-        self.assertIn(result['fresh_run']['added_guests_created'], (0, 1))
+        self.assertIn(result['fresh_run']['added_guests_created'], (0, 1, 2))
         self.assertIs(type(result['fresh_run']['initial_guest_running']), bool)
-        if result['fresh_run']['enrollment_authorized']:
+        if result['fresh_run'].get('topology_confirmation_pending') or result['fresh_run'].get('topology_transition_in_progress'):
+            self.assertEqual(result['fresh_run']['registered_ready_controlplanes'], 3)
+            self.assertEqual(result['fresh_run']['healthy_etcd_voters'], 3)
+            self.assertEqual(result['fresh_run']['native_client_approvals'], 2)
+            self.assertEqual(result['fresh_run']['native_serving_approvals'], 2)
+            self.assertFalse(result['fresh_run']['continuous_transition_case_complete'])
+        elif result['fresh_run']['enrollment_authorized']:
             self.assertEqual(result['fresh_run']['resumed_etcd_voters'], 1)
             self.assertFalse(result['fresh_run']['first_baseline_complete'])
             self.assertFalse(result['fresh_run']['first_added_guest_running'])
@@ -131,10 +139,17 @@ class RecordTests(unittest.TestCase):
         self.assertTrue(clean['gitops_baseline_qualified'])
         self.assertTrue(clean['enrollment_authorized'])
         self.assertEqual(clean['enrollment_scope'], 'Two fresh control-plane nodes')
-        self.assertEqual(clean['resumed_etcd_voters'], 1)
-        self.assertFalse(clean['first_baseline_complete'])
-        self.assertEqual(clean['new_nodes_registered'], 0)
-        self.assertEqual(clean['csr_approvals_issued'], 0)
+        if clean.get('topology_confirmation_pending') or clean.get('topology_transition_in_progress'):
+            self.assertEqual(clean['registered_ready_controlplanes'], 3)
+            self.assertEqual(clean['healthy_etcd_voters'], 3)
+            self.assertEqual(clean['new_nodes_registered'], 2)
+            self.assertTrue(clean['first_baseline_complete'])
+            self.assertFalse(clean['continuous_transition_case_complete'])
+        else:
+            self.assertEqual(clean['resumed_etcd_voters'], 1)
+            self.assertFalse(clean['first_baseline_complete'])
+            self.assertEqual(clean['new_nodes_registered'], 0)
+            self.assertEqual(clean['csr_approvals_issued'], 0)
         self.assertNotIn('profile', clean)
 
         def evaluate(candidate):
@@ -241,6 +256,7 @@ class RecordTests(unittest.TestCase):
             'recorded_utc': '2026-11-12T12:43:43.009637+00:00',
             'scope': 'Only two new gobase control-plane nodes',
             'user_answer': 'Allow standard enrollment for these two nodes',
+            'method': 'Verified guest identity, current native kubelet request journal, subject and signature; independent guest SPKI pin exception',
             'normal_certificate_rotation': 'unchanged',
             'old_requests': 'Never approve pre-shutdown requests',
             'original_case': 'Interrupted earlier observation preserved; no retroactive continuity claim',
@@ -288,6 +304,211 @@ class RecordTests(unittest.TestCase):
             with self.subTest(phase=candidate['phase'], added=candidate['added_guests_created']):
                 with self.assertRaisesRegex(ValueError, 'Fresh-run phase'):
                     evaluate(candidate)
+
+    def test_three_node_phase_requires_current_health_authorization_and_scoped_csr_receipts(self):
+        workspace = ROOT.parents[1]
+        original = json.loads((workspace / 'lab/gitops-fresh-run.json').read_text())
+        phase = copy.deepcopy(original)
+        phase.update(
+            recorded_utc='2026-11-12T13:40:00+00:00',
+            phase='Three control planes enrolled; topology confirmation pending',
+            initial_guest_booted_utc='2026-11-12T12:45:12.835253+00:00',
+            new_initial_guest_running=True,
+            added_guests_created=2,
+            installation_complete=True,
+            gitops_baseline_qualified=True,
+            continuous_transition_case_complete=False,
+            registered_ready_controlplanes=3,
+            healthy_etcd_voters=3,
+            native_client_approvals=2,
+            native_serving_approvals=2,
+            new_nodes_registered=2,
+            topology_confirmed=False,
+            topology_cli_invoked=False,
+            first_baseline_complete=True,
+            continuous_observation_started_utc='2026-11-12T12:55:43.818902+00:00',
+            continuous_observation_seconds=7200,
+            continuous_observation_complete=False,
+            latest_platform_qualification_utc='2026-11-12T13:35:00+00:00',
+            latest_etcd_health_utc='2026-11-12T13:35:02+00:00',
+            three_node_health_ready_utc='2026-11-12T13:35:03+00:00',
+            first_baseline_ready_utc='2026-11-12T13:06:17.737502+00:00',
+            serving_master_1_consumed_utc='2026-11-12T13:24:04.568264+00:00',
+            serving_master_2_consumed_utc='2026-11-12T13:35:04+00:00',
+            next='Preflight the pinned topology command and its confirmation effect; then invoke it and grade the original 1,800-second convergence deadline while the continuous workload observation continues.')
+        authorization = {
+            'recorded_utc': '2026-11-12T12:43:43.009637+00:00',
+            'scope': 'Only two new gobase control-plane nodes',
+            'user_answer': 'Allow standard enrollment for these two nodes',
+            'method': 'Verified guest identity, current native kubelet request journal, subject and signature; independent guest SPKI pin exception',
+            'normal_certificate_rotation': 'unchanged',
+            'old_requests': 'Never approve pre-shutdown requests',
+            'original_case': 'Interrupted earlier observation preserved; no retroactive continuity claim',
+        }
+        receipts = {
+            'latest-platform-qualification.json': {
+                'snapshot_prerequisites_pass': True, 'failures': [], 'expected_nodes': 3,
+                'observed_utc': phase['latest_platform_qualification_utc']},
+            'latest-etcd-health.json': {
+                'status': 'Passed', 'observed_utc': phase['latest_etcd_health_utc'],
+                'members': 3, 'voters': 3, 'learners': 0, 'healthy_endpoints': 3,
+                'member_names': ['master-0', 'master-2', 'master-1']},
+            'three-node-health-ready.json': {
+                'status': 'Passed', 'observed_utc': phase['three_node_health_ready_utc'],
+                'nodes': 3, 'etcd_voters': 3, 'no_force_uncordon': True},
+            'resume-baseline-ready.json': {
+                'observed_utc': phase['first_baseline_ready_utc'], 'fresh600accepted': True},
+            'prepared-inputs.json': {'plan': {'nodes': [
+                {'hostname': 'master-0', 'uuid': 'uuid0', 'ip': '192.168.112.80'},
+                {'hostname': 'master-1', 'uuid': 'uuid1', 'ip': '192.168.112.81'},
+                {'hostname': 'master-2', 'uuid': 'uuid2', 'ip': '192.168.112.82'}]}},
+            'serving-consumed-master-1.json': {
+                'status': 'Passed', 'observed_utc': phase['serving_master_1_consumed_utc'],
+                'node': 'master-1', 'csr': 'csr-serving-master-1',
+                'tls_chain_hostname_time_verified': True, 'issued_and_live_leaf_sha256': 'a' * 64},
+            'serving-consumed-master-2.json': {
+                'status': 'Passed', 'observed_utc': phase['serving_master_2_consumed_utc'],
+                'node': 'master-2', 'csr': 'csr-serving-master-2',
+                'tls_chain_hostname_time_verified': True, 'issued_and_live_leaf_sha256': 'b' * 64},
+        }
+        reviews = []
+        for node, ip in (('master-1', '192.168.112.81'), ('master-2', '192.168.112.82')):
+            reviews.extend([
+                (f'native-csr-review-{node}-client-approved.json', {
+                    'mode': 'approved', 'node': node, 'name': 'csr-client-' + node,
+                    'signer': 'kubernetes.io/kube-apiserver-client-kubelet'}),
+                (f'native-csr-review-{node}-serving-approved.json', {
+                    'mode': 'approved', 'node': node, 'name': 'csr-serving-' + node,
+                    'signer': 'kubernetes.io/kubelet-serving',
+                    'servingSans': {'dns': [node], 'ip': [ip]}}),
+            ])
+
+        def evaluate(candidate=phase, receipt_changes=None, authorization_change=None, extra_reviews=None):
+            with tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                lab = root / 'lab'
+                lab.mkdir()
+                (lab / 'gitops-fresh-run.json').write_text(json.dumps(candidate))
+                resume = lab / 'private/gitops-resume-20261112'
+                resume.mkdir(parents=True)
+                auth_data = copy.deepcopy(authorization)
+                if authorization_change:
+                    auth_data.update(authorization_change)
+                (resume / 'enrollment-authorization.json').write_text(json.dumps(auth_data))
+                fixture_receipts = copy.deepcopy(receipts)
+                for name, value in (receipt_changes or {}).items():
+                    if value is None:
+                        fixture_receipts.pop(name, None)
+                    else:
+                        fixture_receipts[name] = value
+                for name, value in fixture_receipts.items():
+                    (resume / name).write_text(json.dumps(value))
+                for name, value in reviews + (extra_reviews or []):
+                    (resume / name).write_text(json.dumps(value))
+                return monitor.fresh_run_record(root)
+
+        result = evaluate()
+        self.assertEqual(result['registered_ready_controlplanes'], 3)
+        self.assertEqual(result['healthy_etcd_voters'], 3)
+        self.assertEqual(result['native_client_approvals'], 2)
+        self.assertEqual(result['native_serving_approvals'], 2)
+        self.assertTrue(result['topology_confirmation_pending'])
+        self.assertFalse(result['continuous_transition_case_complete'])
+        self.assertNotIn('uuid', json.dumps(result).lower())
+        self.assertNotIn('192.168.', json.dumps(result))
+        self.assertEqual(receipts['latest-etcd-health.json']['member_names'], ['master-0', 'master-2', 'master-1'])
+
+        invalid_cases = [
+            (lambda x: x.update(topology_cli_invoked=True), {}, {}, 'pending topology gates'),
+            (lambda x: x.update(native_serving_approvals=1), {}, {}, 'pending topology gates'),
+            (lambda x: x.update(registered_ready_controlplanes=2), {}, {}, 'pending topology gates'),
+        ]
+        for mutate, receipt_changes, auth_change, message in invalid_cases:
+            bad = copy.deepcopy(phase)
+            mutate(bad)
+            with self.subTest(message=message, source=bad):
+                with self.assertRaisesRegex(ValueError, message):
+                    evaluate(bad, receipt_changes, auth_change)
+        bad_etcd = copy.deepcopy(receipts['latest-etcd-health.json'])
+        bad_etcd['voters'] = 2
+        with self.assertRaisesRegex(ValueError, 'platform, etcd, health, or baseline'):
+            evaluate(phase, {'latest-etcd-health.json': bad_etcd})
+        for member_names in (['master-0', 'master-1', 'master-1'], ['master-0', 'master-1', 'master-3']):
+            bad_etcd = copy.deepcopy(receipts['latest-etcd-health.json'])
+            bad_etcd['member_names'] = member_names
+            with self.subTest(member_names=member_names):
+                with self.assertRaisesRegex(ValueError, 'platform, etcd, health, or baseline'):
+                    evaluate(phase, {'latest-etcd-health.json': bad_etcd})
+        bad_platform = copy.deepcopy(receipts['latest-platform-qualification.json'])
+        bad_platform['expected_nodes'] = 2
+        with self.assertRaisesRegex(ValueError, 'platform, etcd, health, or baseline'):
+            evaluate(phase, {'latest-platform-qualification.json': bad_platform})
+        with self.assertRaisesRegex(ValueError, 'evidence is missing: serving-consumed-master-2'):
+            evaluate(phase, {'serving-consumed-master-2.json': None})
+        bad_auth = {'scope': 'All nodes'}
+        with self.assertRaisesRegex(ValueError, 'scope or authorization is inconsistent'):
+            evaluate(phase, authorization_change=bad_auth)
+        bad_review = ('native-csr-review-master-2-serving-approved.json', {
+            'mode': 'approved', 'node': 'master-2', 'name': 'csr-serving-master-2',
+            'signer': 'kubernetes.io/kubelet-serving',
+            'servingSans': {'dns': ['master-2'], 'ip': ['192.168.112.81']}})
+        with self.assertRaisesRegex(ValueError, 'serving CSR SANs differ'):
+            evaluate(phase, extra_reviews=[bad_review])
+
+        progress = copy.deepcopy(phase)
+        progress.update(
+            recorded_utc='2026-11-12T13:47:00+00:00',
+            phase='Topology transition in progress',
+            topology_confirmed=True,
+            topology_cli_invoked=True,
+            topology_transition_in_progress=True,
+            topology_confirmation_exit_code=0,
+            topology_confirmed_utc='2026-11-12T13:46:42.641212+00:00',
+            topology_convergence_deadline_utc='2026-11-12T14:16:42.641212+00:00',
+            next='Monitor topology convergence through the original 1,800-second deadline and capture the supported completion conditions; preserve the interrupted earlier provisioning interval as separate history.')
+        topology_receipt = {
+            'confirmed_utc': progress['topology_confirmed_utc'],
+            'command': ['/usr/local/bin/oc', '--kubeconfig=/private/kubeconfig', '--request-timeout=30s',
+                        'adm', 'transition', 'topology', '--control-plane=HighlyAvailable',
+                        '--infrastructure=HighlyAvailable', '--confirm'],
+            'interventions_during_topology': [],
+            'native_enrollment_operator_approvals': 4,
+            'enrollment_method_exception_authorized': True,
+            'normal_certificate_rotation_unchanged': True,
+            'prior_observation_interrupted': True,
+            'full_original_case_verdict': 'Earlier provisioning observation interrupted; resumed continuous membership transition graded separately',
+            'events': {
+                'first_mutation_utc': '2026-11-11T23:47:52.624379Z',
+                'confirmed_utc': progress['topology_confirmed_utc'],
+                'converged_utc': None,
+                'confirmation_exit_code': None,
+                'interventions': [],
+                'convergence_deadline_utc': progress['topology_convergence_deadline_utc'],
+            },
+            'confirmation_exit_code': 0,
+            'command_finished_utc': '2026-11-12T13:46:42.751539+00:00',
+        }
+        receipts['topology-confirmation-result.json'] = topology_receipt
+        progress_result = evaluate(progress)
+        self.assertFalse(progress_result['topology_confirmation_pending'])
+        self.assertTrue(progress_result['topology_transition_in_progress'])
+        self.assertEqual(progress_result['topology_confirmation_exit_code'], 0)
+        self.assertEqual(progress_result['topology_confirmed_at'], progress['topology_confirmed_utc'])
+        self.assertEqual(progress_result['topology_deadline_at'], progress['topology_convergence_deadline_utc'])
+        self.assertFalse(progress_result['continuous_transition_case_complete'])
+
+        bad_deadline = copy.deepcopy(progress)
+        bad_deadline['topology_convergence_deadline_utc'] = '2026-11-12T14:17:00+00:00'
+        with self.assertRaisesRegex(ValueError, 'confirmed command receipt'):
+            evaluate(bad_deadline)
+        bad_topology_receipt = copy.deepcopy(topology_receipt)
+        bad_topology_receipt['confirmation_exit_code'] = 1
+        with self.assertRaisesRegex(ValueError, 'confirmation receipt or original deadline'):
+            evaluate(progress, {'topology-confirmation-result.json': bad_topology_receipt})
+        bad_topology_receipt = copy.deepcopy(topology_receipt)
+        bad_topology_receipt['interventions_during_topology'] = ['manual change']
+        with self.assertRaisesRegex(ValueError, 'confirmation receipt or original deadline'):
+            evaluate(progress, {'topology-confirmation-result.json': bad_topology_receipt})
 
     def test_inconsistent_success_evidence_cannot_be_published(self):
         with tempfile.TemporaryDirectory() as directory:

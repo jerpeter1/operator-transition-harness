@@ -318,6 +318,20 @@ def fresh_run_record(project_root):
             'new_initial_guest_running': True,
             'next': 'Finish the first 600-sample HTTP baseline while the 7,200-second observation continues; then enroll the first authorized node, verify two-node health, and continue toward the second node and topology transition.',
         },
+        'Three control planes enrolled; topology confirmation pending': {
+            'installation_complete': True,
+            'gitops_baseline_qualified': True,
+            'added_guests_created': 2,
+            'new_initial_guest_running': True,
+            'next': 'Preflight the pinned topology command and its confirmation effect; then invoke it and grade the original 1,800-second convergence deadline while the continuous workload observation continues.',
+        },
+        'Topology transition in progress': {
+            'installation_complete': True,
+            'gitops_baseline_qualified': True,
+            'added_guests_created': 2,
+            'new_initial_guest_running': True,
+            'next': 'Monitor topology convergence through the original 1,800-second deadline and capture the supported completion conditions; preserve the interrupted earlier provisioning interval as separate history.',
+        },
     }
     expected = phases.get(source.get('phase'))
     if (expected is None or booted_at > recorded_at
@@ -384,7 +398,192 @@ def fresh_run_record(project_root):
             'new_nodes_registered': 0,
             'csr_approvals_issued': 0,
         })
+    elif source['phase'] == 'Three control planes enrolled; topology confirmation pending':
+        result.update(_three_node_enrollment_record(project_root, source, recorded_at))
+    elif source['phase'] == 'Topology transition in progress':
+        result.update(_three_node_enrollment_record(project_root, source, recorded_at, topology_in_progress=True))
+        result.update(_topology_transition_record(project_root, source, recorded_at))
     return result
+
+
+def _three_node_enrollment_record(project_root, source, recorded_at, topology_in_progress=False):
+    """Validate the three-node checkpoint against its sanitized private receipts."""
+    resume_root = project_root / 'lab/private/gitops-resume-20261112'
+
+    def receipt(name):
+        path = resume_root / name
+        if not path.exists():
+            raise ValueError('Three-node enrollment evidence is missing: ' + name)
+        return json.loads(path.read_text())
+
+    authorization = receipt('enrollment-authorization.json')
+    authorized_at = _utc(authorization['recorded_utc'], 'enrollment authorization time')
+    if (authorized_at > recorded_at
+            or authorization.get('scope') != 'Only two new gobase control-plane nodes'
+            or authorization.get('user_answer') != 'Allow standard enrollment for these two nodes'
+            or authorization.get('method') != 'Verified guest identity, current native kubelet request journal, subject and signature; independent guest SPKI pin exception'
+            or authorization.get('normal_certificate_rotation') != 'unchanged'
+            or authorization.get('old_requests') != 'Never approve pre-shutdown requests'
+            or authorization.get('original_case') != 'Interrupted earlier observation preserved; no retroactive continuity claim'):
+        raise ValueError('Three-node enrollment scope or authorization is inconsistent')
+
+    platform = receipt('latest-platform-qualification.json')
+    etcd = receipt('latest-etcd-health.json')
+    ready = receipt('three-node-health-ready.json')
+    baseline = receipt('resume-baseline-ready.json')
+    consumed = {node: receipt('serving-consumed-' + node + '.json') for node in ('master-1', 'master-2')}
+    plan = receipt('prepared-inputs.json').get('plan', {})
+    plan_nodes = plan.get('nodes', [])
+    expected_hosts = ('master-0', 'master-1', 'master-2')
+    by_hostname = {node.get('hostname'): node for node in plan_nodes if isinstance(node, dict)}
+    if (len(plan_nodes) != 3 or set(by_hostname) != set(expected_hosts)
+            or any(not isinstance(by_hostname[name].get('uuid'), str) or not by_hostname[name]['uuid']
+                   for name in expected_hosts)
+            or len({by_hostname[name]['uuid'] for name in expected_hosts}) != 3):
+        raise ValueError('Three-node enrollment plan is not bound to exactly three planned guests')
+
+    def observed(value, label):
+        stamp = value.get('observed_utc')
+        if _utc(stamp, label + ' observation time') > recorded_at:
+            raise ValueError(label + ' observation is newer than the root record')
+        return stamp
+
+    platform_at = observed(platform, 'latest platform')
+    etcd_at = observed(etcd, 'latest etcd')
+    ready_at = observed(ready, 'three-node readiness')
+    baseline_at = observed(baseline, 'first workload baseline')
+    serving_at = {node: observed(value, node + ' serving certificate') for node, value in consumed.items()}
+    if (platform.get('snapshot_prerequisites_pass') is not True or platform.get('failures') != []
+            or platform.get('expected_nodes') != 3
+            or etcd.get('status') != 'Passed'
+            or (etcd.get('members'), etcd.get('voters'), etcd.get('learners'), etcd.get('healthy_endpoints')) != (3, 3, 0, 3)
+            or not isinstance(etcd.get('member_names'), list)
+            or len(etcd['member_names']) != 3
+            or set(etcd['member_names']) != set(expected_hosts)
+            or ready.get('status') != 'Passed' or ready.get('nodes') != 3
+            or ready.get('etcd_voters') != 3 or ready.get('no_force_uncordon') is not True
+            or baseline.get('fresh600accepted') is not True):
+        raise ValueError('Three-node platform, etcd, health, or baseline evidence is incomplete')
+
+    for node, value in consumed.items():
+        if (value.get('status') != 'Passed' or value.get('node') != node
+                or value.get('tls_chain_hostname_time_verified') is not True
+                or not isinstance(value.get('issued_and_live_leaf_sha256'), str)
+                or len(value['issued_and_live_leaf_sha256']) != 64):
+            raise ValueError(node + ' serving certificate consumption is not verified')
+
+    client_signer = 'kubernetes.io/kube-apiserver-client-kubelet'
+    serving_signer = 'kubernetes.io/kubelet-serving'
+    for node in ('master-1', 'master-2'):
+        reviews = [json.loads(path.read_text()) for path in resume_root.glob('native-csr-review-' + node + '-*.json')]
+        approved_client = [review for review in reviews
+                           if review.get('mode') == 'approved' and review.get('signer') == client_signer]
+        approved_serving = [review for review in reviews
+                            if review.get('mode') == 'approved' and review.get('signer') == serving_signer]
+        if (len(approved_client) != 1 or len(approved_serving) != 1
+                or approved_client[0].get('node') != node
+                or approved_serving[0].get('node') != node
+                or approved_serving[0].get('name') != consumed[node].get('csr')):
+            raise ValueError(node + ' source CSR approvals do not match the authorized node scope')
+        sans = approved_serving[0].get('servingSans')
+        if (sans != {'dns': [node], 'ip': [by_hostname[node].get('ip')]}
+                or not isinstance(by_hostname[node].get('ip'), str)):
+            raise ValueError(node + ' serving CSR SANs differ from its approved plan identity')
+
+    if (source.get('registered_ready_controlplanes') != 3
+            or source.get('healthy_etcd_voters') != 3
+            or source.get('native_client_approvals') != 2
+            or source.get('native_serving_approvals') != 2
+            or source.get('new_nodes_registered') != 2
+            or source.get('topology_confirmed') is not topology_in_progress
+            or source.get('topology_cli_invoked') is not topology_in_progress
+            or source.get('continuous_transition_case_complete') is not False
+            or source.get('first_baseline_complete') is not True
+            or source.get('continuous_observation_seconds') != 7200
+            or source.get('continuous_observation_complete') is not False
+            or source.get('latest_platform_qualification_utc') != platform_at
+            or source.get('latest_etcd_health_utc') != etcd_at
+            or source.get('three_node_health_ready_utc') != ready_at
+            or source.get('first_baseline_ready_utc') != baseline_at
+            or source.get('serving_master_1_consumed_utc') != serving_at['master-1']
+            or source.get('serving_master_2_consumed_utc') != serving_at['master-2']
+            or (topology_in_progress and source.get('topology_transition_in_progress') is not True)):
+        raise ValueError('Three-node root summary contradicts verified receipts or pending topology gates')
+
+    observation_started = _utc(source['continuous_observation_started_utc'], 'continuous observation start time')
+    if observation_started > recorded_at:
+        raise ValueError('Continuous observation start is newer than the root record')
+    return {
+        'enrollment_authorized': True,
+        'enrollment_scope': 'Two fresh control-plane nodes',
+        'registered_ready_controlplanes': 3,
+        'healthy_etcd_voters': 3,
+        'native_client_approvals': 2,
+        'native_serving_approvals': 2,
+        'new_nodes_registered': 2,
+        'topology_confirmation_pending': not topology_in_progress,
+        'resumed_sno_qualified_at': platform_at,
+        'latest_etcd_health_at': etcd_at,
+        'three_node_health_ready_at': ready_at,
+        'serving_master_1_consumed_at': serving_at['master-1'],
+        'serving_master_2_consumed_at': serving_at['master-2'],
+        'continuous_observation_started_at': source['continuous_observation_started_utc'],
+        'continuous_observation_seconds': 7200,
+        'first_baseline_complete': True,
+    }
+
+
+def _topology_transition_record(project_root, source, recorded_at):
+    """Allow an invoked transition only when the exact confirmed command is recorded."""
+    path = project_root / 'lab/private/gitops-resume-20261112/topology-confirmation-result.json'
+    if not path.exists():
+        raise ValueError('Topology confirmation receipt is missing')
+    receipt = json.loads(path.read_text())
+    events = receipt.get('events', {})
+    confirmed_value = receipt.get('confirmed_utc')
+    confirmed_at = _utc(confirmed_value, 'topology confirmation time')
+    finished_value = receipt.get('command_finished_utc')
+    finished_at = _utc(finished_value, 'topology command finish time')
+    deadline_value = events.get('convergence_deadline_utc')
+    deadline_at = _utc(deadline_value, 'topology convergence deadline')
+    expected_deadline = confirmed_at + dt.timedelta(seconds=1800)
+    command = receipt.get('command')
+    expected_command_suffix = [
+        'adm', 'transition', 'topology',
+        '--control-plane=HighlyAvailable', '--infrastructure=HighlyAvailable', '--confirm',
+    ]
+    if (receipt.get('confirmation_exit_code') != 0
+            or not isinstance(command, list) or command[-len(expected_command_suffix):] != expected_command_suffix
+            or events.get('confirmed_utc') != confirmed_value
+            or events.get('interventions') != []
+            or receipt.get('interventions_during_topology') != []
+            or receipt.get('native_enrollment_operator_approvals') != 4
+            or receipt.get('enrollment_method_exception_authorized') is not True
+            or receipt.get('normal_certificate_rotation_unchanged') is not True
+            or receipt.get('prior_observation_interrupted') is not True
+            or receipt.get('full_original_case_verdict') != 'Earlier provisioning observation interrupted; resumed continuous membership transition graded separately'
+            or confirmed_at > finished_at or finished_at > recorded_at
+            or not math.isclose((deadline_at - confirmed_at).total_seconds(), 1800, abs_tol=0.001)
+            or not math.isclose((deadline_at - expected_deadline).total_seconds(), 0, abs_tol=0.001)
+            or confirmed_at < _utc(source['latest_platform_qualification_utc'], 'pre-transition platform snapshot')
+            or confirmed_at < _utc(source['latest_etcd_health_utc'], 'pre-transition etcd health')):
+        raise ValueError('Topology confirmation receipt or original deadline is inconsistent')
+    if (source.get('topology_confirmation_exit_code') != 0
+            or source.get('topology_confirmed_utc') != confirmed_value
+            or source.get('topology_convergence_deadline_utc') != deadline_value
+            or source.get('topology_confirmed') is not True
+            or source.get('topology_cli_invoked') is not True
+            or source.get('topology_transition_in_progress') is not True
+            or source.get('continuous_transition_case_complete') is not False):
+        raise ValueError('Topology progress summary contradicts its confirmed command receipt')
+    return {
+        'topology_confirmation_pending': False,
+        'topology_transition_in_progress': True,
+        'topology_confirmation_exit_code': 0,
+        'topology_confirmed_at': confirmed_value,
+        'topology_deadline_at': deadline_value,
+        'pre_transition_snapshot_at': source['latest_platform_qualification_utc'],
+    }
 
 
 def now():

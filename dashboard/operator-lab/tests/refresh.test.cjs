@@ -169,6 +169,56 @@ test('latest qualification keeps behavior observations separate from the failed 
   assert.match(p.nodes.get('fresh-run-detail').textContent,/first 600-sample baseline is pending/);
   assert.match(p.nodes.get('fresh-run-detail').textContent,/Full continuous GITOPS-01 remains incomplete/);
   assert.doesNotMatch(p.nodes.get('fresh-run-detail').textContent,/SPKI|CSR UUID|\b(?:\d{1,3}\.){3}\d{1,3}\b/);
+  const threeNodes=structuredClone(resumed);
+  threeNodes.fresh_run={stage:'Three control planes enrolled; topology confirmation pending',
+    enrollment_authorized:true,enrollment_scope:'Two fresh control-plane nodes',
+    initial_guest_running:true,added_guests_created:2,installation_complete:true,
+    gitops_baseline_qualified:true,continuous_transition_case_complete:false,
+    registered_ready_controlplanes:3,healthy_etcd_voters:3,native_client_approvals:2,
+    native_serving_approvals:2,new_nodes_registered:2,topology_confirmation_pending:true,
+    resumed_sno_qualified_at:'2026-11-12T13:35:00+00:00',
+    latest_etcd_health_at:'2026-11-12T13:35:02+00:00',
+    three_node_health_ready_at:'2026-11-12T13:35:03+00:00',
+    serving_master_1_consumed_at:'2026-11-12T13:24:04.568264+00:00',
+    serving_master_2_consumed_at:'2026-11-12T13:35:04+00:00',
+    continuous_observation_started_at:'2026-11-12T12:55:43.818902+00:00',
+    continuous_observation_seconds:7200,first_baseline_complete:true,
+    next:'Preflight the pinned topology command and its confirmation effect; then invoke it and grade the original 1,800-second convergence deadline while the continuous workload observation continues.'};
+  p.context.threeNodeRecord=threeNodes;
+  vm.runInContext('render(threeNodeRecord)',p.context);
+  assert.equal(p.nodes.get('fresh-run-eyebrow').textContent,'THREE CONTROL PLANES · TOPOLOGY PENDING');
+  assert.equal(p.nodes.get('fresh-run-status').textContent,'3 / 3 Ready · 3 healthy etcd voters · topology confirmation pending');
+  assert.match(p.nodes.get('fresh-run-stage').textContent,/topology confirmation pending/);
+  assert.match(p.nodes.get('fresh-run-detail').textContent,/3 Ready control planes · 3 healthy etcd voters/);
+  assert.match(p.nodes.get('fresh-run-detail').textContent,/2 client and 2 serving approvals verified/);
+  assert.match(p.nodes.get('fresh-run-detail').textContent,/first 600-sample baseline accepted/);
+  assert.match(p.nodes.get('fresh-run-detail').textContent,/original first-provisioning observation was interrupted by shutdown/);
+  assert.match(p.nodes.get('fresh-run-detail').textContent,/Topology confirmation has not been invoked/);
+  assert.match(p.nodes.get('fresh-run-detail').textContent,/full continuous GITOPS-01 remains incomplete/);
+  assert.match(p.nodes.get('fresh-run-next').textContent,/Preflight the pinned topology command/);
+  assert.equal(p.nodes.get('transition-count').textContent,'2 observed · 1 incomplete');
+  assert.doesNotMatch(p.nodes.get('fresh-run-detail').textContent,/CSR UUID|\b(?:\d{1,3}\.){3}\d{1,3}\b/);
+  const topologyInProgress=structuredClone(threeNodes);
+  topologyInProgress.fresh_run.stage='Topology transition in progress';
+  topologyInProgress.fresh_run.topology_confirmation_pending=false;
+  topologyInProgress.fresh_run.topology_transition_in_progress=true;
+  topologyInProgress.fresh_run.topology_confirmation_exit_code=0;
+  topologyInProgress.fresh_run.topology_confirmed_at='2026-11-12T13:46:42.641212+00:00';
+  topologyInProgress.fresh_run.topology_deadline_at='2026-11-12T14:16:42.641212+00:00';
+  topologyInProgress.fresh_run.pre_transition_snapshot_at='2026-11-12T13:42:28.731198+00:00';
+  topologyInProgress.fresh_run.next='Monitor topology convergence through the original 1,800-second deadline and capture the supported completion conditions; preserve the interrupted earlier provisioning interval as separate history.';
+  p.context.topologyInProgressRecord=topologyInProgress;
+  vm.runInContext('render(topologyInProgressRecord)',p.context);
+  assert.equal(p.nodes.get('fresh-run-eyebrow').textContent,'TOPOLOGY CONFIRMED · CONVERGENCE IN PROGRESS');
+  assert.match(p.nodes.get('fresh-run-status').textContent,/Confirmed .* original deadline/);
+  assert.match(p.nodes.get('fresh-run-detail').textContent,/confirmation returned exit 0/);
+  assert.match(p.nodes.get('fresh-run-detail').textContent,/original 1,800-second convergence deadline/);
+  assert.match(p.nodes.get('fresh-run-detail').textContent,/dated snapshot does not establish current post-confirmation health/);
+  assert.match(p.nodes.get('fresh-run-detail').textContent,/original first-provisioning observation was interrupted by shutdown/);
+  assert.match(p.nodes.get('fresh-run-detail').textContent,/0 transition passes/);
+  assert.match(p.nodes.get('fresh-run-detail').textContent,/Convergence and full continuous GITOPS-01 remain incomplete/);
+  assert.match(p.nodes.get('fresh-run-next').textContent,/Monitor topology convergence/);
+  assert.equal(p.nodes.get('transition-count').textContent,'2 observed · 1 incomplete');
 });
 test('network failure or malformed response keeps prior facts and restores button',async()=>{
   const record=JSON.parse(fs.readFileSync(path.join(root,'dist/status.json'),'utf8'));
