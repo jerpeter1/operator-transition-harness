@@ -201,8 +201,19 @@ def main():
         raise SystemExit("Existing local receipt; refusing overwrite")
     q, fixture, plan = gates()
     proof = verify_http(fixture)  # remote read-only process verification; no media access yet
-    if timestamp(proof["started_utc"]) < timestamp(fixture["observed_utc"]):
-        raise ValueError("Continuous HTTP probe did not start after the GitOps fixture proof")
+    initial = read("fixture-ready.json")
+    resumed = read("resumed-prebaseline-ready.json")
+    if resumed.get("status") != "Passed" or resumed.get("same_installed_cluster") is not True:
+        raise ValueError("Post-resume pre-baseline qualification is missing")
+    # The current proof is refreshed after600; it must not be mistaken for the
+    # original proof that preceded the existing continuous observer.
+    if timestamp(proof["started_utc"]) < timestamp(resumed["observed_utc"]):
+        raise ValueError("Continuous HTTP probe predates resumed platform/fixture qualification")
+    if timestamp(proof["started_utc"]) < timestamp(initial["observed_utc"]):
+        raise ValueError("Continuous HTTP probe predates the initial pinned fixture")
+    for key in ("url", "expected_body_sha256", "application_revision", "ha_enabled"):
+        if fixture.get(key) != initial.get(key):
+            raise ValueError("Current fixture differs from the original pre-observation binding")
     result = stage(q, fixture, plan, proof)
     if result.get("staged") != 2 or len(result.get("output_sha256", [])) != 2:
         raise RuntimeError("Host did not stage exactly two join ISOs")

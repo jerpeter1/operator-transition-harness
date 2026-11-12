@@ -33,6 +33,11 @@
       "binding": "Exact private runtime source"
     },
     {
+      "file": "await-resumed-ready.py",
+      "sha256": "8f05b166ca0f1303f491a9e16462e03da8d7676bcfa9c1eee01de87fe20ae618",
+      "binding": "Exact private runtime source"
+    },
+    {
       "file": "await-sno-platform.py",
       "sha256": "c7d606b7832b694070601cc629bfcbeed8474ad89686fe6663362d2ff83da287",
       "binding": "Exact private runtime source"
@@ -45,6 +50,11 @@
     {
       "file": "await-two-node-health.py",
       "sha256": "0f4839eb4fc63745f3f0b82725bd8540cb2771066bf7ed9b3e0995c5d50ad2b7",
+      "binding": "Exact private runtime source"
+    },
+    {
+      "file": "begin-full-baseline.py",
+      "sha256": "0a4585e10c152223d81a2308fd480deead157aca03807623dab5eb14314c2c59",
       "binding": "Exact private runtime source"
     },
     {
@@ -115,6 +125,11 @@
     {
       "file": "enable-gitops-ha.py",
       "sha256": "08be09dbd972a5013f09f5ad3ee34a195ffbb5f230cb91d6bc9b414241619ad0",
+      "binding": "Exact private runtime source"
+    },
+    {
+      "file": "enroll-added.py",
+      "sha256": "86b6b4d9bbe7b0376871234b427291bdfcef4abbb78bc6fce6924544f10ee779",
       "binding": "Exact private runtime source"
     },
     {
@@ -194,7 +209,7 @@
     },
     {
       "file": "prepare-join-media.py",
-      "sha256": "aacaf9c86a7209b024b8a1f314a504478a60159f91ce1410e6ed4d328fc250c8",
+      "sha256": "db5a7ed1d99531943357b5d17147fe4db20f8675f0a64e17cef23458a5f84638",
       "binding": "Exact private runtime source"
     },
     {
@@ -210,6 +225,11 @@
     {
       "file": "qualify-ingress-ha.py",
       "sha256": "c89e61dc1a3198d7c32792594beea2ebfeb160a028ec3adbda33f6c050e23ca0",
+      "binding": "Exact private runtime source"
+    },
+    {
+      "file": "qualify-kvm.py",
+      "sha256": "b01ac647549796a1557721258dde25fab1e28c8545a65a1c7db61d71e89387f7",
       "binding": "Exact private runtime source"
     },
     {
