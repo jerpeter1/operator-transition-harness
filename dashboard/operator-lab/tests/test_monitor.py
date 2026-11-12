@@ -275,7 +275,7 @@ class RecordTests(unittest.TestCase):
             }))
             started = monitor.active_attempt_record(run, now_at=now)
             self.assertEqual(started['stage'], 'Node-addition phase started; qualification pending')
-            self.assertEqual(started['observed_at'], '2026-11-12T15:59:00Z')
+            self.assertEqual(started['observed_at'], '2026-11-12T15:59:00+00:00')
             self.assertFalse(started['added_node_provisioning_not_started'])
             self.assertNotIn('private_process_data', json.dumps(started))
 
@@ -290,6 +290,145 @@ class RecordTests(unittest.TestCase):
             broken = monitor.active_attempt_record(run, now_at=now)
             self.assertEqual(broken['stage'], 'Unknown · verification needed')
             self.assertIsNone(broken['added_node_provisioning_not_started'])
+
+    def test_marker_phases_follow_strongest_valid_producer_receipt_precedence(self):
+        now = monitor.dt.datetime.fromisoformat('2026-11-12T16:00:00+00:00')
+        with tempfile.TemporaryDirectory() as directory:
+            run = self._active_run(directory)
+            baseline = {'accepted': True, 'complete': True, 'window_seconds': 600,
+                        'expected_slots': 600, 'recorded_samples': 600, 'failed_samples': 0,
+                        'missing_slots': 0, 'duplicate_slots': 0,
+                        'observed_utc': '2026-11-12T13:59:00Z'}
+            marker = {'run': 'gitops-full-20261112', 'first_mutation_utc': '2026-11-12T14:00:00Z',
+                      'prior_observation_interrupted': False, 'gates': {'baseline': baseline}}
+            (run / 'first-mutation.json').write_text(json.dumps(marker))
+
+            def save(name, data):
+                (run / name).write_text(json.dumps(data))
+
+            def enrollment(index, when):
+                node = 'master-' + str(index)
+                save(f'native-enrollment-ready-{node}.json', {
+                    'status': 'Passed', 'observed_utc': when, 'node': node,
+                    'normal_rotation_unchanged': True, 'client_csr': 'private-id',
+                })
+                save(f'serving-consumed-{node}.json', {
+                    'status': 'Passed', 'observed_utc': when, 'node': node,
+                    'tls_chain_hostname_time_verified': True, 'issued_and_live_leaf_sha256': 'private-hash',
+                })
+
+            def health(count, ready_time, platform_time, etcd_time):
+                kind = 'two' if count == 2 else 'three'
+                save(kind + '-node-health-ready.json', {
+                    'status': 'Passed', 'observed_utc': ready_time,
+                    'nodes': count, 'etcd_voters': count, 'no_force_uncordon': True,
+                })
+                save('latest-platform-qualification.json', {
+                    'snapshot_prerequisites_pass': True, 'failures': [],
+                    'expected_nodes': count, 'observed_utc': platform_time,
+                })
+                save('latest-etcd-health.json', {
+                    'status': 'Passed', 'observed_utc': etcd_time,
+                    'members': count, 'voters': count, 'learners': 0,
+                    'healthy_endpoints': count,
+                    'member_names': [f'master-{i}' for i in range(count)],
+                })
+
+            enrollment(1, '2026-11-12T14:10:00Z')
+            started = monitor.active_attempt_record(run, now_at=now)
+            self.assertEqual(started['stage'], 'First added node certificates verified; platform checks pending')
+            self.assertEqual(started['observed_at'], '2026-11-12T14:10:00+00:00')
+            self.assertFalse(started['added_node_provisioning_not_started'])
+
+            health(2, '2026-11-12T14:15:00Z', '2026-11-12T14:16:00Z', '2026-11-12T14:17:00Z')
+            two = monitor.active_attempt_record(run, now_at=now)
+            self.assertEqual(two['stage'], 'Two control planes qualified; third node pending')
+            self.assertEqual(two['observed_at'], '2026-11-12T14:17:00+00:00')
+            self.assertFalse(two['added_node_provisioning_not_started'])
+
+            enrollment(2, '2026-11-12T14:18:00Z')
+            health(3, '2026-11-12T14:19:00Z', '2026-11-12T14:20:00Z', '2026-11-12T14:21:00Z')
+            three = monitor.active_attempt_record(run, now_at=now)
+            self.assertEqual(three['stage'], 'Three control planes qualified; topology pending')
+            self.assertEqual(three['observed_at'], '2026-11-12T14:21:00+00:00')
+            self.assertFalse(three['added_node_provisioning_not_started'])
+
+            save('topology-confirmation-result.json', {
+                'confirmation_exit_code': 0, 'first_mutation_utc': marker['first_mutation_utc'],
+                'confirmed_utc': '2026-11-12T14:30:00Z',
+                'command_finished_utc': '2026-11-12T14:31:00Z',
+                'interventions_during_topology': [], 'stdout': 'private',
+            })
+            confirmed = monitor.active_attempt_record(run, now_at=now)
+            self.assertEqual(confirmed['stage'], 'Topology transition confirmed; convergence pending')
+            self.assertEqual(confirmed['observed_at'], '2026-11-12T14:31:00+00:00')
+            self.assertFalse(confirmed['added_node_provisioning_not_started'])
+            self.assertNotIn('private', json.dumps(confirmed))
+
+            save('topology-completion-verified.json', {
+                'status': 'Observed within original convergence deadline',
+                'first_mutation_utc': marker['first_mutation_utc'],
+                'confirmed_utc': '2026-11-12T14:30:00Z',
+                'converged_utc': '2026-11-12T14:40:00Z',
+                'verified_utc': '2026-11-12T14:42:00Z',
+                'within_original_1800_second_limit': True,
+                'interventions_during_topology': [], 'cluster_id': 'private',
+            })
+            verified = monitor.active_attempt_record(run, now_at=now)
+            self.assertEqual(verified['stage'], 'Topology converged; full observation pending')
+            self.assertEqual(verified['observed_at'], '2026-11-12T14:42:00+00:00')
+            self.assertFalse(verified['added_node_provisioning_not_started'])
+            self.assertNotIn('private', json.dumps(verified))
+
+    def test_invalid_higher_marker_phase_falls_back_only_to_valid_lower_marker_phase(self):
+        now = monitor.dt.datetime.fromisoformat('2026-11-12T16:00:00+00:00')
+        with tempfile.TemporaryDirectory() as directory:
+            run = self._active_run(directory)
+            marker = {'run': 'gitops-full-20261112', 'first_mutation_utc': '2026-11-12T14:00:00Z',
+                      'prior_observation_interrupted': False,
+                      'gates': {'baseline': {'accepted': True, 'complete': True,
+                          'window_seconds': 600, 'expected_slots': 600, 'recorded_samples': 600,
+                          'failed_samples': 0, 'missing_slots': 0, 'duplicate_slots': 0,
+                          'observed_utc': '2026-11-12T13:59:00Z'}}}
+            (run / 'first-mutation.json').write_text(json.dumps(marker))
+            (run / 'native-enrollment-ready-master-1.json').write_text(json.dumps({
+                'status': 'Passed', 'observed_utc': '2026-11-12T14:10:00Z',
+                'node': 'master-1', 'normal_rotation_unchanged': True,
+            }))
+            (run / 'serving-consumed-master-1.json').write_text(json.dumps({
+                'status': 'Passed', 'observed_utc': '2026-11-12T14:11:00Z',
+                'node': 'master-1', 'tls_chain_hostname_time_verified': True,
+            }))
+            (run / 'topology-confirmation-result.json').write_text(json.dumps({
+                'confirmation_exit_code': True, 'first_mutation_utc': marker['first_mutation_utc'],
+                'confirmed_utc': '2026-11-12T14:30:00Z',
+                'command_finished_utc': '2026-11-12T14:31:00Z',
+                'interventions_during_topology': [],
+            }))
+            (run / 'two-node-health-ready.json').write_text(json.dumps({
+                'status': 'Passed', 'observed_utc': '2026-11-12T14:15:00Z',
+                'nodes': 2, 'etcd_voters': 2, 'no_force_uncordon': True,
+            }))
+            (run / 'latest-platform-qualification.json').write_text(json.dumps({
+                'snapshot_prerequisites_pass': True, 'failures': [], 'expected_nodes': 2,
+                'observed_utc': '2026-11-12T14:16:00Z',
+            }))
+            (run / 'latest-etcd-health.json').write_text(json.dumps({
+                'status': 'Passed', 'observed_utc': '2026-11-12T14:17:00Z',
+                'members': 2, 'voters': 1, 'learners': 0, 'healthy_endpoints': 2,
+                'member_names': ['master-0', 'master-1'],
+            }))
+            result = monitor.active_attempt_record(run, now_at=now)
+            self.assertEqual(result['stage'], 'First added node certificates verified; platform checks pending')
+            self.assertFalse(result['added_node_provisioning_not_started'])
+
+            (run / 'serving-consumed-master-1.json').write_text(json.dumps({
+                'status': 'Passed', 'observed_utc': '2026-11-12T16:00:01Z',
+                'node': 'master-1', 'tls_chain_hostname_time_verified': True,
+            }))
+            future = monitor.active_attempt_record(run, now_at=now)
+            self.assertEqual(future['stage'], 'Node-addition phase started; qualification pending')
+            self.assertFalse(future['added_node_provisioning_not_started'])
 
     def test_live_host_refresh_never_reintroduces_old_installer_checkpoint(self):
         record = {'schema_version': 2, 'host': {'state': 'stopped', 'observed_at': 'old'},

@@ -722,9 +722,159 @@ def active_attempt_record(run_directory, *, now_at=None):
                 return record
             record.update({
                 'stage': 'Node-addition phase started; qualification pending',
-                'observed_at': marker['first_mutation_utc'],
+                'observed_at': mutated.isoformat(),
                 'added_node_provisioning_not_started': False,
             })
+
+            def phase_receipt(name):
+                path = run_directory / name
+                if not path.exists():
+                    return None
+                if path.is_symlink() or not path.is_file():
+                    raise ValueError(name + ' is not a regular receipt')
+                return receipt(name)
+
+            def phase_stamp(value, label):
+                stamp = phase_time(value, label)
+                if stamp < mutated:
+                    raise ValueError(label + ' predates the first mutation')
+                return stamp
+
+            def try_phase(builder):
+                try:
+                    return builder()
+                except (OSError, ValueError, KeyError, TypeError, AttributeError):
+                    return None
+
+            def topology_verified():
+                verified = phase_receipt('topology-completion-verified.json')
+                confirmed = phase_receipt('topology-confirmation-result.json')
+                if verified is None or confirmed is None:
+                    return None
+                if (verified.get('status') != 'Observed within original convergence deadline'
+                        or verified.get('within_original_1800_second_limit') is not True
+                        or verified.get('interventions_during_topology') != []
+                        or verified.get('first_mutation_utc') != marker.get('first_mutation_utc')
+                        or type(confirmed.get('confirmation_exit_code')) is not int
+                        or confirmed.get('confirmation_exit_code') != 0
+                        or confirmed.get('first_mutation_utc') != marker.get('first_mutation_utc')
+                        or confirmed.get('interventions_during_topology') != []):
+                    return None
+                confirmed_at = phase_stamp(confirmed.get('confirmed_utc'), 'topology confirmation time')
+                verified_confirmed_at = phase_stamp(verified.get('confirmed_utc'), 'verified confirmation time')
+                converged_at = phase_stamp(verified.get('converged_utc'), 'topology convergence time')
+                verified_at = phase_stamp(verified.get('verified_utc'), 'topology verification time')
+                if (verified_confirmed_at != confirmed_at or converged_at < confirmed_at
+                        or verified_at < converged_at):
+                    return None
+                return verified_at
+
+            stamp = try_phase(topology_verified)
+            if stamp is not None:
+                record.update({'stage': 'Topology converged; full observation pending',
+                               'observed_at': stamp.isoformat()})
+                return record
+
+            def topology_confirmed():
+                confirmed = phase_receipt('topology-confirmation-result.json')
+                if (confirmed is None or type(confirmed.get('confirmation_exit_code')) is not int
+                        or confirmed['confirmation_exit_code'] != 0
+                        or confirmed.get('first_mutation_utc') != marker.get('first_mutation_utc')
+                        or confirmed.get('interventions_during_topology') != []):
+                    return None
+                confirmed_at = phase_stamp(confirmed.get('confirmed_utc'), 'topology confirmation time')
+                finished_at = phase_stamp(confirmed.get('command_finished_utc'), 'topology command finish time')
+                if finished_at < confirmed_at:
+                    return None
+                return max(confirmed_at, finished_at)
+
+            stamp = try_phase(topology_confirmed)
+            if stamp is not None:
+                record.update({'stage': 'Topology transition confirmed; convergence pending',
+                               'observed_at': stamp.isoformat()})
+                return record
+
+            def enrolled_node(index):
+                node = 'master-' + str(index)
+                enrollment = phase_receipt('native-enrollment-ready-' + node + '.json')
+                serving = phase_receipt('serving-consumed-' + node + '.json')
+                if (enrollment is None or serving is None
+                        or enrollment.get('status') != 'Passed'
+                        or enrollment.get('node') != node
+                        or enrollment.get('normal_rotation_unchanged') is not True
+                        or serving.get('status') != 'Passed' or serving.get('node') != node
+                        or serving.get('tls_chain_hostname_time_verified') is not True):
+                    return None
+                return [phase_stamp(enrollment.get('observed_utc'), node + ' enrollment time'),
+                        phase_stamp(serving.get('observed_utc'), node + ' serving time')]
+
+            def healthy_topology(count):
+                label = 'three-node' if count == 3 else 'two-node'
+                ready = phase_receipt(label + '-health-ready.json')
+                platform = phase_receipt('latest-platform-qualification.json')
+                etcd = phase_receipt('latest-etcd-health.json')
+                if (ready is None or platform is None or etcd is None
+                        or ready.get('status') != 'Passed'
+                        or type(ready.get('nodes')) is not int or ready['nodes'] != count
+                        or type(ready.get('etcd_voters')) is not int or ready['etcd_voters'] != count
+                        or ready.get('no_force_uncordon') is not True
+                        or platform.get('snapshot_prerequisites_pass') is not True
+                        or platform.get('failures') != []
+                        or type(platform.get('expected_nodes')) is not int
+                        or platform['expected_nodes'] != count
+                        or etcd.get('status') != 'Passed'
+                        or any(type(etcd.get(key)) is not int or etcd[key] != expected
+                               for key, expected in (('members', count), ('voters', count),
+                                                     ('learners', 0), ('healthy_endpoints', count)))):
+                    return None
+                names = etcd.get('member_names')
+                expected_names = {'master-' + str(index) for index in range(count)}
+                if (not isinstance(names, list) or len(names) != count
+                        or any(not isinstance(name, str) for name in names)
+                        or set(names) != expected_names):
+                    return None
+                stamps = [phase_stamp(ready.get('observed_utc'), label + ' readiness time'),
+                          phase_stamp(platform.get('observed_utc'), label + ' platform time'),
+                          phase_stamp(etcd.get('observed_utc'), label + ' etcd time')]
+                return stamps
+
+            def three_node_qualified():
+                health = healthy_topology(3)
+                if health is None:
+                    return None
+                node1 = enrolled_node(1)
+                node2 = enrolled_node(2)
+                if node1 is None or node2 is None:
+                    return None
+                return max(health + node1 + node2)
+
+            stamp = try_phase(three_node_qualified)
+            if stamp is not None:
+                record.update({'stage': 'Three control planes qualified; topology pending',
+                               'observed_at': stamp.isoformat()})
+                return record
+
+            def two_node_qualified():
+                health = healthy_topology(2)
+                node1 = enrolled_node(1)
+                if health is None or node1 is None:
+                    return None
+                return max(health + node1)
+
+            stamp = try_phase(two_node_qualified)
+            if stamp is not None:
+                record.update({'stage': 'Two control planes qualified; third node pending',
+                               'observed_at': stamp.isoformat()})
+                return record
+
+            def first_node_enrolled():
+                stamps = enrolled_node(1)
+                return max(stamps) if stamps is not None else None
+
+            stamp = try_phase(first_node_enrolled)
+            if stamp is not None:
+                record.update({'stage': 'First added node certificates verified; platform checks pending',
+                               'observed_at': stamp.isoformat()})
             return record
 
         # The first workload baseline is a separate phase and requires both
