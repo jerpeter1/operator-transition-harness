@@ -56,7 +56,7 @@ def evidence(run):
                 for key, status in [('TopologyTransitionControllerUpgradeable', 'True'),
                                     ('TopologyTransitionControllerProgressing', 'False')]:
                     assert c['configOperatorConfig'][key] == {'status': status, 'reason': 'TopologyTransitionComplete'}
-                output[kind] = {'observed_at': x['verified_utc'], 'elapsed_seconds': elapsed,
+                output[kind] = {'origin_run': run.name, 'observed_at': x['verified_utc'], 'elapsed_seconds': elapsed,
                                 'confirmed_at': x['confirmed_utc'], 'converged_at': x['converged_utc']}
             elif kind == 'drift':
                 assert x['case'] == 'GITOPS-02' and x['status'] == 'Observed'
@@ -64,14 +64,14 @@ def evidence(run):
                 assert x['deadline_pass_claimed'] is False and x['outage_sla_claimed'] is False
                 elapsed = (timestamp(x['restored_utc']) - timestamp(x['drift_observed_utc'])).total_seconds()
                 assert elapsed >= 0 and abs(elapsed - x['restoration_elapsed_seconds']) < .001
-                output[kind] = {'observed_at': x['restored_utc'], 'elapsed_seconds': elapsed}
+                output[kind] = {'origin_run': run.name, 'observed_at': x['restored_utc'], 'elapsed_seconds': elapsed}
             elif kind == 'http':
                 samples, good, bad, missing = [count(x[k]) for k in (
                     'samples', 'successful_samples', 'failed_samples', 'missing_slots_through_last_sample')]
                 assert samples == good + bad and x['availability'].startswith('Not graded')
                 assert timestamp(x['started_utc']) <= timestamp(x['last_sample_finished_utc']) <= timestamp(x['observed_utc'])
                 assert type(x['planned_window_complete']) is bool
-                output[kind] = {'observed_at': x['observed_utc'], 'samples': samples,
+                output[kind] = {'origin_run': run.name, 'observed_at': x['observed_utc'], 'samples': samples,
                                 'successful_samples': good, 'failed_samples': bad, 'missed_slots': missing,
                                 'last_sample_at': x['last_sample_finished_utc'],
                                 'planned_window_complete': x['planned_window_complete']}
@@ -88,7 +88,8 @@ def evidence(run):
                 assert module.evaluate(record) == x
                 observed = record['capture_finished_utc']
                 timestamp(observed)
-                output[kind] = {'observed_at': observed, 'redis_replicas': 3, 'redis_hosts': 3, 'proxy_replicas': 3}
+                output[kind] = {'origin_run': run.name, 'observed_at': observed,
+                                'redis_replicas': 3, 'redis_hosts': 3, 'proxy_replicas': 3}
             assert timestamp(output[kind]['observed_at']) <= dt.datetime.now(dt.timezone.utc) + dt.timedelta(seconds=60)
         except (OSError, ValueError, KeyError, TypeError, AttributeError, AssertionError):
             output.pop(kind, None)
@@ -96,7 +97,7 @@ def evidence(run):
     return output, errors
 
 
-def collect(base, run, previous=None):
+def collect(base, run, previous=None, active_run=None):
     data = copy.deepcopy(base)
     observed, errors = evidence(run)
     # Retain a prior validated section on incomplete/invalid writes. Do not turn
@@ -104,8 +105,12 @@ def collect(base, run, previous=None):
     prior = (previous or {}).get('automatic', {}).get('observations', {})
     for kind in prior:
         if kind not in observed:
-            observed[kind] = prior[kind]
+            retained = copy.deepcopy(prior[kind])
+            retained.setdefault('origin_run', 'gitops-resume-20261112')
+            observed[kind] = retained
     data = monitor.refresh_host(data)
+    if active_run is not None:
+        data['active_attempt'] = monitor.active_attempt_record(active_run)
     data['mode'] = 'automatic-feed'
     data['generated_at'] = monitor.now()
     data['automatic'] = {'collected_at': data['generated_at'], 'interval_seconds': 120,
@@ -163,8 +168,17 @@ def main():
             raise ValueError('Updater credentials must be mode 0600')
         config = json.loads(args.config.read_text())
         run = args.project_root / config['run_directory']
-        if not run.resolve().is_relative_to((args.project_root / 'lab/private').resolve()):
+        private_root = (args.project_root / 'lab/private').resolve()
+        if not run.resolve().is_relative_to(private_root):
             raise ValueError('Evidence must stay under lab/private')
+        active_run = None
+        if 'active_directory' in config:
+            active_directory = config['active_directory']
+            if not isinstance(active_directory, str) or not active_directory:
+                raise ValueError('Active evidence directory must be a private path')
+            active_run = (args.project_root / active_directory).resolve()
+            if active_run == private_root or not active_run.is_relative_to(private_root):
+                raise ValueError('Active evidence must stay under lab/private')
         collector = run / 'summarize-active-http.py'
         if config.get('refresh_http') and collector.exists():
             # Read-only owned probe query; failure leaves dated evidence intact.
@@ -176,7 +190,7 @@ def main():
         previous_path = private / 'last-published.json'
         previous = json.loads(previous_path.read_text()) if previous_path.exists() else None
         base = json.loads((monitor.ROOT / 'dist/status.json').read_text())
-        data = collect(base, run, previous)
+        data = collect(base, run, previous, active_run)
         # Jira states are independent observations and do not change verdicts.
         jira_at = (previous or {}).get('jira', {}).get('observed_at')
         if not jira_at or (timestamp(data['generated_at']) - timestamp(jira_at)).total_seconds() >= 900:

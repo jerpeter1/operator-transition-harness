@@ -66,7 +66,8 @@ def valid_evidence():
 class AutoUpdateEvidenceTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
-        self.run = Path(self.temp.name)
+        self.run = Path(self.temp.name) / 'gitops-resume-20261112'
+        self.run.mkdir()
         for name, value in valid_evidence().items():
             write_json(self.run / name, value)
 
@@ -76,6 +77,7 @@ class AutoUpdateEvidenceTests(unittest.TestCase):
     def test_allowlist_summarizes_evidence_and_strips_raw_fields(self):
         observed, errors = auto_update.evidence(self.run)
         self.assertEqual(errors, [])
+        self.assertEqual({value['origin_run'] for value in observed.values()}, {self.run.name})
         self.assertEqual(observed['topology']['elapsed_seconds'], 1259.0)
         self.assertEqual(observed['drift']['elapsed_seconds'], 8.0)
         self.assertEqual(observed['http']['samples'], 12)
@@ -114,10 +116,49 @@ class AutoUpdateEvidenceTests(unittest.TestCase):
         ]
         with patch.object(auto_update.monitor, 'aws', side_effect=aws_responses) as aws:
             result = auto_update.collect(base, self.run, previous)
-        self.assertEqual(result['automatic']['observations']['topology'], dated)
+        self.assertEqual(result['automatic']['observations']['topology']['observed_at'], dated['observed_at'])
+        self.assertEqual(result['automatic']['observations']['topology']['origin_run'], 'gitops-resume-20261112')
         self.assertEqual(result['automatic']['invalid_sections'], ['topology'])
         self.assertEqual(result['host']['state'], 'stopped')
         self.assertEqual(aws.call_count, 2)
+
+    def test_collect_exposes_current_attempt_separately_and_preserves_previous_evidence_dates(self):
+        previous = {'automatic': {'observations': {
+            'drift': {'observed_at': '2026-11-12T14:15:52Z', 'elapsed_seconds': 8.0},
+        }}}
+        active = self.run / 'gitops-full-20261112'
+        active.mkdir()
+        write_json(active / 'prepared-inputs.json', {
+            'prepared': True, 'guest_definitions_changed': False, 'addition_resources_created': False,
+            'plan': {'run': 'gitops-full-20261112',
+                     'fixture_model': 'Fresh OS installations on exact retained virtual hardware'},
+        })
+        write_json(active / 'boot-sno.json', {
+            'new_sno_running': True, 'domain_uuid_bound': True, 'fresh_os_on_retained_hardware': True,
+            'added_guest_definitions_unchanged': True, 'old_disks_untouched': True,
+        })
+        write_json(active / 'window.json', {
+            'started_utc': '2026-11-12T15:00:00Z', 'deadline_utc': '2026-11-12T19:00:00Z',
+        })
+        observed_at = auto_update.monitor.now()
+        write_json(active / 'latest-install.json', {
+            'observed_utc': observed_at, 'same_process': True,
+            'process_state': 'S', 'domain_state': 'running', 'serial_tail': 'must not escape',
+        })
+        base = json.loads((ROOT / 'dist/status.json').read_text())
+        aws_responses = [
+            {'Stacks': [{'Outputs': [{'OutputKey': 'InstanceId', 'OutputValue': 'test-instance'}]}]},
+            {'Reservations': [{'Instances': [{'State': {'Name': 'running'}}]}]},
+        ]
+        with patch.object(auto_update.monitor, 'aws', side_effect=aws_responses):
+            result = auto_update.collect(base, self.run, previous, active)
+        self.assertEqual(result['active_attempt']['run'], 'gitops-full-20261112')
+        self.assertEqual(result['active_attempt']['stage'], 'Fresh SNO installing')
+        self.assertEqual(result['active_attempt']['observed_at'], observed_at)
+        self.assertTrue(result['active_attempt']['added_node_provisioning_not_started'])
+        self.assertEqual(result['automatic']['observations']['drift']['observed_at'], '2026-11-12T14:15:52Z')
+        self.assertEqual(result['automatic']['observations']['drift']['origin_run'], 'gitops-resume-20261112')
+        self.assertNotIn('must not escape', json.dumps(result))
 
 
 if __name__ == '__main__':

@@ -604,20 +604,110 @@ def aws(*args):
 
 
 def refresh_host(base):
-    """Only a successful AWS observation may advance the host timestamp."""
+    """Refresh host state and, independently, allowlisted attached-volume facts."""
     result = copy.deepcopy(base)
     try:
         stack = aws('cloudformation', 'describe-stacks', '--stack-name', 'geri-operator-lab-small')['Stacks'][0]
         instance = next(x['OutputValue'] for x in stack['Outputs'] if x['OutputKey'] == 'InstanceId')
         host = aws('ec2', 'describe-instances', '--instance-ids', instance)['Reservations'][0]['Instances'][0]
         state = host['State']['Name']
-        result['host'] = {'state': state, 'observed_at': now(),
-                          'checks': 'Host stopped; runtime health checks do not apply.' if state == 'stopped'
-                          else 'Infrastructure state verified; no cluster-health inference.'}
     except (RuntimeError, OSError, subprocess.TimeoutExpired, KeyError, IndexError, ValueError, StopIteration):
         result['host']['error'] = True
+        result['revision'] = revision(result)
+        return result
+
+    previous_host = result['host']
+    updated_host = copy.deepcopy(previous_host)
+    updated_host.update({'state': state, 'observed_at': now(),
+                         'checks': 'Host stopped; runtime health checks do not apply.' if state == 'stopped'
+                         else 'Infrastructure state verified; no cluster-health inference.'})
+    updated_host.pop('error', None)
+    result['host'] = updated_host
+    try:
+        root_device = host['RootDeviceName']
+        mappings = host['BlockDeviceMappings']
+        volume_ids = [row['Ebs']['VolumeId'] for row in mappings if row.get('Ebs', {}).get('VolumeId')]
+        root_ids = [row['Ebs']['VolumeId'] for row in mappings
+                    if row.get('DeviceName') == root_device and row.get('Ebs', {}).get('VolumeId')]
+        if not volume_ids or len(volume_ids) != len(set(volume_ids)) or len(root_ids) != 1:
+            raise ValueError('Attached storage mapping is incomplete')
+        volumes = aws('ec2', 'describe-volumes', '--volume-ids', *volume_ids)['Volumes']
+        by_id = {volume['VolumeId']: volume for volume in volumes}
+        if set(by_id) != set(volume_ids) or any(type(by_id[key].get('Size')) is not int
+                                                or type(by_id[key].get('Encrypted')) is not bool
+                                                for key in volume_ids):
+            raise ValueError('Attached volume details are incomplete')
+        root = by_id[root_ids[0]]
+        additional = [by_id[key] for key in volume_ids if key != root_ids[0]]
+        updated_host.update({
+            'root_storage_gib': root['Size'],
+            'root_storage_encrypted': root['Encrypted'],
+            'additional_storage_gib': sum(volume['Size'] for volume in additional),
+            'additional_storage_encrypted': all(volume['Encrypted'] for volume in additional),
+            'storage_observed_at': now(),
+        })
+        updated_host.pop('storage_error', None)
+    except (RuntimeError, OSError, subprocess.TimeoutExpired, KeyError, IndexError, ValueError, StopIteration):
+        updated_host['storage_error'] = True
     result['revision'] = revision(result)
     return result
+
+
+def active_attempt_record(run_directory, *, now_at=None):
+    """Allowlist current fresh-SNO progress without copying installer logs or results."""
+    run_directory = Path(run_directory)
+    now_at = now_at or dt.datetime.now(dt.timezone.utc)
+    record = {
+        'run': run_directory.name,
+        'stage': 'Unknown · verification needed',
+        'observed_at': None,
+        'deadline_at': None,
+        'added_node_provisioning_not_started': None,
+        'scope': 'Initial SNO only; no full-case qualification claim.',
+    }
+    try:
+        prepared = json.loads((run_directory / 'prepared-inputs.json').read_text())
+        plan = prepared['plan']
+        if (prepared.get('prepared') is not True or plan.get('run') != 'gitops-full-20261112'
+                or plan.get('fixture_model') != 'Fresh OS installations on exact retained virtual hardware'
+                or prepared.get('guest_definitions_changed') is not False
+                or prepared.get('addition_resources_created') is not False):
+            return record
+        boot = json.loads((run_directory / 'boot-sno.json').read_text())
+        if any(boot.get(key) is not True for key in (
+                'new_sno_running', 'domain_uuid_bound', 'fresh_os_on_retained_hardware',
+                'added_guest_definitions_unchanged', 'old_disks_untouched')):
+            return record
+        window = json.loads((run_directory / 'window.json').read_text())
+        deadline = _utc(window['deadline_utc'], 'fresh SNO deadline')
+        started = _utc(window['started_utc'], 'fresh SNO window start')
+        if deadline <= started:
+            return record
+        record['deadline_at'] = window['deadline_utc']
+        latest = json.loads((run_directory / 'latest-install.json').read_text())
+        observed = _utc(latest['observed_utc'], 'fresh SNO installer observation')
+        record['observed_at'] = latest['observed_utc']
+        age = (now_at - observed).total_seconds()
+        if latest.get('same_process') is not True or latest.get('domain_state') != 'running':
+            return record
+        result = latest.get('result')
+        if isinstance(result, dict):
+            if type(result.get('exit')) is int and result['exit'] == 0:
+                finished = _utc(result['finished_utc'], 'fresh SNO installer completion')
+                if finished > observed + dt.timedelta(seconds=60) or finished > now_at + dt.timedelta(seconds=60):
+                    return record
+                record['stage'] = 'SNO installed; qualification pending'
+                record['observed_at'] = result['finished_utc']
+                record['added_node_provisioning_not_started'] = True
+            return record
+        process_state = latest.get('process_state')
+        if (-60 <= age < 180 and 'result' not in latest
+                and isinstance(process_state, str) and len(process_state) == 1 and process_state != 'Z'):
+            record['stage'] = 'Fresh SNO installing'
+            record['added_node_provisioning_not_started'] = True
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return record
+    return record
 
 
 def jira_statuses(previous):

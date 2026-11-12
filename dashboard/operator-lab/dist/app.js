@@ -66,6 +66,18 @@ function render(data) {
   text('host-status', data.host.state);
   text('host-detail', 'r7i.2xlarge · verified ' + formatTime(data.host.observed_at));
   text('host-observation', data.host.checks);
+  const storageKnown = Number.isInteger(data.host.root_storage_gib) && Number.isInteger(data.host.additional_storage_gib);
+  if (storageKnown) {
+    const rootEncryption = data.host.root_storage_encrypted ? 'encrypted' : 'unencrypted';
+    const extraEncryption = data.host.additional_storage_encrypted ? 'encrypted' : 'unencrypted';
+    const extra = data.host.additional_storage_gib
+      ? data.host.additional_storage_gib + ' GiB ' + extraEncryption + ' qualification data disk'
+      : 'no additional attached data disk';
+    text('host-storage-summary', data.host.root_storage_gib + ' GiB ' + rootEncryption + ' gp3 root · ' + extra +
+      (data.host.storage_error ? ' · latest storage check failed; values observed ' + formatTime(data.host.storage_observed_at) : ' · verified ' + formatTime(data.host.storage_observed_at)));
+  } else {
+    text('host-storage-summary', '400 GiB encrypted gp3 root · attached qualification disk not verified');
+  }
   text('host-current-note', data.host.error
     ? 'AWS could not confirm the current host state. The dated workload qualification is shown separately.'
     : 'Current AWS host state: ' + data.host.state + '. This infrastructure observation does not establish cluster health; qualification results retain their own dates.');
@@ -103,6 +115,19 @@ function render(data) {
     if (reportLink) reportLink.href = latest.report_url;
   }
   const freshRun = data.fresh_run;
+  const activeAttempt = data.active_attempt;
+  const activeAttemptPanel = $('current-attempt');
+  if (activeAttemptPanel) activeAttemptPanel.hidden = !activeAttempt;
+  if (activeAttempt) {
+    text('current-attempt-stage', activeAttempt.stage || 'Unknown · verification needed');
+    text('current-attempt-status', activeAttempt.stage === 'Fresh SNO installing' ? 'In progress · verified' :
+      activeAttempt.stage === 'SNO installed; qualification pending' ? 'Install complete · qualification pending' : 'Verification needed');
+    text('current-attempt-observed', 'Actual observation ' + formatTime(activeAttempt.observed_at, true));
+    text('current-attempt-deadline', formatTime(activeAttempt.deadline_at, true));
+    text('current-attempt-addition', activeAttempt.added_node_provisioning_not_started === true ? 'Yes · not started' :
+      activeAttempt.added_node_provisioning_not_started === false ? 'No · already started' : 'Not established');
+    text('current-attempt-scope', activeAttempt.scope || 'Initial SNO only; no full-case qualification claim.');
+  }
   const freshRunPanel = $('fresh-run-progress');
   if (freshRunPanel) freshRunPanel.hidden = !freshRun;
   if (freshRun) {
@@ -204,6 +229,13 @@ function renderAutomatic(data) {
   panel.hidden = !data.automatic;
   if (!data.automatic) return;
   const {observations: o, collected_at: at, invalid_sections: errors} = data.automatic;
+  const activeRun = data.active_attempt?.run;
+  for (const kind of ['topology', 'drift', 'http', 'ha']) {
+    const observation = o[kind];
+    text('automatic-' + kind + '-origin', observation
+      ? observation.origin_run === activeRun ? 'Current attempt' : 'Previous attempt · ' + (observation.origin_run || 'gitops-resume-20261112')
+      : 'No receipt');
+  }
   const stale = Date.now() - new Date(at).valueOf() > 5 * 60 * 1000;
   text('automatic-stamp', (stale ? 'Updates delayed · last collected ' : 'Collected ') + formatTime(at, true) +
     '. Collector runs every two minutes while the project computer is awake; this page checks every minute.');

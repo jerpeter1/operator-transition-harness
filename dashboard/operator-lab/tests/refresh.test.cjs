@@ -250,3 +250,32 @@ test('automatic panel marks stale collection and keeps validated evidence counts
   assert.match(p.nodes.get('automatic-errors').textContent,/Invalid evidence retained its previous date: topology/);
   assert.match(p.nodes.get('notice').textContent,/Automatic updates delayed/);
 });
+
+test('current attempt and attached storage stay distinct from previous dated observations',async()=>{
+  const record=JSON.parse(fs.readFileSync(path.join(root,'dist/status.json'),'utf8'));
+  record.mode='automatic-feed';
+  record.host={...record.host,root_storage_gib:400,root_storage_encrypted:true,
+    additional_storage_gib:200,additional_storage_encrypted:true,
+    storage_observed_at:'2026-11-12T16:00:00Z'};
+  record.active_attempt={run:'gitops-full-20261112',stage:'Fresh SNO installing',
+    observed_at:'2026-11-12T16:00:00Z',deadline_at:'2026-11-12T19:45:00Z',
+    added_node_provisioning_not_started:true,
+    scope:'Initial SNO only; no full-case qualification claim.'};
+  record.automatic={collected_at:new Date().toISOString(),interval_seconds:120,invalid_sections:[],observations:{
+    topology:{origin_run:'gitops-resume-20261112',observed_at:'2026-11-12T14:13:05Z',elapsed_seconds:1259},
+    drift:{origin_run:'gitops-resume-20261112',observed_at:'2026-11-12T14:15:52Z',elapsed_seconds:7.632},
+    http:{origin_run:'gitops-resume-20261112',observed_at:'2026-11-12T14:55:43Z',last_sample_at:'2026-11-12T14:55:43Z',
+      successful_samples:6925,failed_samples:273,missed_slots:2,planned_window_complete:false},
+    ha:{origin_run:'gitops-resume-20261112',observed_at:'2026-11-12T14:48:31Z',redis_replicas:3,redis_hosts:3,proxy_replicas:3}
+  }};
+  const p=page(async()=>response(record)); await settle();
+  assert.equal(p.nodes.get('current-attempt').hidden,false);
+  assert.equal(p.nodes.get('current-attempt-stage').textContent,'Fresh SNO installing');
+  assert.match(p.nodes.get('current-attempt-deadline').textContent,/ET/);
+  assert.equal(p.nodes.get('current-attempt-addition').textContent,'Yes · not started');
+  assert.match(p.nodes.get('current-attempt-scope').textContent,/no full-case qualification claim/);
+  assert.match(p.nodes.get('host-storage-summary').textContent,/400 GiB encrypted gp3 root · 200 GiB encrypted qualification data disk/);
+  for (const kind of ['topology','drift','http','ha'])
+    assert.match(p.nodes.get('automatic-'+kind+'-origin').textContent,/Previous attempt · gitops-resume-20261112/);
+  assert.equal(record.transitions.completed,0);
+});

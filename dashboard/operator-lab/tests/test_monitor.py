@@ -36,6 +36,128 @@ class RecordTests(unittest.TestCase):
         self.assertNotIn('error', result['host'])
         self.assertIn('do not apply', result['host']['checks'])
 
+    def test_host_storage_failure_keeps_successful_host_observation_and_prior_storage_dates(self):
+        base = {'host': {'state': 'stopped', 'observed_at': 'old-host', 'root_storage_gib': 400,
+                         'additional_storage_gib': 200, 'storage_observed_at': 'old-storage'}}
+        responses = [
+            {'Stacks': [{'Outputs': [{'OutputKey': 'InstanceId', 'OutputValue': 'test'}]}]},
+            {'Reservations': [{'Instances': [{
+                'State': {'Name': 'running'}, 'RootDeviceName': '/dev/sda1',
+                'BlockDeviceMappings': [
+                    {'DeviceName': '/dev/sda1', 'Ebs': {'VolumeId': 'vol-root'}},
+                    {'DeviceName': '/dev/sdf', 'Ebs': {'VolumeId': 'vol-data'}},
+                ],
+            }]}]},
+        ]
+        with patch.object(monitor, 'aws', side_effect=[*responses, RuntimeError('storage unavailable')]), \
+                patch.object(monitor, 'now', side_effect=['new-host', 'not-called']):
+            result = monitor.refresh_host(base)
+        self.assertEqual(result['host']['state'], 'running')
+        self.assertEqual(result['host']['observed_at'], 'new-host')
+        self.assertTrue(result['host']['storage_error'])
+        self.assertEqual(result['host']['root_storage_gib'], 400)
+        self.assertEqual(result['host']['additional_storage_gib'], 200)
+        self.assertEqual(result['host']['storage_observed_at'], 'old-storage')
+        self.assertNotIn('error', result['host'])
+
+    def test_host_refresh_allowlists_attached_storage_sizes_and_encryption(self):
+        base = {'host': {'state': 'unknown', 'observed_at': 'old'}}
+        responses = [
+            {'Stacks': [{'Outputs': [{'OutputKey': 'InstanceId', 'OutputValue': 'test'}]}]},
+            {'Reservations': [{'Instances': [{
+                'State': {'Name': 'running'}, 'RootDeviceName': '/dev/sda1',
+                'BlockDeviceMappings': [
+                    {'DeviceName': '/dev/sda1', 'Ebs': {'VolumeId': 'vol-root'}},
+                    {'DeviceName': '/dev/sdf', 'Ebs': {'VolumeId': 'vol-data'}},
+                ],
+            }]}]},
+            {'Volumes': [
+                {'VolumeId': 'vol-root', 'Size': 400, 'Encrypted': True, 'Tags': [{'Key': 'secret', 'Value': 'omit'}]},
+                {'VolumeId': 'vol-data', 'Size': 200, 'Encrypted': True, 'Tags': [{'Key': 'secret', 'Value': 'omit'}]},
+            ]},
+        ]
+        with patch.object(monitor, 'aws', side_effect=responses) as aws, patch.object(monitor, 'now', side_effect=['host-time', 'storage-time']):
+            result = monitor.refresh_host(base)
+        self.assertEqual(result['host']['root_storage_gib'], 400)
+        self.assertEqual(result['host']['additional_storage_gib'], 200)
+        self.assertTrue(result['host']['root_storage_encrypted'])
+        self.assertTrue(result['host']['additional_storage_encrypted'])
+        self.assertEqual(result['host']['storage_observed_at'], 'storage-time')
+        self.assertNotIn('secret', json.dumps(result))
+        self.assertEqual(aws.call_args.args[2:], ('--volume-ids', 'vol-root', 'vol-data'))
+
+    def test_active_attempt_reports_only_recent_install_or_terminal_success(self):
+        now = monitor.dt.datetime.fromisoformat('2026-11-12T16:00:00+00:00')
+        with tempfile.TemporaryDirectory() as directory:
+            run = Path(directory) / 'gitops-full-20261112'
+            run.mkdir()
+            (run / 'prepared-inputs.json').write_text(json.dumps({
+                'prepared': True, 'guest_definitions_changed': False, 'addition_resources_created': False,
+                'plan': {'run': 'gitops-full-20261112',
+                         'fixture_model': 'Fresh OS installations on exact retained virtual hardware'},
+                'ignored_private_field': 'secret material',
+            }))
+            (run / 'boot-sno.json').write_text(json.dumps({
+                'new_sno_running': True, 'domain_uuid_bound': True, 'fresh_os_on_retained_hardware': True,
+                'added_guest_definitions_unchanged': True, 'old_disks_untouched': True,
+                'raw_log': 'must not escape',
+            }))
+            (run / 'window.json').write_text(json.dumps({
+                'started_utc': '2026-11-12T15:00:00Z', 'deadline_utc': '2026-11-12T19:00:00Z',
+            }))
+            latest = {
+                'observed_utc': '2026-11-12T15:59:00Z', 'same_process': True,
+                'process_state': 'S', 'domain_state': 'running',
+                'serial_tail': 'must not escape', 'api_readyz': {'status': 503},
+            }
+            (run / 'latest-install.json').write_text(json.dumps(latest))
+            active = monitor.active_attempt_record(run, now_at=now)
+            self.assertEqual(active['stage'], 'Fresh SNO installing')
+            self.assertEqual(active['observed_at'], latest['observed_utc'])
+            self.assertEqual(active['deadline_at'], '2026-11-12T19:00:00Z')
+            self.assertTrue(active['added_node_provisioning_not_started'])
+            self.assertNotIn('must not escape', json.dumps(active))
+            self.assertNotIn('secret material', json.dumps(active))
+
+            latest.update(observed_utc='2026-11-12T15:30:00Z', process_state='Z',
+                          result={'exit': 0, 'finished_utc': '2026-11-12T15:30:00Z'})
+            (run / 'latest-install.json').write_text(json.dumps(latest))
+            terminal = monitor.active_attempt_record(run, now_at=now)
+            self.assertEqual(terminal['stage'], 'SNO installed; qualification pending')
+            self.assertEqual(terminal['observed_at'], '2026-11-12T15:30:00Z')
+            self.assertEqual(terminal['scope'], 'Initial SNO only; no full-case qualification claim.')
+
+    def test_active_attempt_unknown_for_stale_or_unverified_installer_state(self):
+        now = monitor.dt.datetime.fromisoformat('2026-11-12T16:00:00+00:00')
+        with tempfile.TemporaryDirectory() as directory:
+            run = Path(directory) / 'gitops-full-20261112'
+            run.mkdir()
+            (run / 'prepared-inputs.json').write_text(json.dumps({
+                'prepared': True, 'guest_definitions_changed': False, 'addition_resources_created': False,
+                'plan': {'run': 'gitops-full-20261112',
+                         'fixture_model': 'Fresh OS installations on exact retained virtual hardware'},
+            }))
+            (run / 'boot-sno.json').write_text(json.dumps({
+                'new_sno_running': True, 'domain_uuid_bound': True, 'fresh_os_on_retained_hardware': True,
+                'added_guest_definitions_unchanged': True, 'old_disks_untouched': True,
+            }))
+            (run / 'window.json').write_text(json.dumps({
+                'started_utc': '2026-11-12T15:00:00Z', 'deadline_utc': '2026-11-12T19:00:00Z',
+            }))
+            latest = {'observed_utc': '2026-11-12T15:56:59Z', 'same_process': True,
+                      'process_state': 'S', 'domain_state': 'running'}
+            path = run / 'latest-install.json'
+            path.write_text(json.dumps(latest))
+            stale = monitor.active_attempt_record(run, now_at=now)
+            self.assertEqual(stale['stage'], 'Unknown · verification needed')
+            self.assertIsNone(stale['added_node_provisioning_not_started'])
+
+            latest.update(observed_utc='2026-11-12T15:59:30Z', same_process=False)
+            path.write_text(json.dumps(latest))
+            unverified = monitor.active_attempt_record(run, now_at=now)
+            self.assertEqual(unverified['stage'], 'Unknown · verification needed')
+            self.assertEqual(unverified['observed_at'], latest['observed_utc'])
+
     def test_live_host_refresh_never_reintroduces_old_installer_checkpoint(self):
         record = {'schema_version': 2, 'host': {'state': 'stopped', 'observed_at': 'old'},
                   'project': {'milestone': 'Complete'}, 'generated_at': 'recorded'}
