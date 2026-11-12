@@ -37,6 +37,18 @@ gated phase after a healthy SNO and continuous 600-sample baseline.
   Separate exclusive intent and result receipts prevent a blind repeat after
   uncertain transport. A boot receipt proves boot only, not node enrollment.
 
+- `resume_sno.py --snapshot` binds a cleanly parked setup to all six inactive
+  domain definitions, the existing SNO disk/NVRAM, old data, exact XFS volume,
+  public proxy trust and host boot identity. `--boot` accepts only a new bounded
+  host window and different host boot ID; it mounts the recorded filesystem
+  without formatting and starts the same installed SNO. It requires no first
+  mutation, HTTP probe, join media or added-node resources. This is a setup-only
+  resume, never a way to split an active case or reset a test clock.
+- `rollover_setup_window.py` defaults read-only and verifies the actual EC2 host
+  is stopped, an all-off pre-baseline snapshot exists, and the original deadline
+  guard has an observed terminal result. `--archive` preserves only an allowlist
+  of setup/window/observer records. It never starts compute or changes timers.
+
 The host retains its four-hour auto-stop. Do not start or reconfigure either added
 guest, create its new disk/NVRAM, or stage its media until continuous HTTP/resource
 observation is healthy and the first-mutation marker has been fsynced. Retained

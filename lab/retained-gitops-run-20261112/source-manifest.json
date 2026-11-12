@@ -8,6 +8,11 @@
       "binding": "Exact private runtime source"
     },
     {
+      "file": "archive-remote-setup.py",
+      "sha256": "71acb3c9b0517fd727b9ab696984a8b867a377e3d1e2a33805d7628a5bbd2cc6",
+      "binding": "Exact private runtime source"
+    },
+    {
       "file": "await-completed-http.py",
       "sha256": "1f21f6b54d7ccf4bb70dfd908f0b659f1bba626d131611df4964dd9823ba3b9e",
       "binding": "Exact private runtime source"
@@ -25,6 +30,11 @@
     {
       "file": "await-native-client.py",
       "sha256": "c89fbe34d57ad5eb2c6e5c4371bb94366b0d8447d07381d4aeb17b875f3c05f3",
+      "binding": "Exact private runtime source"
+    },
+    {
+      "file": "await-sno-platform.py",
+      "sha256": "c7d606b7832b694070601cc629bfcbeed8474ad89686fe6663362d2ff83da287",
       "binding": "Exact private runtime source"
     },
     {
@@ -49,7 +59,7 @@
     },
     {
       "file": "bind-sno-key.py",
-      "sha256": "aec2db41456ddcb7ec373a61180fd89c71ff8751e06aac758691c0d2e9bf55fa",
+      "sha256": "9c895264592f19f6635c8b4926b118ffd530f9de32ce53d509427180aedc8673",
       "binding": "Exact private runtime source"
     },
     {
@@ -90,6 +100,11 @@
     {
       "file": "confirm-topology.py",
       "sha256": "d4d853e0bea6fe0d2cc4d6556ee7af4151857a44ea673634967c59b457effe6c",
+      "binding": "Exact private runtime source"
+    },
+    {
+      "file": "continue-gitops-setup.py",
+      "sha256": "856643bec006ae1bb108f06438721bcd8ad6f43672ff27808192004f66183b34",
       "binding": "Exact private runtime source"
     },
     {
@@ -138,6 +153,11 @@
       "binding": "Exact private runtime source"
     },
     {
+      "file": "launch-full-window-guard.py",
+      "sha256": "9678fce2ca115c5829c0e45b0ffed5f21efd390b0d5ce9b3e98fa25d089d8625",
+      "binding": "Exact private runtime source"
+    },
+    {
       "file": "mark-first-addition.py",
       "sha256": "76ef42ad10729df936795152137d7f9b0f6189eeb86d0c2a88dfb4eda46f5276",
       "binding": "Exact private runtime source"
@@ -150,6 +170,11 @@
     {
       "file": "observe-install.py",
       "sha256": "d8315c2f7d86d53d5229dc4bcb3d6f29c6c82f37d8d442d3e12a6187ab9f7b1f",
+      "binding": "Exact private runtime source"
+    },
+    {
+      "file": "park-prebaseline-setup.py",
+      "sha256": "56e00a138d40b27e2edbdc149ef7c3c5333937d0aee519e71bc4057abdfb8d4e",
       "binding": "Exact private runtime source"
     },
     {
