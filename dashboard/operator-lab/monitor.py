@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Build a sanitized project record; optionally serve read-only local AWS status."""
 import argparse
+import base64
 import copy
 import datetime as dt
 from functools import partial
@@ -8,7 +9,9 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import hashlib
 import json
 import math
+import os
 from pathlib import Path
+from pathlib import PurePosixPath
 import re
 import stat
 import subprocess
@@ -147,6 +150,212 @@ def _validated_source_protocol(run_directory):
             raise ValueError('generated source file differs from manifest')
     return {'run': run, 'duration_seconds': protocol['duration_seconds'],
             'protocol_sha256': protocol_sha}
+
+
+def _http_start_evidence(run_directory, protocol_context):
+    """Validate the launch receipt or the narrowly typed existing-worker recovery."""
+    run_directory = Path(run_directory)
+
+    def raw(name):
+        relative = PurePosixPath(name)
+        if relative.is_absolute() or '..' in relative.parts:
+            raise ValueError('unsafe HTTP evidence path')
+        path = run_directory.joinpath(*relative.parts)
+        cursor = run_directory
+        for part in relative.parts:
+            cursor = cursor / part
+            metadata = cursor.lstat()
+            if stat.S_ISLNK(metadata.st_mode):
+                raise ValueError('HTTP evidence path contains a symlink')
+        if (not stat.S_ISREG(metadata.st_mode) or stat.S_IMODE(metadata.st_mode) != 0o600
+                or metadata.st_uid != os.getuid()):
+            raise ValueError('HTTP evidence must be owner-only')
+        return path.read_bytes()
+
+    def read(name):
+        value = json.loads(raw(name), object_pairs_hook=_json_without_duplicate_keys)
+        if not isinstance(value, dict):
+            raise ValueError('HTTP evidence must be an object')
+        return value
+
+    def sha(data):
+        return hashlib.sha256(data).hexdigest()
+
+    def canonical(value):
+        return json.dumps(value, sort_keys=True, separators=(',', ':')).encode()
+
+    launch_bytes = raw('http-start-receipt.json')
+    launch = json.loads(launch_bytes, object_pairs_hook=_json_without_duplicate_keys)
+    if not isinstance(launch, dict):
+        raise ValueError('HTTP launch receipt must be an object')
+    acceptance_path = run_directory / 'http-start-recovery-acceptance.json'
+    mode = 'original-launch'
+    acceptance_sha = None
+    if type(launch.get('exit')) is int and launch['exit'] == 0:
+        if acceptance_path.exists() or (run_directory / 'source-revisions/http-start-proof-failure.json').exists():
+            raise ValueError('mixed original and recovered HTTP evidence')
+        processes = []
+        for line in launch.get('stdout', '').splitlines():
+            try:
+                item = json.loads(line)
+            except (TypeError, ValueError):
+                continue
+            if isinstance(item, dict) and isinstance(item.get('http_process'), dict):
+                processes.append(item['http_process'])
+        if len(processes) != 1:
+            raise ValueError('HTTP process proof is ambiguous')
+        proof = processes[0]
+        verifier_exit = 0
+    else:
+        if (type(launch.get('exit')) is not int or launch['exit'] != 1
+                or re.search(r"ModuleNotFoundError: No module named ['\"]protocol_binding['\"]\s*$",
+                             launch.get('stderr', '')) is None):
+            raise ValueError('HTTP launch failure is not the accepted known failure')
+        acceptance_bytes = raw('http-start-recovery-acceptance.json')
+        accepted = json.loads(acceptance_bytes, object_pairs_hook=_json_without_duplicate_keys)
+        if not isinstance(accepted, dict):
+            raise ValueError('typed HTTP recovery acceptance is missing')
+        verifier_exit = accepted.get('ownership_verification_exit')
+        checks = {
+            'original_receipt_sha256': 'http-start-receipt.json',
+            'original_manifest_sha256': 'source-revisions/before-http-recovery-support/generated-source-manifest.json',
+            'launch_source_sha256': 'source-revisions/before-http-recovery-support/start-http.py',
+            'fixture_snapshot_sha256': 'source-revisions/before-http-recovery-support/fixture-ready.json',
+            'window_sha256': 'window.json',
+            'verification_receipt_sha256': 'http-start-existing-worker-verification.json',
+            'verifier_source_sha256': 'source-revisions/http-start-existing-worker-verifier.py',
+        }
+        for field, name in checks.items():
+            if accepted.get(field) != sha(raw(name)):
+                raise ValueError('typed recovery hash mismatch')
+        if (accepted.get('schema') != 'http-start-recovery-v1'
+                or accepted.get('run') != protocol_context['run']
+                or type(accepted.get('original_launcher_exit')) is not int
+                or accepted['original_launcher_exit'] != 1
+                or type(verifier_exit) is not int or verifier_exit != 0
+                or accepted.get('declaration_sha256') != protocol_context['protocol_sha256']):
+            raise ValueError('typed recovery declaration mismatch')
+        if raw('http-start-receipt.json') != raw('source-revisions/http-start-proof-failure.json'):
+            raise ValueError('canonical failed launch receipt was changed')
+        if raw('window.json') != raw('source-revisions/before-http-recovery-support/window.json'):
+            raise ValueError('recovery changed the original window')
+        manifest = read('source-revisions/before-http-recovery-support/generated-source-manifest.json')
+        if (manifest.get('run') != protocol_context['run']
+                or manifest.get('observation_protocol_sha256') != protocol_context['protocol_sha256']
+                or not isinstance(manifest.get('files'), dict)
+                or manifest['files'].get('start-http.py') != accepted.get('launch_source_sha256')):
+            raise ValueError('archived HTTP source graph does not bind launch')
+        root = run_directory.parents[2]
+        verifier = root / 'repos/transition-readiness/lab/http_start_evidence.py'
+        if (not verifier.is_file() or verifier.is_symlink()
+                or sha(verifier.read_bytes()) != accepted.get('verifier_source_sha256')):
+            raise ValueError('recovery verifier source is not the reviewed public source')
+        verification = read('http-start-existing-worker-verification.json')
+        observed = verification.get('output')
+        if (verification.get('exit') != 0 or not isinstance(observed, dict)
+                or observed.get('live_process_verified') is not True
+                or observed.get('other_guests_off') is not True
+                or observed.get('worker_restarted') is not False
+                or observed.get('clock_reset') is not False):
+            raise ValueError('existing HTTP worker verification failed')
+        proof = observed.get('proof')
+        if (not isinstance(proof, dict) or read('http-process.json') != proof
+                or accepted.get('proof_sha256') != sha(canonical(proof))):
+            raise ValueError('recovered HTTP proof is not bound')
+        header_raw = base64.b64decode(observed.get('raw_header_base64', ''), validate=True)
+        if (accepted.get('raw_header_sha256') != observed.get('raw_header_sha256')
+                or observed.get('raw_header_sha256') != sha(header_raw)):
+            raise ValueError('recovered HTTP header hash mismatch')
+        header = json.loads(header_raw, object_pairs_hook=_json_without_duplicate_keys)
+        fixture = read('fixture-ready.json')
+        archived_fixture = read('source-revisions/before-http-recovery-support/fixture-ready.json')
+        if (fixture != archived_fixture or header.get('expected_status') != 200
+                or header.get('started_utc') != proof.get('started_utc')
+                or header.get('url') != fixture.get('url')
+                or header.get('expected_body_sha256') != fixture.get('expected_body_sha256')):
+            raise ValueError('recovered HTTP header or fixture differs')
+        protocol = read('run-protocol.json')
+        if (header.get('type') != 'start' or header.get('model') != 'fixed-cadence-bounded'
+                or header.get('duration_seconds') != protocol_context['duration_seconds']
+                or header.get('interval_seconds') != 1 or header.get('timeout_seconds') != 5
+                or header.get('max_in_flight') != 6
+                or proof.get('observation_protocol_sha256') != protocol_context['protocol_sha256']
+                or proof.get('duration_seconds') != protocol_context['duration_seconds']
+                or proof.get('model') != 'fixed-cadence-bounded'
+                or proof.get('max_in_flight') != 6):
+            raise ValueError('recovered HTTP proof differs from declaration')
+        if (type(proof.get('pid')) is not int or proof['pid'] <= 0
+                or not str(proof.get('proc_start_ticks', '')).isdigit()
+                or proof.get('url') != fixture.get('url')
+                or proof.get('expected_sha256') != fixture.get('expected_body_sha256')
+                or any(re.fullmatch(r'[0-9a-f]{64}', str(proof.get(key))) is None
+                       for key in ('probe_script_sha256', 'proc_cmdline_sha256'))
+                or _utc(proof['started_utc'], 'HTTP process start')
+                > _utc(proof['proof_observed_utc'], 'HTTP proof time')):
+            raise ValueError('recovered HTTP process identity differs')
+        process_started = observed.get('process_started_unix_seconds')
+        header_at = _utc(header['started_utc'], 'HTTP header start').timestamp()
+        if (type(process_started) not in (int, float) or not math.isfinite(process_started)
+                or abs(process_started - header_at) >= 3):
+            raise ValueError('recovered process birth does not match header')
+        launch_records = []
+        for line in launch.get('stdout', '').splitlines():
+            try:
+                item = json.loads(line)
+            except (TypeError, ValueError):
+                continue
+            if isinstance(item, dict) and isinstance(item.get('http_tls_body_preflight'), dict):
+                launch_records.append(item['http_tls_body_preflight'])
+        if (len(launch_records) != 1 or launch_records[0].get('ok') is not True
+                or launch_records[0].get('http_status') != 200
+                or launch_records[0].get('body_sha256') != fixture.get('expected_body_sha256')
+                or _utc(launch_records[0]['finished_utc'], 'HTTP preflight finish')
+                > _utc(header['started_utc'], 'HTTP header start')
+                or _utc(launch['observed_utc'], 'HTTP launcher time')
+                > _utc(observed['verified_utc'], 'HTTP verification time')
+                or _utc(observed['verified_utc'], 'HTTP verification time')
+                > _utc(accepted['accepted_utc'], 'HTTP recovery acceptance time')):
+            raise ValueError('recovery evidence is out of order')
+        transport_name = accepted.get('verification_transport_receipt', '')
+        if (not isinstance(transport_name, str) or not transport_name.startswith('transport-logs/ssh-')
+                or len(PurePosixPath(transport_name).parts) != 2):
+            raise ValueError('verification transport receipt is missing')
+        transport = read(transport_name)
+        if (accepted.get('verification_transport_sha256') != sha(raw(transport_name))
+                or transport.get('returncode') != 0
+                or json.loads(transport.get('stdout_tail', 'null')) != observed
+                or transport.get('command_sha256') != accepted.get('verification_command_sha256')
+                or re.fullmatch(r'[0-9a-f]{64}', str(transport.get('command_sha256'))) is None):
+            raise ValueError('verification transport did not bind the existing worker')
+        if (run_directory / 'http-continuous.jsonl').exists():
+            if sha(raw('http-continuous.jsonl').splitlines()[0]) != sha(header_raw):
+                raise ValueError('collected HTTP header differs from recovered header')
+        if (run_directory / 'first-mutation.json').exists():
+            marker = read('first-mutation.json')
+            if _utc(accepted['accepted_utc'], 'HTTP recovery acceptance') > _utc(
+                    marker['first_mutation_utc'], 'first mutation'):
+                raise ValueError('HTTP recovery was accepted after first mutation')
+        mode = 'verified-existing-worker'
+        acceptance_sha = sha(acceptance_bytes)
+
+    proof = proof
+    if (type(proof.get('duration_seconds')) is not int
+            or proof['duration_seconds'] != protocol_context['duration_seconds']
+            or proof.get('model') != 'fixed-cadence-bounded'
+            or proof.get('observation_protocol_sha256') != protocol_context['protocol_sha256']
+            or type(proof.get('max_in_flight')) is not int or proof['max_in_flight'] != 6):
+        raise ValueError('HTTP worker declaration differs')
+    started = _utc(proof.get('started_utc'), 'HTTP worker start')
+    provenance = {
+        'status': 'Verified', 'mode': mode, 'original_launcher_exit': launch['exit'],
+        'ownership_verification_exit': verifier_exit,
+        'receipt_sha256': sha(launch_bytes), 'recovery_acceptance_sha256': acceptance_sha,
+        'proof_sha256': sha(canonical(proof)),
+        'harness_interventions': ([] if mode == 'original-launch' else [{
+            'kind': 'pre-mutation HTTP ownership metadata recovery', 'original_launcher_exit': 1,
+            'ownership_verification_exit': 0, 'worker_restarted': False, 'clock_reset': False}]),
+    }
+    return proof, provenance, started
 
 
 def _same_counts(source, overall):
@@ -844,8 +1053,18 @@ def active_attempt_record(run_directory, *, now_at=None):
             return receipt(name)
 
         def bound_http_process():
+            nonlocal http_provenance
             start_receipt = phase_receipt('http-start-receipt.json')
-            if start_receipt is None or type(start_receipt.get('exit')) is not int or start_receipt['exit'] != 0:
+            if start_receipt is None:
+                return None
+            if protocol_context and protocol_context['run'] != _LEGACY_RUN:
+                try:
+                    proof, provenance, started_at = _http_start_evidence(run_directory, protocol_context)
+                except (OSError, ValueError, KeyError, TypeError, AttributeError, json.JSONDecodeError):
+                    return None
+                http_provenance = provenance
+                return proof
+            if type(start_receipt.get('exit')) is not int or start_receipt['exit'] != 0:
                 return None
             processes = []
             for line in start_receipt.get('stdout', '').splitlines():
@@ -870,6 +1089,41 @@ def active_attempt_record(run_directory, *, now_at=None):
                 return None
             return proof
 
+        http_provenance = None
+
+        def valid_observation_budget(budget, marker, proof):
+            if not isinstance(budget, dict) or not isinstance(marker.get('gates'), dict):
+                return False
+            baseline_gate = marker['gates'].get('baseline')
+            window_gate = marker['gates'].get('window')
+            if not isinstance(baseline_gate, dict) or not isinstance(window_gate, dict):
+                return False
+            try:
+                started_at = _utc(proof['started_utc'], 'HTTP start')
+                baseline_at = _utc(baseline_gate['window_started_utc'], 'baseline start')
+                parking_at = _utc(window_gate['parking_start_utc'], 'parking start')
+                checked_at = _utc(marker['first_mutation_utc'], 'first mutation')
+            except (KeyError, TypeError, ValueError):
+                return False
+            if started_at != baseline_at:
+                return False
+            duration = protocol_context['duration_seconds']
+            end_at = started_at + dt.timedelta(seconds=duration)
+            cutoff = end_at - dt.timedelta(seconds=3600 + 120)
+            reserve_end = end_at + dt.timedelta(seconds=1200)
+            expected = {
+                'basis': 'original-declared-http-header',
+                'original_http_started_utc': started_at.isoformat(),
+                'observation_end_utc': end_at.isoformat(),
+                'post_reserve_end_utc': reserve_end.isoformat(),
+                'parking_start_utc': parking_at.isoformat(),
+                'first_node_health_cutoff_utc': cutoff.isoformat(),
+                'checked_utc': checked_at.isoformat(),
+                'legacy_duration_from_mutation_gate_would_refuse':
+                    (parking_at - checked_at).total_seconds() <= duration,
+            }
+            return budget == expected
+
         # Once present, the first-mutation marker is authoritative. A malformed
         # marker must not fall back to an earlier phase or imply no additions.
         marker_path = run_directory / 'first-mutation.json'
@@ -886,6 +1140,24 @@ def active_attempt_record(run_directory, *, now_at=None):
                 if (marker.get('observation_protocol_sha256') != protocol_context['protocol_sha256']
                         or process_proof is None):
                     return record
+                gates = marker.get('gates')
+                if not isinstance(gates, dict):
+                    return record
+                evidence_binding = gates.get('http_start_evidence')
+                budget = gates.get('observation_budget')
+                if http_provenance and http_provenance['mode'] == 'verified-existing-worker':
+                    if evidence_binding != http_provenance or not valid_observation_budget(
+                            budget, marker, process_proof):
+                        return record
+                elif evidence_binding is not None and evidence_binding != http_provenance:
+                    return record
+                if budget is not None and not valid_observation_budget(budget, marker, process_proof):
+                    return record
+                if http_provenance:
+                    record['http_start_mode'] = http_provenance['mode']
+                    record['http_observation_started_at'] = process_proof.get('started_utc')
+                    if budget is not None:
+                        record['observation_budget_basis'] = budget.get('basis')
             mutated = phase_time(marker.get('first_mutation_utc'), 'first mutation time')
             baseline_at = phase_time(baseline.get('observed_utc'), 'accepted baseline time')
             if baseline_at > mutated:

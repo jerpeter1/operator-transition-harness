@@ -1,7 +1,9 @@
 import copy
+import base64
 import hashlib
 import importlib.util
 import json
+import os
 from pathlib import Path
 import shutil
 import tempfile
@@ -41,6 +43,7 @@ class RecordTests(unittest.TestCase):
     def _write_source_only_run(self, directory, *, run='gitops-full-20261112-serial3h',
                                duration=10800, with_prepared=False):
         run_dir = Path(directory) / run
+        run_dir.parent.mkdir(parents=True, exist_ok=True)
         run_dir.mkdir()
         protocol, digest = self._new_protocol(run, duration)
         self._write_private(run_dir / 'run-protocol.json', protocol)
@@ -135,6 +138,95 @@ class RecordTests(unittest.TestCase):
         completion = {'observed_utc': (finished + monitor.dt.timedelta(milliseconds=100)).isoformat(),
                       'summary': summary, 'sha256': hashlib.sha256(raw).hexdigest()}
         self._write_private(run / 'http-natural-completion.json', completion)
+
+    def _write_typed_recovery(self, run, protocol, digest):
+        """Synthetic exact existing-worker recovery; never contacts the worker."""
+        project = run.parents[2]
+        verifier = (WORKSPACE_ROOT / 'repos/transition-readiness/lab/http_start_evidence.py').read_bytes()
+        verifier_path = project / 'repos/transition-readiness/lab/http_start_evidence.py'
+        verifier_path.parent.mkdir(parents=True, exist_ok=True)
+        verifier_path.write_bytes(verifier)
+        snapshot = run / 'source-revisions/before-http-recovery-support'
+        snapshot.mkdir(parents=True)
+        started = '2026-11-12T17:46:00.102004+00:00'
+        fixture = {'url': 'https://example.invalid/health', 'expected_body_sha256': 'a' * 64}
+        self._write_private(run / 'fixture-ready.json', fixture)
+        self._write_private(snapshot / 'fixture-ready.json', fixture)
+        self._write_private(run / 'window.json', {
+            'started_utc': '2026-11-12T15:00:00Z', 'deadline_utc': '2026-11-12T23:00:00Z',
+            'parking_start_utc': '2026-11-12T22:00:00Z'})
+        self._write_private(snapshot / 'window.json', json.loads((run / 'window.json').read_text()))
+        launch = {'exit': 1, 'observed_utc': '2026-11-12T17:46:02Z',
+                  'stdout': json.dumps({'http_tls_body_preflight': {
+                      'ok': True, 'http_status': 200, 'body_sha256': 'a' * 64,
+                      'finished_utc': '2026-11-12T17:45:59Z'}}),
+                  'stderr': "ModuleNotFoundError: No module named 'protocol_binding'\n"}
+        self._write_private(run / 'http-start-receipt.json', launch)
+        self._write_private(run / 'source-revisions/http-start-proof-failure.json', launch)
+        (snapshot / 'start-http.py').write_bytes(b'# frozen launch source\n')
+        (snapshot / 'start-http.py').chmod(0o600)
+        launch_sha = hashlib.sha256((snapshot / 'start-http.py').read_bytes()).hexdigest()
+        self._write_private(snapshot / 'generated-source-manifest.json', {
+            'run': run.name, 'observation_protocol_sha256': digest,
+            'files': {'start-http.py': launch_sha}})
+        proof = {'pid': 4242, 'proc_start_ticks': '123456',
+                 'observation_protocol_sha256': digest, 'started_utc': started,
+                 'proof_observed_utc': '2026-11-12T17:46:02Z',
+                 'duration_seconds': protocol['duration_seconds'],
+                 'model': 'fixed-cadence-bounded', 'max_in_flight': 6,
+                 'url': fixture['url'], 'expected_sha256': fixture['expected_body_sha256'],
+                 'probe_script_sha256': 'b' * 64, 'proc_cmdline_sha256': 'c' * 64}
+        self._write_private(run / 'http-process.json', proof)
+        header = {'type': 'start', 'model': 'fixed-cadence-bounded', 'started_utc': started,
+                  'duration_seconds': protocol['duration_seconds'], 'interval_seconds': 1,
+                  'timeout_seconds': 5, 'max_in_flight': 6, 'url': fixture['url'],
+                  'expected_body_sha256': fixture['expected_body_sha256'],
+                  'expected_status': 200}
+        header_raw = json.dumps(header, separators=(',', ':')).encode()
+        observed = {'live_process_verified': True, 'other_guests_off': True,
+                    'worker_restarted': False, 'clock_reset': False, 'proof': proof,
+                    'raw_header_base64': base64.b64encode(header_raw).decode(),
+                    'raw_header_sha256': hashlib.sha256(header_raw).hexdigest(),
+                    'process_started_unix_seconds': monitor._utc(started, 'start').timestamp(),
+                    'verified_utc': '2026-11-12T17:46:04Z'}
+        self._write_private(run / 'http-start-existing-worker-verification.json', {
+            'exit': 0, 'output': observed})
+        verifier_rel = 'source-revisions/http-start-existing-worker-verifier.py'
+        verifier_copy = run / verifier_rel
+        verifier_copy.parent.mkdir(parents=True, exist_ok=True)
+        verifier_copy.write_bytes(verifier)
+        verifier_copy.chmod(0o600)
+        transport_name = 'transport-logs/ssh-existing-worker.json'
+        transport_path = run / transport_name
+        transport_path.parent.mkdir()
+        transport = {'returncode': 0, 'stdout_tail': json.dumps(observed),
+                     'command_sha256': 'd' * 64}
+        self._write_private(transport_path, transport)
+        acceptance = {
+            'schema': 'http-start-recovery-v1', 'run': run.name,
+            'original_launcher_exit': 1, 'ownership_verification_exit': 0,
+            'declaration_sha256': digest,
+            'proof_sha256': hashlib.sha256(json.dumps(proof, sort_keys=True,
+                                                        separators=(',', ':')).encode()).hexdigest(),
+            'raw_header_sha256': hashlib.sha256(header_raw).hexdigest(),
+            'accepted_utc': '2026-11-12T17:46:05Z',
+            'verification_transport_receipt': transport_name,
+            'verification_transport_sha256': hashlib.sha256(transport_path.read_bytes()).hexdigest(),
+            'verification_command_sha256': transport['command_sha256'],
+        }
+        hashes = {
+            'original_receipt_sha256': run / 'http-start-receipt.json',
+            'original_manifest_sha256': snapshot / 'generated-source-manifest.json',
+            'launch_source_sha256': snapshot / 'start-http.py',
+            'fixture_snapshot_sha256': snapshot / 'fixture-ready.json',
+            'window_sha256': run / 'window.json',
+            'verification_receipt_sha256': run / 'http-start-existing-worker-verification.json',
+            'verifier_source_sha256': verifier_copy,
+        }
+        for field, path in hashes.items():
+            acceptance[field] = hashlib.sha256(path.read_bytes()).hexdigest()
+        self._write_private(run / 'http-start-recovery-acceptance.json', acceptance)
+        return proof, acceptance
 
     def _active_run(self, directory):
         run = Path(directory) / 'gitops-full-20261112'
@@ -514,7 +606,8 @@ class RecordTests(unittest.TestCase):
     def test_valid_serial3h_marker_reports_phase_and_declared_http_completion(self):
         now = monitor.dt.datetime.fromisoformat('2026-11-12T21:00:00+00:00')
         with tempfile.TemporaryDirectory() as directory:
-            run, protocol, digest, _ = self._write_source_only_run(directory, with_prepared=True)
+            run, protocol, digest, _ = self._write_source_only_run(
+                Path(directory) / 'project/lab/private', with_prepared=True)
             self._write_new_http_attempt(run, protocol, digest, complete=False)
             pending = monitor.active_attempt_record(run, now_at=now)
             self.assertEqual(pending['run'], 'gitops-full-20261112-serial3h')
@@ -522,13 +615,87 @@ class RecordTests(unittest.TestCase):
             self.assertNotIn('private reason', json.dumps(pending))
 
         with tempfile.TemporaryDirectory() as directory:
-            run, protocol, digest, _ = self._write_source_only_run(directory, with_prepared=True)
+            run, protocol, digest, _ = self._write_source_only_run(
+                Path(directory) / 'project/lab/private', with_prepared=True)
             self._write_new_http_attempt(run, protocol, digest, complete=True)
             complete = monitor.active_attempt_record(run, now_at=now)
             self.assertEqual(complete['stage'],
                              'Attempt incomplete before topology confirmation; original observation complete')
             self.assertEqual(complete['observed_at'], '2026-11-12T20:46:02.102004+00:00')
             self.assertNotIn('private reason', json.dumps(complete))
+
+    def test_typed_http_recovery_is_bound_to_original_failed_receipt_and_typed_hashes(self):
+        with tempfile.TemporaryDirectory() as directory:
+            run, protocol, digest, _ = self._write_source_only_run(
+                Path(directory) / 'project/lab/private', with_prepared=True)
+            self._write_new_http_attempt(run, protocol, digest, complete=False)
+            self._write_typed_recovery(run, protocol, digest)
+            proof, provenance, _ = monitor._http_start_evidence(run, {
+                'run': run.name, 'duration_seconds': 10800, 'protocol_sha256': digest})
+            self.assertEqual(proof['pid'], 4242)
+            self.assertEqual(provenance['mode'], 'verified-existing-worker')
+            self.assertEqual(provenance['harness_interventions'][0]['worker_restarted'], False)
+            self.assertEqual(json.loads((run / 'http-start-receipt.json').read_text())['exit'], 1)
+            accepted = json.loads((run / 'http-start-recovery-acceptance.json').read_text())
+            accepted['proof_sha256'] = '0' * 64
+            self._write_private(run / 'http-start-recovery-acceptance.json', accepted)
+            with self.assertRaises(ValueError):
+                monitor._http_start_evidence(run, {
+                    'run': run.name, 'duration_seconds': 10800, 'protocol_sha256': digest})
+
+    def test_recovered_active_phase_requires_marker_provenance_and_original_budget(self):
+        now = monitor.dt.datetime.fromisoformat('2026-11-12T18:02:00+00:00')
+        with tempfile.TemporaryDirectory() as directory:
+            run, protocol, digest, _ = self._write_source_only_run(
+                Path(directory) / 'project/lab/private', with_prepared=True)
+            self._write_new_http_attempt(run, protocol, digest, complete=False)
+            proof, _ = self._write_typed_recovery(run, protocol, digest)
+            _, provenance, _ = monitor._http_start_evidence(run, {
+                'run': run.name, 'duration_seconds': 10800, 'protocol_sha256': digest})
+            marker = json.loads((run / 'first-mutation.json').read_text())
+            marker['gates']['baseline']['window_started_utc'] = proof['started_utc']
+            marker['gates']['window'] = {'parking_start_utc': '2026-11-12T22:00:00+00:00'}
+            marker['gates']['http_start_evidence'] = provenance
+            start = monitor._utc(proof['started_utc'], 'start')
+            mutation = monitor._utc(marker['first_mutation_utc'], 'mutation')
+            end = start + monitor.dt.timedelta(seconds=10800)
+            marker['gates']['observation_budget'] = {
+                'basis': 'original-declared-http-header',
+                'original_http_started_utc': start.isoformat(),
+                'observation_end_utc': end.isoformat(),
+                'post_reserve_end_utc': (end + monitor.dt.timedelta(seconds=1200)).isoformat(),
+                'parking_start_utc': '2026-11-12T22:00:00+00:00',
+                'first_node_health_cutoff_utc': (end - monitor.dt.timedelta(seconds=3720)).isoformat(),
+                'checked_utc': mutation.isoformat(),
+                'legacy_duration_from_mutation_gate_would_refuse': False,
+            }
+            self._write_private(run / 'first-mutation.json', marker)
+            active = monitor.active_attempt_record(run, now_at=now)
+            self.assertEqual(active['stage'],
+                             'Attempt incomplete before topology confirmation; observation pending')
+            self.assertEqual(active['http_start_mode'], 'verified-existing-worker')
+            self.assertEqual(active['observation_budget_basis'], 'original-declared-http-header')
+            public = json.dumps(active)
+            for private in ('4242', 'proof_sha256', 'http-start-recovery-acceptance.json'):
+                self.assertNotIn(private, public)
+
+            marker['gates']['http_start_evidence']['proof_sha256'] = '0' * 64
+            self._write_private(run / 'first-mutation.json', marker)
+            rejected = monitor.active_attempt_record(run, now_at=now)
+            self.assertEqual(rejected['stage'], 'Unknown · verification needed')
+            self.assertNotIn('http_start_mode', rejected)
+
+    def test_generic_recovered_flag_never_overrides_failed_launcher(self):
+        now = monitor.dt.datetime.fromisoformat('2026-11-12T18:02:00+00:00')
+        with tempfile.TemporaryDirectory() as directory:
+            run, protocol, digest, _ = self._write_source_only_run(directory, with_prepared=True)
+            self._write_new_http_attempt(run, protocol, digest, complete=False)
+            self._write_private(run / 'http-start-receipt.json', {
+                'exit': 1, 'stderr': 'some unrelated error', 'recovered': True,
+                'stdout': json.dumps({'http_process': {'duration_seconds': 10800}})})
+            active = monitor.active_attempt_record(run, now_at=now)
+            self.assertEqual(active['stage'], 'Unknown · verification needed')
+            self.assertNotIn('recovered', json.dumps(active))
 
     def test_serial_run_rejects_manifest_plan_marker_and_process_hash_mismatches(self):
         now = monitor.dt.datetime.fromisoformat('2026-11-12T18:02:00+00:00')
