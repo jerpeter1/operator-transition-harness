@@ -1,0 +1,61 @@
+{
+  "case": "GITOPS-01",
+  "generated_at": "2026-11-05T15:48:37.805544+00:00",
+  "status": "Blocked",
+  "node_addition_ready": false,
+  "topology_confirmation_ready": false,
+  "transition_case_status": "Not run",
+  "host_inventory_observed_at": "2026-11-05T15:29:22.419893+00:00",
+  "contract": {
+    "mode": "exploratory",
+    "convergence_seconds": 1800,
+    "clock_starts": "confirmed topology CLI invocation",
+    "outage_limit_seconds": null
+  },
+  "planning_checks": {
+    "memory_planning_fit": true,
+    "cpu_planning_fit": true,
+    "new_disk_planning_fit": true,
+    "existing_sno_binding": true,
+    "existing_guest_kvm": true,
+    "no_added_domains": true,
+    "autostop_preserved": true,
+    "contract_agreed": true
+  },
+  "capacity": {
+    "host_memory_mib": 63000,
+    "guest_memory_mib": 57344,
+    "host_memory_reserve_mib": 4096,
+    "memory_margin_after_reserve_mib": 1560,
+    "host_cpus": 8,
+    "guest_vcpus": 16,
+    "vcpu_ratio": 2.0,
+    "host_disk_free_gib": 333.3,
+    "added_disk_virtual_gib": 240,
+    "runtime_qualified": false,
+    "disk_note": "New disks plus 40-GiB host reserve fit now; unexpected existing thin-disk growth is not fully reserved. Monitor physical free space in any later staged run."
+  },
+  "routing": {
+    "haproxy_installed": false,
+    "haproxy_active": false,
+    "verified_for_ha": false,
+    "required_ports": [
+      6443,
+      80,
+      443,
+      22623
+    ]
+  },
+  "blockers": [
+    "SNO is parked: collect fresh SNO/GitOps/probe baseline before any future node-addition authorization.",
+    "HA routing is not installed/qualified: validate gateway DNS, TLS-preserving API/ingress/MCS forwarding and backends before topology confirmation.",
+    "Three-node runtime capacity remains unqualified; arithmetic fit is not a load or HA-capacity pass.",
+    "Each new node and signer needs an out-of-band verified public-key pin before CSR approval; the example pins are deliberately unbound.",
+    "Node addition and topology confirmation require separate explicit authorizations; both remain false."
+  ],
+  "scope": "Preparation assessment only. No new VM, CSR approval, DNS change or topology transition was executed.",
+  "identity_csr_approval_ready": false,
+  "toolbox_guarded_commit": "a6a82f83b0774e1f300cc2f8582481dad52972b4",
+  "toolbox_upstream_commit": "ad0fd96c704883a8fbeac9c55c4bb3d527457155",
+  "compute_final_state": "AWS stopped; observed after read-only hypervisor inventory"
+}

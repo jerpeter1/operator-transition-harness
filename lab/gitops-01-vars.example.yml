@@ -1,0 +1,15 @@
+# These VM fields size EACH ADDED node, not the existing 8-vCPU/24-GiB SNO.
+sno_allow_node_addition: false
+sno_allow_topology_confirmation: false
+sno_stop_after_node_boot: true
+sno_use_identity_csr_join: true
+sno_allow_identity_csr_approval: false
+sno_vm_vcpus: 4
+sno_vm_ram_mb: 16384
+sno_vm_disk_gb: 120
+sno_auto_fix_drain: false
+sno_allow_transition_with_warnings: false
+stop_before_transition_confirm: true
+sno_allow_manual_topology_status_patch: false
+sno_allow_ingress_reset: false
+sno_allow_unfiltered_csr_approval: false

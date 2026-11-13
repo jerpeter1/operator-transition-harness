@@ -1,0 +1,49 @@
+# PSI enablement and first staged-node enrollment — November 11, 2026
+
+> Historical partial checkpoint. [Remaining-node completion](remaining-control-plane-enrollment-results-20261111.md) now records three enrolled control planes and voters. Start all three on the next boot; the two-voter instructions below applied only to this earlier checkpoint.
+
+The approved retry enabled host pressure monitoring and enrolled **master-1**. Its exact new client/serving credentials are proven in native use. The second guest, **master-2**, received no new keys, controlled CSRs or approvals because the current platform gate did not clear with the required installation budget before 17:54:10UTC. The platform settled just afterward: a fresh two-node snapshot and pinned exploratory GitOps fixture passed, and both etcd voters were healthy.
+
+All three guests shut down cleanly; AWS was verified **stopped at 17:58:08UTC**, within the original 17:22:10–18:22:10 window. All 15 topology transition cases remain **Not run**; the convergence clock has not started. [Structured sanitized results](staged-node-enrollment-psi-results-20261111.json) provide the exact limits and observations. The [earlier pressure-gate attempt](staged-node-enrollment-results-20261111.md) remains separate historical evidence.
+
+## Host monitoring and trusted runtime gates
+
+Only `psi=1` was added to the verified existing default kernel entry. The other captured boot files, existing arguments, default kernel and default index were unchanged. Original entry/argument metadata and rollback remain in root-private host storage. A clean reboot with all guests off proved changed boot identity, the same `5.14.0-687.65.1.el9_8.x86_64` kernel, active auto-stop and readable/parsible CPU, memory and I/O pressure metrics. No tool or kernel installation occurred; monitoring remains enabled on subsequent boots. The [kernel parameter documentation](https://www.kernel.org/doc/html/v6.13/admin-guide/kernel-parameters.html) describes this boot setting.
+
+Fresh SNO/GitOps prerequisites passed after the package server's initial startup reconciliation. Trusted HTTP observation began before both existing staged guests booted. All three guests had live KVM enabled. Both staged kubelets were independently bound to inspected source `d2b770f4c94636a992534a8d3156b6b2d8e82ac3`; strict SSH/domain/disk/machine/NIC identity, effective configuration, serving SANs, unit stop semantics and store selection passed before keys.
+
+Both root-owned 0600 kubeconfigs already referenced the expected client/key current file; no kubeconfig was created or edited. Their native PKI directories were initially absent. The source store's Update path creates 0755 directories, so first-guest store preparation verified a root-owned non-writable parent through a pinned directory fd/inode, initialized only the required PKI directory and applied/verified its existing SELinux policy. The private run directory is 0700. This is credential-store preparation, not a trust-policy change.
+
+## First guest: exact controlled credentials and actual use
+
+Two distinct RSA-2048 keys were generated only on master-1. Independent guest-derived SPKI matches and fresh 32-byte nonce signatures bound run, cluster, intended node, domain/disk/machine/SSH/NIC identity, role and CSR digest **before** either API CSR was created. No private key, token or full kubeconfig was exported.
+
+Exactly two administrator CSRs were created. The existing `system:serviceaccount:kube-system:certificate-controller` automatically approved the client CSR; exactly **one** operator serving approval used fresh UID/spec/resourceVersion compare-and-swap. Both actors were corroborated by successful exact-request audit events. No manual client approval or old pending request modification occurred. Both issued pairs passed role, key, subject, usages, SANs, validity and actual trust-chain checks. Their validity is November 11 17:33:13 through November 12 17:33:13UTC.
+
+Installation ran 17:38:22.552–17:38:23.226UTC with one planned kubelet stop/start and two individually atomic current-link replacements while stopped. The pair itself is not atomic. Combined files were root:root 0600 with policy labels and flushed storage; CRI-O remained active. No workload containers were running on the unjoined guest at the stop; this run therefore makes no claim of preserving pre-existing API/etcd container identities on that guest. Restoration was prepared/tested but not used.
+
+Successful exact native client audit fingerprints, trusted TLS handshakes serving the exact issued serving leaf, matching first-created Node UID/machine/domain identity, and correctly owned advancing Lease prove consumption across **365.804536 seconds**. Ready heartbeat ages met the established 600-second threshold. These are discrete observations; intervening API reads timed out, so no continuous health/availability claim follows.
+
+## Sequential gate and final healthy two-node state
+
+Registration triggered normal control-plane and etcd reconciliation, including a temporary two-member quorum transition and API rollout timeouts. No additional manual repair was performed. Direct read-only TLS-qualified checks of both API addresses retained the existing CA and API hostname; they changed no DNS, kubeconfig, trust or HA routing.
+
+Independent focused review confirmed that already-proven credential/Lease observations and a fresh current controller/resource gate are separate requirements. The first 420-second combined observer did not establish the latter; a deterministic normal-API gate retained the original cutoff. It closed second-node enrollment at 17:54:10UTC with zero second-guest keys, CSRs, approvals or installation. The second guest was not joined as a repair and the deadline was not extended when health settled shortly afterward.
+
+The `qualified-snapshot-20261111T175442Z` final snapshot passed two-enrolled-node prerequisites: exactly two intended fresh Ready schedulable pressure-free control planes, preserved identities, completed pinned release, healthy operators and master pool. Topology **status remained SingleReplica**, platform None; the captured spec has no explicit topology fields. This is a two-node snapshot, not the original one-node SNO qualification or three-node/HA/transition acceptance.
+
+At17:54:57UTC etcd had **two healthy voting members, zero learners**, and two healthy endpoints. GitOps 1.22.3 CSV was Succeeded; the non-HA Application freshly reconciled Synced/Healthy at `96585cb6460c3f85142197a808fe51c577525e97`, with the pinned Ready HTTP image/body and restricted-v2 SCC. This remains the previously approved exploratory configuration; declared 5.1 vendor support remains unestablished.
+
+Across captured runtime records, minimum host available memory was **20501.5MiB** and minimum root free space **293.7GiB**, above the approved 4 GiB/40 GiB floors. No new OOM or node pressure was observed. These observations cover two active control planes plus the booted unjoined guest; full three-control-plane load and HA capacity remain unqualified. The smaller host and guest allocations were preserved. No cost-saving amount is claimed.
+
+All **1,390 recorded HTTP responses** passed trusted TLS, expected status and pinned body checks; zero recorded failures and no malformed lines. Maximum recorded start gap was 1.002999 seconds. The planned 2,700-second observation was intentionally stopped at parking and is **incomplete**. The background observer inherited ignored SIGINT, so it was terminated with SIGTERM; without its final summary the exact missed-slot counter remains unknown. Availability is **Not graded**; there is no SLA or transition verdict.
+
+## Source, validation and next startup
+
+The delivered [store module](../lab/controlled_kubelet_store.py) has no live CLI and is import-safe. Its executable AST matches the live reviewed template. [Six focused filesystem tests](../lab/test_controlled_kubelet_store.py) pass, covering absent/existing pairs, partial restoration, competing writers, broken targets, absolute targets and inactive service state. Fixtures substitute labels; actual guest ownership/labels, source/configuration, issuance and native consumption were checked separately. JSON, source bindings, sanitation, links and whitespace are checked for delivery. No broad benchmark or unchanged fixture rerun was needed.
+
+Observer corrections are preserved separately: the first reboot command stopped on a root-only glob before reboot; the privilege-local correction performed the single verified reboot. Preflight collection was corrected for an absent PKI directory, and an early validation before capture completion failed locally. Installed `restorecon` usage required supported `-F`; correction and focused retest preceded live credential mutation. Raw receipts and operational identities stay private.
+
+**Next boot must start master-0 and master-1 together.** Both are etcd voters and both are required for the current two-member quorum; the old SNO-only startup script is no longer a valid resume. Preserve their disks and credentials. master-2 remains the unjoined guest and its enrollment authorization is recorded; a later attempt needs a fresh bounded window and fresh identity/source/configuration/health/capacity/key proof, not old pending CSR pins. No further PSI enablement is needed.
+
+Known earlier API/KCM leaves expire November 12 03:29:06UTC (November 11 10:29:06p.m.Eastern); SNO kubelet leaves expire 16:15:52UTC and first-new-guest leaves 17:33:13UTC. Expiry continues while parked; verify live state at next boot. No HA routing change, topology confirmation, provisioning rerun, resize/rebuild, trust/RBAC change, bulk approval or merge occurred. Source/results use the existing private draft PR linked from OCPEDGE-3187. Dashboard v12 remains the dated November 5 publication.

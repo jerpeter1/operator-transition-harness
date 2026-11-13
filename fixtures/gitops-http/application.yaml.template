@@ -1,0 +1,18 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: operator-lab-http
+  namespace: operator-lab-gitops
+spec:
+  project: operator-lab-http
+  source:
+    repoURL: git@github.com:jerpeter1/operator-transition-harness.git
+    targetRevision: __GIT_REVISION__
+    path: fixtures/gitops-http/app
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: operator-lab-app
+  syncPolicy:
+    automated:
+      selfHeal: true
+      prune: false

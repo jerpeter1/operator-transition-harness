@@ -1,0 +1,38 @@
+{
+  "apiVersion": "machineconfiguration.openshift.io/v1",
+  "kind": "MachineConfig",
+  "metadata": {
+    "name": "99-master-lab-public-hostkey-evidence",
+    "labels": {
+      "machineconfiguration.openshift.io/role": "master"
+    }
+  },
+  "spec": {
+    "config": {
+      "ignition": {
+        "version": "3.4.0"
+      },
+      "storage": {
+        "files": [
+          {
+            "path": "/usr/local/sbin/lab-public-hostkey-evidence",
+            "mode": 493,
+            "overwrite": false,
+            "contents": {
+              "source": "data:text/plain;charset=utf-8;base64,IyEvdXNyL2Jpbi9iYXNoCnNldCAtZXUKZWNobyBMQUJfUFVCTElDX1NTSF9IT1NUS0VZX0JFR0lOCnByaW50ZiAnZG9tYWluX3V1aWQ9JzsgY2F0IC9zeXMvY2xhc3MvZG1pL2lkL3Byb2R1Y3RfdXVpZApwcmludGYgJ2Jvb3RfaWQ9JzsgY2F0IC9wcm9jL3N5cy9rZXJuZWwvcmFuZG9tL2Jvb3RfaWQKcHJpbnRmICdob3N0bmFtZT0nOyBob3N0bmFtZQpmb3Iga2V5IGluIC9ldGMvc3NoL3NzaF9ob3N0Xypfa2V5LnB1YjsgZG8KIHRlc3QgLXIgIiRrZXkiIHx8IGNvbnRpbnVlCiBjYXQgIiRrZXkiCmRvbmUKZWNobyBMQUJfUFVCTElDX1NTSF9IT1NUS0VZX0VORAo="
+            }
+          }
+        ]
+      },
+      "systemd": {
+        "units": [
+          {
+            "name": "lab-public-hostkey-evidence.service",
+            "enabled": true,
+            "contents": "[Unit]\nDescription=Record native public SSH host keys on trusted hypervisor serial\nAfter=sshd-keygen.target sshd.service\nWants=sshd-keygen.target\nConditionPathExists=/etc/ssh/ssh_host_ed25519_key.pub\n[Service]\nType=oneshot\nExecStart=/usr/local/sbin/lab-public-hostkey-evidence\nStandardOutput=tty\nStandardError=journal\nTTYPath=/dev/ttyS0\n[Install]\nWantedBy=multi-user.target\n"
+          }
+        ]
+      }
+    }
+  }
+}

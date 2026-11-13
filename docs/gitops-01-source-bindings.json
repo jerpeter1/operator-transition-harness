@@ -1,0 +1,12 @@
+{
+  "toolbox_guarded_commit": "c11eec1fcf88d6fc4164a8467dff75761cd5d9c1",
+  "files": {
+    "lab/approve-node-csrs.py": "8ebee4141b2d02729cd4a258ba0af30f01203bb43734d9da55324ce03cd648fc",
+    "lab/join-node-csrs.py": "de3e482d649db2050b83f98d6b87aa03a2c4e7a76e3daa7948a9525b890a8004"
+  },
+  "scope": "Reviewed sources only; no cluster, key pins or host filesystem paths are bound by this file",
+  "boot_iso": {
+    "source_image": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:cb2dc17b6180736863304b1922ad3c141e1565582a2d9b17470b7bb6cd9562c1",
+    "sha256": "a4f0115b9de378accb6359436f1869f6d5ef07840b51125217f9681c64eba9da"
+  }
+}

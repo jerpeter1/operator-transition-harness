@@ -1,0 +1,90 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: operator-lab-http-content
+data:
+  index.html: |
+    operator-transition-harness gitops fixture v1
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: operator-lab-http
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: operator-lab-http
+  template:
+    metadata:
+      labels:
+        app: operator-lab-http
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: httpd
+          image: registry.access.redhat.com/ubi9/httpd-24@sha256:d82852c28f42e29fe472f5fdfc11c9c3348e80c3493b2db543882b59691671dd
+          ports:
+            - name: http
+              containerPort: 8080
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 250m
+              memory: 256Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+          readinessProbe:
+            httpGet:
+              path: /
+              port: http
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /
+              port: http
+            initialDelaySeconds: 15
+            periodSeconds: 10
+          volumeMounts:
+            - name: content
+              mountPath: /var/www/html/index.html
+              subPath: index.html
+              readOnly: true
+      volumes:
+        - name: content
+          configMap:
+            name: operator-lab-http-content
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: operator-lab-http
+spec:
+  selector:
+    app: operator-lab-http
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+---
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: operator-lab-http
+spec:
+  to:
+    kind: Service
+    name: operator-lab-http
+  port:
+    targetPort: http
+  tls:
+    termination: edge
+    insecureEdgeTerminationPolicy: Redirect

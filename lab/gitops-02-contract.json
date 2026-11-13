@@ -1,0 +1,120 @@
+{
+  "case": "GITOPS-02",
+  "mode": "exploratory",
+  "deadline_seconds": null,
+  "deadline_verdict": "not graded",
+  "expected_application_revision": "96585cb6460c3f85142197a808fe51c577525e97",
+  "expected_application": {
+    "name": "operator-lab-http",
+    "namespace": "operator-lab-gitops"
+  },
+  "expected_application_spec": {
+    "project": "operator-lab-http",
+    "source": {
+      "repoURL": "git@github.com:jerpeter1/operator-transition-harness.git",
+      "targetRevision": "96585cb6460c3f85142197a808fe51c577525e97",
+      "path": "fixtures/gitops-http/app"
+    },
+    "destination": {
+      "server": "https://kubernetes.default.svc",
+      "namespace": "operator-lab-app"
+    },
+    "syncPolicy": {
+      "automated": {
+        "selfHeal": true,
+        "prune": false
+      }
+    }
+  },
+  "expected_deployment": {
+    "name": "operator-lab-http",
+    "namespace": "operator-lab-app"
+  },
+  "expected_patch_resource": "apps/v1/deployments/operator-lab-app/operator-lab-http",
+  "expected_deployment_spec": {
+    "replicas": 1,
+    "selector": {
+      "matchLabels": {
+        "app": "operator-lab-http"
+      }
+    },
+    "template": {
+      "metadata": {
+        "labels": {
+          "app": "operator-lab-http"
+        }
+      },
+      "spec": {
+        "automountServiceAccountToken": false,
+        "securityContext": {
+          "runAsNonRoot": true,
+          "seccompProfile": {
+            "type": "RuntimeDefault"
+          }
+        },
+        "containers": [
+          {
+            "name": "httpd",
+            "image": "registry.access.redhat.com/ubi9/httpd-24@sha256:d82852c28f42e29fe472f5fdfc11c9c3348e80c3493b2db543882b59691671dd",
+            "ports": [
+              {
+                "name": "http",
+                "containerPort": 8080
+              }
+            ],
+            "resources": {
+              "requests": {
+                "cpu": "50m",
+                "memory": "64Mi"
+              },
+              "limits": {
+                "cpu": "250m",
+                "memory": "256Mi"
+              }
+            },
+            "readinessProbe": {
+              "httpGet": {
+                "path": "/",
+                "port": "http"
+              },
+              "periodSeconds": 5
+            },
+            "livenessProbe": {
+              "httpGet": {
+                "path": "/",
+                "port": "http"
+              },
+              "initialDelaySeconds": 15,
+              "periodSeconds": 10
+            },
+            "securityContext": {
+              "allowPrivilegeEscalation": false,
+              "capabilities": {
+                "drop": [
+                  "ALL"
+                ]
+              }
+            },
+            "volumeMounts": [
+              {
+                "name": "content",
+                "mountPath": "/var/www/html/index.html",
+                "subPath": "index.html",
+                "readOnly": true
+              }
+            ]
+          }
+        ],
+        "volumes": [
+          {
+            "name": "content",
+            "configMap": {
+              "name": "operator-lab-http-content"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "scope": "Offline evidence for one authorized replicas drift and Argo CD automated restoration. Exploratory behavior only; no deadline pass, outage SLA, topology or overall GITOPS-01 verdict."
+}

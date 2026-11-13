@@ -1,0 +1,8 @@
+{
+  "first_mutation_utc": null,
+  "confirmed_utc": null,
+  "converged_utc": null,
+  "confirmation_exit_code": null,
+  "interventions": [],
+  "scope": "Unbound example. Populate from actual controller receipts in a separately authorized run; never substitute preparation timestamps. An empty intervention list is an operator attestation, not independent proof."
+}

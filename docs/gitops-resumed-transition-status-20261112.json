@@ -1,0 +1,76 @@
+{
+  "recorded_utc": "2026-11-12T13:57:23Z",
+  "goal_complete": false,
+  "topology_transition": {
+    "confirmation_exit_code": 0,
+    "confirmed_utc": "2026-11-12T13:46:42.641212Z",
+    "original_convergence_deadline_utc": "2026-11-12T14:16:42.641212Z",
+    "watch_status": "running",
+    "last_supplied_platform_observation_utc": "2026-11-12T13:55:00Z",
+    "last_supplied_platform_observation": "master-1 drain completed; master-2 native machine configuration rollout still in progress",
+    "convergence_verdict": "pending",
+    "manual_repair_or_status_patch": false
+  },
+  "milestones": {
+    "retained_sno_resumed_utc": "2026-11-12T12:45:00Z",
+    "sno_qualification_utc": "2026-11-12T12:55:41Z",
+    "exact_single_voter_etcd_qualification_utc": "2026-11-12T12:55:42Z",
+    "first_http_600_sample_segment_pass_utc": "2026-11-12T13:06:08Z",
+    "three_node_platform_and_exact_three_voter_etcd_pass_utc": "2026-11-12T13:42:29Z",
+    "pinned_gitops_post_enrollment_pass_utc": "2026-11-12T13:42:39Z",
+    "native_client_and_serving_enrollment_for_two_authorized_nodes": "passed; both serving certificates verified consumed over trusted TLS"
+  },
+  "http_observation": {
+    "started_utc": "2026-11-12T12:55:43.818902Z",
+    "last_observed_utc": "2026-11-12T13:55:50.822948Z",
+    "last_observed_samples": 3605,
+    "last_observed_successful_samples": 3605,
+    "last_observed_failed_samples": 0,
+    "last_observed_missed_slots": 2,
+    "last_observed_content_mismatches": 0,
+    "prior_observation": {
+      "observed_utc": "2026-11-12T13:42:43Z",
+      "samples": 2820,
+      "successful_samples": 2820,
+      "missed_slots": 0,
+      "content_mismatches": 0
+    },
+    "planned_duration_seconds": 7200,
+    "planned_window_complete": false,
+    "availability_sla_graded": false
+  },
+  "resource_observation": {
+    "observed_utc": "2026-11-12T13:55:38Z",
+    "host_available_mib": 4802.25,
+    "host_floor_mib": 4096,
+    "recorded_host_floor_breaches": 0,
+    "guest_oom_kill_count": 0,
+    "root_free_gib": 131.16,
+    "three_node_capacity_verdict": false
+  },
+  "scope": {
+    "original_provisioning_observation_interrupted": true,
+    "continuous_coverage_across_parked_interval": false,
+    "full_original_case_established": false,
+    "prior_results_preserved": [
+      "Earlier topology attempt exceeded its 1800-second limit and required assisted corrections",
+      "GITOPS-02 drift and GITOPS-03 HA results are separate",
+      "Earlier broad probe recorded 34 failures and 20 missed slots",
+      "Twelve other operator cases remain unrun"
+    ]
+  },
+  "source_delivery": {
+    "path": "lab/resumed-gitops-run/",
+    "pull_request": "https://github.com/jerpeter1/operator-transition-harness/pull/1",
+    "raw_runtime_receipts_included": false,
+    "credentials_or_private_keys_included": false,
+    "private_ssh_binding_included": false,
+    "routing_test_live_connection": false
+  },
+  "verification": {
+    "copied_source_hashes": "verified against SOURCE-HASHES.txt; all runtime copies match the private run source except remote.py, which is the safe source-delivery adapter; test_qualify_routing.py is a new offline regression test",
+    "python_compile": "passed for delivered Python files",
+    "routing_helper_tests": "3 passed; AST-extracted embedded helpers, fixtures only",
+    "secret_literal_scan": "no private-key PEM, AWS key/secret literal, or bearer-token literal detected"
+  }
+}

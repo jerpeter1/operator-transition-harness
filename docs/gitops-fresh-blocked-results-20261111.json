@@ -1,0 +1,76 @@
+{
+  "status": "Blocked at native certificate identity gate; lab parked",
+  "recorded_utc": "2026-11-12T00:34:55.659734+00:00",
+  "goal_complete": false,
+  "platform_snapshot": {
+    "observed_utc": "2026-11-12T00:29:35.279299+00:00",
+    "prerequisites_pass": true,
+    "registered_ready_controlplanes": 1,
+    "topology": "SingleReplica / SingleReplica",
+    "etcd": {
+      "observed_utc": "2026-11-12T00:29:25.166989+00:00",
+      "healthy_voters": 1,
+      "learners": 0,
+      "healthy_endpoints": 1
+    }
+  },
+  "gitops_baseline": {
+    "operator_version": "1.22.3",
+    "application_revision": "96585cb6460c3f85142197a808fe51c577525e97",
+    "ha_enabled": false,
+    "baseline_http_samples": 600,
+    "baseline_http_successful_samples": 600,
+    "baseline_http_missing_slots": 0,
+    "baseline_http_content_mismatches": 0,
+    "compatibility": "Authorized exploratory pinned nightly; declared support unestablished"
+  },
+  "full_original_case": {
+    "status": "Blocked; incomplete",
+    "first_mutation_utc": "2026-11-11T23:47:52.624379Z",
+    "new_guests_created": 1,
+    "new_guest_enrollment_established": false,
+    "second_new_guest_created": false,
+    "topology_confirmed": false,
+    "convergence_deadline_started": false,
+    "operator_native_csr_approvals": 0,
+    "independent_native_key_pin_established": false,
+    "policy_exception_authorized": false,
+    "decision": "User response required about native enrollment assurance method"
+  },
+  "http_observation": {
+    "started_utc": "2026-11-11T23:32:58.111457+00:00",
+    "finished_utc": "2026-11-12T00:31:10.597390+00:00",
+    "planned_duration_seconds": 7200.0,
+    "samples": 3493,
+    "successful_samples": 3493,
+    "failed_samples": 0,
+    "missed_schedule_slots": 0,
+    "max_start_gap_seconds": 1.0020046460003869,
+    "content_mismatches": 0,
+    "interrupted": true,
+    "planned_window_complete": false,
+    "stop_reason": "Intentional stop at unresolved user decision before graceful parking",
+    "availability": "Not graded",
+    "scope": "SNO baseline and first unregistered guest provisioning only; no completed topology-transition interval"
+  },
+  "resource_observations": {
+    "captures": 120,
+    "host_min_available_mib": 30253.4375,
+    "host_min_root_free_gib": 186.99543380737305,
+    "recorded_host_floor_breaches": 0,
+    "host_oom_kill_delta_max": 0,
+    "scope": "Bounded sampled two-guest fixture; no three-node or combined-operator capacity verdict"
+  },
+  "compute_final": {
+    "host_state": "stopped",
+    "observed_utc": "2026-11-12T00:34:55.659734+00:00",
+    "fresh_guests": "Both cleanly shut off",
+    "retained_guests": "All three remained off",
+    "forced_shutdown": false,
+    "disks_and_identities": "Retained",
+    "autostop": "Preserved"
+  },
+  "source_pr": "https://github.com/jerpeter1/operator-transition-harness/pull/1",
+  "prior_results_preserved": "Separate earlier HA fixture drift/HA observations and failed topology segment remain unchanged",
+  "jira": "Latest comment pending locked desktop"
+}

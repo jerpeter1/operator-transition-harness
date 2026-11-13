@@ -1,0 +1,24 @@
+{
+  "review_date": "2026-11-12",
+  "method": "Read-only source review; no upstream code executed against lab",
+  "repositories": {
+    "two-node-toolbox": "0d6fea533267062e638f2528f95c8846492d5d87",
+    "edge-tooling": "774d6a8273af95a94503dc888a15a155c97e5b1b",
+    "ci-test-mapping": "8146612be54b6158be05d5433e15d27f7ae66263",
+    "ofcir": "be32c3c3612db83b012baa30ffbcb3664ffa19fc",
+    "ship-status-dash": "8cbac85fc1255f2222a04ef69f7eb4cb823e6275"
+  },
+  "toolbox_local_checkout_unchanged": "c11eec1fcf88d6fc4164a8467dff75761cd5d9c1",
+  "toolbox_common_upstream_base": "ad0fd96c704883a8fbeac9c55c4bb3d527457155",
+  "new_toolbox_upstream_commits_since_common_base": 11,
+  "upstream_prs": {
+    "ha_targets": 121,
+    "operator_payload_builder": 102,
+    "installation_async_poll": 117,
+    "macos_shebang": 114,
+    "macos_inventory_scrub": 118
+  },
+  "applied": false,
+  "qualification_verdict_changed": false,
+  "review": "openshift-eng-tooling-review-20261112.md"
+}
