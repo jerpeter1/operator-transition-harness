@@ -596,6 +596,8 @@ class RecordTests(unittest.TestCase):
             source_only = monitor.active_attempt_record(run, now_at=now)
             self.assertEqual(source_only['stage'], 'Unknown · verification needed')
             self.assertIsNone(source_only['added_node_provisioning_not_started'])
+            self.assertFalse(source_only['case_stages']['overall_goal_complete'])
+            self.assertIn('GITOPS-01: Pending, availability Not graded', source_only['scope'])
 
         with tempfile.TemporaryDirectory() as directory:
             run, _, _, _ = self._write_source_only_run(directory, with_prepared=True)
@@ -1655,6 +1657,178 @@ class RecordTests(unittest.TestCase):
                 latest_path.write_text(json.dumps(broken))
                 with self.subTest(expected=expected), self.assertRaisesRegex(ValueError, 'Enrollment'):
                     monitor.project_record(root, {})
+
+    def _write_case_stage_fixture(self, root):
+        run = root / 'lab/private/gitops-full-20261112-serial3h'
+        run.mkdir(parents=True)
+        evaluator = root / 'repos/transition-readiness/lab/check-gitops-02-freshness.py'
+        evaluator.parent.mkdir(parents=True)
+        evaluator.write_bytes(b'# public evaluator fixture\n')
+        def private_bytes(path, data):
+            path.write_bytes(data)
+            path.chmod(0o600)
+
+        artifacts = {}
+        original = {
+            'case': 'GITOPS-02', 'status': 'Blocked',
+            'blockers': ['restored must be an object'],
+            'availability_verdict': 'Not evaluated', 'deadline_verdict': 'Not graded',
+        }
+        evidence_bytes = json.dumps({'case': 'GITOPS-02'}, sort_keys=True, separators=(',', ':')).encode()
+        original_bytes = json.dumps(original, sort_keys=True, separators=(',', ':')).encode()
+        restoration_bytes = json.dumps({'deployment': {'readyReplicas': 1}},
+                                       sort_keys=True, separators=(',', ':')).encode()
+        audit_bytes = json.dumps({'events': []}, sort_keys=True, separators=(',', ':')).encode()
+        private_bytes(run / 'gitops-02-evidence.json', evidence_bytes)
+        private_bytes(run / 'gitops-02-result.json', original_bytes)
+        for name, data in {
+            'original_evidence': evidence_bytes,
+            'original_result': original_bytes,
+        }.items():
+            artifacts[name] = {'base64': base64.b64encode(data).decode(),
+                               'sha256': hashlib.sha256(data).hexdigest()}
+        for name, data in {'restoration_capture': restoration_bytes,
+                           'audit_capture': audit_bytes}.items():
+            artifacts[name] = {'base64': base64.b64encode(data).decode(),
+                               'sha256': hashlib.sha256(data).hexdigest()}
+        bundle = {'protocol': 'gitops-02-causal-freshness-v2', 'artifacts': artifacts}
+        bundle_bytes = json.dumps(bundle, sort_keys=True, separators=(',', ':')).encode()
+        private_bytes(run / 'gitops-02-freshness-v2-evidence.json', bundle_bytes)
+        self._write_private(run / 'gitops-02-freshness-v2-result.json', {
+            'case': 'GITOPS-02', 'protocol': 'gitops-02-causal-freshness-v2',
+            'status': 'Observed', 'outcome': 'AutomaticRestorationObservedWithAuditCorroboration',
+            'blockers': [], 'evidence_sha256': hashlib.sha256(bundle_bytes).hexdigest(),
+            'evaluator_sha256': hashlib.sha256(evaluator.read_bytes()).hexdigest(),
+            'original_evidence_sha256': artifacts['original_evidence']['sha256'],
+            'original_result_sha256': artifacts['original_result']['sha256'],
+            'restoration_capture_sha256': artifacts['restoration_capture']['sha256'],
+            'audit_capture_sha256': artifacts['audit_capture']['sha256'],
+            'original_result_status': 'Blocked', 'original_result_blockers': original['blockers'],
+            'restored_utc': '2026-11-12T23:45:32Z',
+            'restoration_timing_basis': 'Fresh full read-only Deployment capture',
+            'restoration_observed_upper_bound_seconds': 10,
+            'availability_verdict': 'Not evaluated', 'deadline_verdict': 'Not graded',
+            'deadline_pass_claimed': False, 'outage_sla_claimed': False,
+        })
+        start = '2026-11-13T00:03:50.745164Z'
+        finished = '2026-11-13T00:04:00Z'
+        captured = '2026-11-13T00:07:08Z'
+        self._write_private(run / 'gitops-03-patch.json', {
+            'case': 'GITOPS-03', 'patch_started_utc': start, 'patch_finished_utc': finished,
+            'patch_exit_code': 0, 'interventions': [],
+        })
+        self._write_private(run / 'gitops-03-evidence.json', {
+            'patch_started_utc': start, 'patch_finished_utc': finished,
+            'patch_exit_code': 0, 'capture_finished_utc': captured, 'interventions': [],
+        })
+        elapsed = (monitor._utc(captured, 'capture') - monitor._utc(start, 'start')).total_seconds()
+        self._write_private(run / 'gitops-03-result.json', {
+            'case': 'GITOPS-03', 'status': 'Observed expected HA behavior', 'failures': [],
+            'elapsed_seconds': elapsed, 'availability_verdict': 'Not graded',
+        })
+        return run
+
+    def test_current_gitops_stages_keep_v1_blocked_and_validate_v2_hash_chain(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            run = self._write_case_stage_fixture(root)
+            context = {'run': run.name, 'duration_seconds': 10800}
+            stages = monitor.current_case_stage_records(run, context)
+            self.assertEqual(stages['gitops_02_original']['status'], 'Blocked')
+            self.assertEqual(stages['gitops_02_freshness_v2']['status'], 'Observed')
+            self.assertEqual(stages['gitops_02_freshness_v2']['deadline_verdict'], 'Not graded')
+            self.assertFalse(stages['gitops_02_freshness_v2']['outage_sla_claimed'])
+            self.assertEqual(stages['gitops_03']['status'], 'Observed')
+            self.assertFalse(stages['overall_goal_complete'])
+
+            result_path = run / 'gitops-02-freshness-v2-result.json'
+            result = json.loads(result_path.read_text())
+            result['evidence_sha256'] = '0' * 64
+            self._write_private(result_path, result)
+            rejected = monitor.current_case_stage_records(run, context)
+            self.assertEqual(rejected['gitops_02_original']['status'], 'Blocked')
+            self.assertEqual(rejected['gitops_02_freshness_v2']['status'], 'Pending')
+
+    def test_current_gitops_stages_reject_mismatched_ha_result_and_report_ungraded_http(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            run = self._write_case_stage_fixture(root)
+            self._write_private(run / 'gitops-03-http-result.json', {
+                'case': 'GITOPS-03', 'case_evidence_status': 'Observed expected HA behavior',
+                'case_interval': {'start_utc': '2026-11-13T00:03:50.745164Z',
+                                  'end_utc': '2026-11-13T00:07:00Z'},
+                'sampling': {'expected_slots_in_case_interval': 190,
+                             'requests_starting_in_case_interval': 190,
+                             'missing_scheduled_slots': 0},
+                'case_requests': {'failed_requests': 0, 'content_mismatches': 0},
+                'availability_verdict': 'Not graded', 'coverage': 'Complete scheduled sampling',
+                'probe_span': {'observation_complete': False},
+            })
+            context = {'run': run.name, 'duration_seconds': 10800}
+            stages = monitor.current_case_stage_records(run, context)
+            self.assertEqual(stages['gitops_03']['http_sampling']['requests'], 190)
+            self.assertFalse(stages['gitops_03']['http_sampling']['observation_complete'])
+            self.assertEqual(stages['gitops_01_terminal']['availability_verdict'], 'Not graded')
+
+            bad = json.loads((run / 'gitops-03-result.json').read_text())
+            bad['elapsed_seconds'] += 1
+            self._write_private(run / 'gitops-03-result.json', bad)
+            rejected = monitor.current_case_stage_records(run, context)
+            self.assertEqual(rejected['gitops_03']['status'], 'Pending')
+
+    def test_current_gitops_terminal_incomplete_is_separate_and_never_completes_goal(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            run = self._write_case_stage_fixture(root)
+            self._write_private(run / 'gitops-01-result.json', {
+                'case': 'GITOPS-01', 'run': run.name, 'status': 'Incomplete',
+                'evaluated_utc': '2026-11-13T00:34:10Z', 'availability_verdict': 'Not graded',
+                'outage_sla_claimed': False,
+            })
+            stages = monitor.current_case_stage_records(run, {'run': run.name, 'duration_seconds': 10800})
+            self.assertEqual(stages['gitops_01_terminal']['status'], 'Incomplete')
+            self.assertEqual(stages['gitops_01_terminal']['availability_verdict'], 'Not graded')
+            self.assertFalse(stages['overall_goal_complete'])
+
+    def test_current_gitops_terminal_pass_requires_original_natural_http_window(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            run = self._write_case_stage_fixture(root)
+            started = '2026-11-12T21:33:59.053849Z'
+            end = (monitor._utc(started, 'start') + monitor.dt.timedelta(seconds=10800))
+            finished = (end + monitor.dt.timedelta(milliseconds=100)).isoformat()
+            summary = {'type': 'summary', 'model': 'fixed-cadence-bounded',
+                       'observation_complete': True, 'interrupted': False,
+                       'considered_slots': 10800, 'finished_utc': finished}
+            header = {'type': 'start', 'model': 'fixed-cadence-bounded',
+                      'started_utc': started, 'duration_seconds': 10800}
+            rows = [header] + [{'type': 'sample', 'scheduled_slot': index} for index in range(10800)] + [summary]
+            raw = ('\n'.join(json.dumps(row, separators=(',', ':')) for row in rows) + '\n').encode()
+            path = run / 'http-continuous.jsonl'
+            path.write_bytes(raw)
+            path.chmod(0o600)
+            self._write_private(run / 'http-natural-completion.json', {
+                'sha256': hashlib.sha256(raw).hexdigest(), 'summary': summary,
+            })
+            self._write_private(run / 'gitops-01-result.json', {
+                'case': 'GITOPS-01', 'run': run.name, 'status': 'Passed',
+                'evaluated_utc': '2026-11-13T00:34:10Z', 'failures': [],
+                'availability_verdict': 'Not graded', 'outage_sla_claimed': False,
+                'evidence': {
+                    'convergence': {'converged': True},
+                    'http': {'coverage': 'Complete sampled window', 'issues': [],
+                             'content_mismatches': 0, 'samples': 10800},
+                },
+            })
+            stages = monitor.current_case_stage_records(run, {'run': run.name, 'duration_seconds': 10800})
+            self.assertEqual(stages['gitops_01_terminal']['status'], 'Passed')
+            self.assertFalse(stages['overall_goal_complete'])
+
+            raw_path = run / 'http-continuous.jsonl'
+            raw_path.write_bytes(raw.replace(b'"scheduled_slot":10799', b'"scheduled_slot":10800'))
+            raw_path.chmod(0o600)
+            rejected = monitor.current_case_stage_records(run, {'run': run.name, 'duration_seconds': 10800})
+            self.assertEqual(rejected['gitops_01_terminal']['status'], 'Pending')
 
 if __name__ == '__main__':
     unittest.main()

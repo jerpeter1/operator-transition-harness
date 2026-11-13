@@ -970,6 +970,237 @@ def refresh_host(base):
     return result
 
 
+def current_case_stage_records(run_directory, protocol_context):
+    """Read allowlisted case stages without executing code from the private run."""
+    run_directory = Path(run_directory)
+    stages = {
+        'gitops_02_original': {'status': 'Pending', 'stage': 'Original result unavailable'},
+        'gitops_02_freshness_v2': {'status': 'Pending', 'stage': 'Versioned reassessment unavailable'},
+        'gitops_03': {'status': 'Pending', 'stage': 'Separate HA behavior evidence pending'},
+        'gitops_01_terminal': {'status': 'Pending', 'stage': 'Original observation/evaluation pending',
+                               'availability_verdict': 'Not graded'},
+        'overall_goal_complete': False,
+    }
+    if (not isinstance(protocol_context, dict)
+            or protocol_context.get('run') != run_directory.name
+            or protocol_context.get('duration_seconds') != 10800):
+        return stages
+
+    def raw(name):
+        relative = PurePosixPath(name)
+        if relative.is_absolute() or '..' in relative.parts or not relative.parts:
+            raise ValueError('unsafe stage evidence path')
+        path = run_directory.joinpath(*relative.parts)
+        cursor = run_directory
+        for part in relative.parts:
+            cursor = cursor / part
+            metadata = cursor.lstat()
+            if stat.S_ISLNK(metadata.st_mode):
+                raise ValueError('stage evidence path contains a symlink')
+        if not stat.S_ISREG(metadata.st_mode) or stat.S_IMODE(metadata.st_mode) != 0o600:
+            raise ValueError('stage evidence must be owner-only')
+        return path.read_bytes()
+
+    def private_json(name):
+        value = json.loads(raw(name), object_pairs_hook=_json_without_duplicate_keys)
+        if not isinstance(value, dict):
+            raise ValueError('stage evidence must be an object')
+        return value
+
+    def sha(data):
+        return hashlib.sha256(data).hexdigest()
+
+    def artifact(bundle, name):
+        entry = bundle.get('artifacts', {}).get(name)
+        if not isinstance(entry, dict) or set(entry) != {'base64', 'sha256'}:
+            raise ValueError('versioned artifact is malformed')
+        decoded = base64.b64decode(entry['base64'], validate=True)
+        if sha(decoded) != entry['sha256']:
+            raise ValueError('versioned artifact hash mismatch')
+        value = json.loads(decoded, object_pairs_hook=_json_without_duplicate_keys)
+        if not isinstance(value, dict):
+            raise ValueError('versioned artifact must be an object')
+        return decoded, value
+
+    try:
+        original = private_json('gitops-02-result.json')
+        if original.get('case') == 'GITOPS-02' and original.get('status') == 'Blocked':
+            blockers = original.get('blockers')
+            if not isinstance(blockers, list) or not all(isinstance(item, str) for item in blockers):
+                raise ValueError('original v1 blockers are malformed')
+            stages['gitops_02_original'] = {
+                'status': 'Blocked', 'stage': 'Original v1 result remains blocked',
+                'blockers': blockers[:4], 'availability_verdict': original.get('availability_verdict'),
+                'deadline_verdict': original.get('deadline_verdict'),
+            }
+
+        bundle_bytes = raw('gitops-02-freshness-v2-evidence.json')
+        bundle = json.loads(bundle_bytes, object_pairs_hook=_json_without_duplicate_keys)
+        if not isinstance(bundle, dict) or bundle.get('protocol') != 'gitops-02-causal-freshness-v2':
+            raise ValueError('versioned evidence protocol mismatch')
+        assessment = json.loads(raw('gitops-02-freshness-v2-result.json'),
+                                object_pairs_hook=_json_without_duplicate_keys)
+        if not isinstance(assessment, dict):
+            raise ValueError('versioned result must be an object')
+        workspace = run_directory.parents[2]
+        evaluator = workspace / 'repos/transition-readiness/lab/check-gitops-02-freshness.py'
+        if evaluator.is_symlink() or not evaluator.is_file():
+            raise ValueError('reviewed public evaluator is unavailable')
+        evaluator_sha = sha(evaluator.read_bytes())
+        original_evidence, _ = artifact(bundle, 'original_evidence')
+        original_result, original_result_value = artifact(bundle, 'original_result')
+        restoration_capture, _ = artifact(bundle, 'restoration_capture')
+        audit_capture, _ = artifact(bundle, 'audit_capture')
+        if (assessment.get('case') != 'GITOPS-02'
+                or assessment.get('protocol') != 'gitops-02-causal-freshness-v2'
+                or assessment.get('status') != 'Observed'
+                or assessment.get('outcome') != 'AutomaticRestorationObservedWithAuditCorroboration'
+                or assessment.get('blockers') != []
+                or assessment.get('evidence_sha256') != sha(bundle_bytes)
+                or assessment.get('evaluator_sha256') != evaluator_sha
+                or assessment.get('original_evidence_sha256') != sha(original_evidence)
+                or assessment.get('original_result_sha256') != sha(original_result)
+                or assessment.get('restoration_capture_sha256') != sha(restoration_capture)
+                or assessment.get('audit_capture_sha256') != sha(audit_capture)
+                or raw('gitops-02-evidence.json') != original_evidence
+                or raw('gitops-02-result.json') != original_result
+                or original_result_value.get('case') != 'GITOPS-02'
+                or original_result_value.get('status') != 'Blocked'
+                or assessment.get('original_result_status') != 'Blocked'
+                or assessment.get('original_result_blockers') != original_result_value.get('blockers')
+                or assessment.get('availability_verdict') != 'Not evaluated'
+                or assessment.get('deadline_verdict') != 'Not graded'
+                or assessment.get('deadline_pass_claimed') is not False
+                or assessment.get('outage_sla_claimed') is not False):
+            raise ValueError('versioned assessment hashes or claims do not validate')
+        restored_at = _utc(assessment['restored_utc'], 'versioned restoration time')
+        if restored_at > dt.datetime.now(dt.timezone.utc) + dt.timedelta(seconds=60):
+            raise ValueError('versioned restoration time is in the future')
+        stages['gitops_02_freshness_v2'] = {
+            'status': 'Observed',
+            'stage': 'Separate causal-freshness reassessment observed; original v1 remains blocked',
+            'protocol': assessment['protocol'], 'restored_at': restored_at.isoformat(),
+            'restoration_timing_basis': assessment.get('restoration_timing_basis'),
+            'restoration_observed_upper_bound_seconds': assessment.get('restoration_observed_upper_bound_seconds'),
+            'availability_verdict': 'Not evaluated', 'deadline_verdict': 'Not graded',
+            'outage_sla_claimed': False, 'evidence_sha256': assessment['evidence_sha256'],
+            'evaluator_sha256': assessment['evaluator_sha256'],
+            'original_evidence_sha256': assessment['original_evidence_sha256'],
+            'original_result_sha256': assessment['original_result_sha256'],
+        }
+    except (OSError, ValueError, KeyError, TypeError, AttributeError, json.JSONDecodeError):
+        pass
+
+    try:
+        patch = private_json('gitops-03-patch.json')
+        evidence = private_json('gitops-03-evidence.json')
+        ha_result = json.loads(raw('gitops-03-result.json'), object_pairs_hook=_json_without_duplicate_keys)
+        if not isinstance(ha_result, dict):
+            raise ValueError('HA result must be an object')
+        started = _utc(patch['patch_started_utc'], 'HA patch start')
+        finished = _utc(patch['patch_finished_utc'], 'HA patch finish')
+        captured = _utc(evidence['capture_finished_utc'], 'HA evidence capture finish')
+        elapsed = (captured - started).total_seconds()
+        if (patch.get('case') != 'GITOPS-03' or evidence.get('patch_exit_code') != 0
+                or patch.get('patch_exit_code') != 0 or patch.get('interventions') != []
+                or evidence.get('interventions') != [] or finished < started or captured < finished
+                or evidence.get('patch_started_utc') != patch.get('patch_started_utc')
+                or evidence.get('patch_finished_utc') != patch.get('patch_finished_utc')
+                or ha_result.get('case') != 'GITOPS-03'
+                or ha_result.get('status') != 'Observed expected HA behavior'
+                or ha_result.get('failures') != []
+                or ha_result.get('availability_verdict') != 'Not graded'
+                or type(ha_result.get('elapsed_seconds')) not in (int, float)
+                or abs(ha_result['elapsed_seconds'] - elapsed) > 0.001):
+            raise ValueError('HA result does not match patch and capture receipts')
+        stages['gitops_03'] = {
+            'status': 'Observed', 'stage': 'Separate HA behavior observed',
+            'patch_started_at': patch['patch_started_utc'], 'observed_at': evidence['capture_finished_utc'],
+            'elapsed_seconds': elapsed, 'availability_verdict': 'Not graded',
+            'scope': 'Separate HA behavior; does not establish the GITOPS-01 full-case result.',
+        }
+        try:
+            http_result = private_json('gitops-03-http-result.json')
+            interval = http_result.get('case_interval', {})
+            sampling = http_result.get('sampling', {})
+            requests = http_result.get('case_requests', {})
+            if (http_result.get('case') == 'GITOPS-03'
+                    and http_result.get('case_evidence_status') == ha_result.get('status')
+                    and interval.get('start_utc') == patch.get('patch_started_utc')
+                    and _utc(interval['end_utc'], 'HA HTTP case interval end') <= captured
+                    and sampling.get('expected_slots_in_case_interval') == sampling.get('requests_starting_in_case_interval')
+                    and sampling.get('missing_scheduled_slots') == 0
+                    and requests.get('failed_requests') == 0
+                    and requests.get('content_mismatches') == 0
+                    and http_result.get('availability_verdict') == 'Not graded'):
+                stages['gitops_03']['http_sampling'] = {
+                    'coverage': http_result.get('coverage'),
+                    'requests': sampling.get('requests_starting_in_case_interval'),
+                    'failed_requests': requests.get('failed_requests'),
+                    'missing_slots': sampling.get('missing_scheduled_slots'),
+                    'observation_complete': http_result.get('probe_span', {}).get('observation_complete'),
+                    'availability_verdict': 'Not graded',
+                }
+        except (OSError, ValueError, KeyError, TypeError, AttributeError, json.JSONDecodeError):
+            pass
+    except (OSError, ValueError, KeyError, TypeError, AttributeError, json.JSONDecodeError):
+        pass
+
+    try:
+        terminal = json.loads(raw('gitops-01-result.json'), object_pairs_hook=_json_without_duplicate_keys)
+        if (not isinstance(terminal, dict) or terminal.get('case') != 'GITOPS-01'
+                or terminal.get('run') != protocol_context['run']
+                or terminal.get('availability_verdict') != 'Not graded'
+                or terminal.get('outage_sla_claimed') is True
+                or terminal.get('status') not in ('Passed', 'Incomplete')):
+            raise ValueError('terminal result claims are invalid')
+        if terminal['status'] == 'Passed':
+            completion = private_json('http-natural-completion.json')
+            raw_bytes = raw('http-continuous.jsonl')
+            summary = completion.get('summary')
+            end = _utc(summary['finished_utc'], 'natural HTTP finish')
+            rows = [json.loads(line, object_pairs_hook=_json_without_duplicate_keys)
+                    for line in raw_bytes.splitlines()]
+            header = rows[0]
+            raw_summary = rows[-1]
+            samples = [row for row in rows if row.get('type') == 'sample']
+            natural_end = (_utc(header['started_utc'], 'natural HTTP start')
+                           + dt.timedelta(seconds=10800))
+            success_evidence = terminal.get('evidence')
+            success_http = success_evidence.get('http') if isinstance(success_evidence, dict) else None
+            success_convergence = success_evidence.get('convergence') if isinstance(success_evidence, dict) else None
+            if (summary.get('observation_complete') is not True or summary.get('interrupted') is not False
+                    or summary.get('considered_slots') != 10800 or end < natural_end
+                    or summary.get('type') != 'summary' or summary.get('model') != 'fixed-cadence-bounded'
+                    or header.get('type') != 'start' or header.get('model') != 'fixed-cadence-bounded'
+                    or header.get('duration_seconds') != 10800 or raw_summary != summary
+                    or len(samples) != 10800
+                    or any(type(row.get('scheduled_slot')) is not int for row in samples)
+                    or [row['scheduled_slot'] for row in samples] != list(range(10800))
+                    or completion.get('sha256') != sha(raw_bytes)
+                    or terminal.get('failures') != []
+                    or not isinstance(success_http, dict)
+                    or success_http.get('coverage') != 'Complete sampled window'
+                    or success_http.get('issues') != []
+                    or success_http.get('content_mismatches') != 0
+                    or not isinstance(success_convergence, dict)
+                    or success_convergence.get('converged') is not True):
+                raise ValueError('terminal success is not bound to the original complete HTTP window')
+        stages['gitops_01_terminal'] = {
+            'status': terminal['status'], 'stage': 'Original GITOPS-01 terminal result recorded',
+            'observed_at': terminal.get('evaluated_utc'), 'availability_verdict': 'Not graded',
+            'http_samples': (terminal.get('evidence', {}).get('http', {}).get('samples')
+                             if isinstance(terminal.get('evidence'), dict) else None),
+            'http_issues': (terminal.get('evidence', {}).get('http', {}).get('issues')
+                            if isinstance(terminal.get('evidence'), dict) else None),
+            'outage_sla_claimed': False,
+            'scope': 'Original full-window result only; exploratory 02/03 observations do not complete the goal.',
+        }
+    except (OSError, ValueError, KeyError, TypeError, AttributeError, IndexError, json.JSONDecodeError):
+        pass
+    return stages
+
+
 def active_attempt_record(run_directory, *, now_at=None):
     """Allowlist current fresh-SNO progress without copying installer logs or results."""
     run_directory = Path(run_directory)
@@ -993,6 +1224,17 @@ def active_attempt_record(run_directory, *, now_at=None):
             pass
         else:
             protocol_context = _validated_source_protocol(run_directory)
+            case_stages = current_case_stage_records(run_directory, protocol_context)
+            record['case_stages'] = case_stages
+            record['scope'] = (
+                'Current attempt stage only; no full-case qualification claim. '
+                'GITOPS-02 original v1: ' + case_stages['gitops_02_original']['status'] +
+                '; separate v2: ' + case_stages['gitops_02_freshness_v2']['status'] +
+                '. GITOPS-03: ' + case_stages['gitops_03']['status'] +
+                '. GITOPS-01: ' + case_stages['gitops_01_terminal']['status'] +
+                ', availability ' + case_stages['gitops_01_terminal'].get('availability_verdict', 'Not graded') +
+                '. Overall goal remains incomplete.'
+            )
         prepared = (_read_private_json(run_directory / 'prepared-inputs.json')
                     if protocol_context else
                     json.loads((run_directory / 'prepared-inputs.json').read_text()))
