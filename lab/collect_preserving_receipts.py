@@ -4,7 +4,8 @@
 The frozen collector stops its owned resource observer and collects remote files.
 This wrapper archives both serializations when equal JSON values have different
 bytes, preserving existing canonical receipts and every collected byte string.
-It refuses to run before the original HTTP window finishes naturally.
+It refuses to run before the original HTTP window finishes naturally. The park
+phase uses the unchanged graceful parking script after terminal evaluation.
 """
 import argparse
 import datetime as dt
@@ -99,16 +100,25 @@ def preserve_after_collection(directory, archive, originals):
     return records, conflicts
 
 
-def collect(directory, project):
+def collect(directory, project, *, phase='collect'):
+    phases = {'collect': ('finish-observation.py', 'final-observation-collection', 170),
+              'park': ('park.py', 'final-parking-collection', 1100)}
+    if phase not in phases:
+        raise ValueError('Unknown final observation phase')
     directory, project = Path(directory).resolve(strict=True), Path(project).resolve(strict=True)
     if not directory.is_relative_to(project / 'lab/private'):
         raise ValueError('Expected a private project run directory')
     initial_http = require_natural(directory)
-    source = directory / 'finish-observation.py'
+    if phase == 'park':
+        evaluated = json.loads((directory / 'gitops-01-result.json').read_text())
+        if evaluated.get('case') != 'GITOPS-01' or evaluated.get('status') not in {'Passed', 'Incomplete'}:
+            raise ValueError('Terminal full-case evaluation is required before normal parking')
+    filename, archive_name, timeout = phases[phase]
+    source = directory / filename
     manifest = json.loads((directory / 'generated-source-manifest.json').read_text())
-    if digest(source.read_bytes()) != manifest['files']['finish-observation.py']:
+    if digest(source.read_bytes()) != manifest['files'][filename]:
         raise ValueError('Frozen observation collector source differs')
-    archive = directory / 'final-observation-collection'
+    archive = directory / archive_name
     archive.mkdir(mode=0o700)
     originals = {}
     for name in METADATA:
@@ -121,10 +131,11 @@ def collect(directory, project):
             write_new(archive / ('original-' + name), originals[name])
     env = {**os.environ, 'GITOPS_PROJECT_ROOT': str(project), 'GITOPS_RUN_DIR': str(directory)}
     with (archive / 'collector.stdout').open('x') as out, (archive / 'collector.stderr').open('x') as err:
-        result = subprocess.run([sys.executable, str(source)], env=env, stdout=out, stderr=err, timeout=170)
+        result = subprocess.run([sys.executable, str(source)], env=env, stdout=out, stderr=err, timeout=timeout)
     records, conflicts = preserve_after_collection(directory, archive, originals)
     http_unchanged = digest((directory / 'http-continuous.jsonl').read_bytes()) == initial_http
     report = {'observed_utc': dt.datetime.now(dt.timezone.utc).isoformat(),
+              'phase': phase,
               'collector_exit': result.returncode, 'collector_source_sha256': digest(source.read_bytes()),
               'preserver_source_sha256': digest(Path(__file__).read_bytes()),
               'http_record_unchanged': http_unchanged, 'receipts': records,
@@ -140,9 +151,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--run-directory', type=Path, required=True)
     parser.add_argument('--project-root', type=Path, required=True)
+    parser.add_argument('--phase', choices=('collect', 'park'), default='collect')
     args = parser.parse_args()
     os.umask(0o077)
-    report = collect(args.run_directory, args.project_root)
+    report = collect(args.run_directory, args.project_root, phase=args.phase)
     print(json.dumps({'collector_exit': report['collector_exit'], 'conflicts': report['conflicts'],
                       'http_record_unchanged': report['http_record_unchanged']}))
 

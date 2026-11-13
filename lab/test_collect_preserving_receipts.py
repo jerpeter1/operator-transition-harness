@@ -3,6 +3,7 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+from unittest import mock
 
 import collect_preserving_receipts as collector
 
@@ -72,6 +73,19 @@ class ReceiptPreservation(unittest.TestCase):
         (self.root / 'http-continuous.jsonl').write_bytes(raw + b'\n')
         with self.assertRaises(ValueError):
             collector.require_natural(self.root, start + dt.timedelta(seconds=10801))
+
+    def test_normal_parking_cannot_start_before_terminal_evaluation(self):
+        run = self.root / 'lab/private/run'
+        run.mkdir(parents=True)
+        with mock.patch.object(collector, 'require_natural', return_value='verified'), \
+                mock.patch.object(collector.subprocess, 'run') as launch:
+            with self.assertRaises(FileNotFoundError):
+                collector.collect(run, self.root, phase='park')
+            (run / 'gitops-01-result.json').write_text(json.dumps({'case': 'GITOPS-01', 'status': 'Pending'}))
+            with self.assertRaises(ValueError):
+                collector.collect(run, self.root, phase='park')
+            launch.assert_not_called()
+            self.assertFalse((run / 'final-parking-collection').exists())
 
 
 if __name__ == '__main__':

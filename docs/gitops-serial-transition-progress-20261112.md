@@ -132,7 +132,7 @@ probe recorded221/221 successful samples and was intentionally stopped after cas
 verification; the planned1,800-second probe window is interrupted, not complete.
 Neither observation establishes a host-failure guarantee or outage SLA.
 
-Five focused receipt-preservation checks passed for the final collection wrapper.
+Six focused receipt-preservation and normal-parking checks passed for the final collection wrapper.
 It refuses early collection, archives original and collected bytes, retains original
 serialization for equal JSON values, and rejects substantive immutable-receipt
 conflicts. It has not yet run against the live case: original natural observation
