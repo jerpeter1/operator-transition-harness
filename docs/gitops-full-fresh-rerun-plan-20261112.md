@@ -1,5 +1,10 @@
 # Full fresh GitOps qualification rerun plan
 
+Status: this historical plan was executed by the fresh November 12 run. See the
+[final results](gitops-serial-transition-progress-20261112.md) for the full
+GITOPS-01 pass, separate drift/HA assessments, disclosed interventions and clean
+parking. The planning rationale below is retained as written.
+
 The resumed run proved native topology convergence and separate drift/HA behavior,
 but its HTTP evaluator reports that observation did not span the original first
 provisioning mutation. Its completed two-hour window also contains two unknown

@@ -98,19 +98,26 @@ python3 -m unittest lab/test_check_baseline.py lab/test_qualify_sno.py lab/test_
 
 ## Qualification status and remaining integration
 
-The [November 12 resumed-run report](docs/gitops-resumed-qualification-20261112.md)
-records supported topology convergence inside its original 1,800-second clock,
-separate GitOps drift restoration, and separate GitOps HA observations. The full
-original GITOPS-01 remains incomplete: the probe did not span the original first
-provisioning mutation, and its two-hour record contains two unknown sampling gaps
-and recorded HTTP failures. These results do not establish an availability SLA or
-production support for the exploratory release combination.
+The [fresh November 12 run, finalized November 13](docs/gitops-serial-transition-progress-20261112.md)
+records GITOPS-01 **Passed** under the agreed exploratory contract. Topology
+completion was verified in 1,374.576569 seconds against the original 1,800-second
+limit. The original three-hour HTTP observation ended naturally: 10,800 samples,
+10,641 successful, 159 failed, no missing slots. Availability is Not graded.
+The report discloses harness interventions and preserves failed receipts.
 
-A [fresh full-case rerun](docs/gitops-full-fresh-rerun-plan-20261112.md) uses fresh
-OS installations on the exact retained virtual hardware, with old disks and
-NVRAM preserved. Initial SNO installation is in progress as of November 12. No
-new full-case pass is claimed. The [retained-hardware helpers](lab/fresh-retained-run/README.md)
-are guarded, run-specific source; they do not authorize unattended execution.
+GITOPS-02 v1 remains **Blocked** because its collector rejected same-second
+operation ordering. A separate versioned causal-freshness-v2 assessment is
+**Observed**, with raw inputs/timestamps unchanged and audit limitations explicit.
+GITOPS-03 separately **Observed expected HA behavior** in 197.254836 seconds;
+its complete case HTTP interval was 197/197 successful. This is exploratory
+qualification of the pinned fixture; physical-host failure, combined-load capacity
+and production support remain unqualified. The lab is cleanly stopped.
+
+The [resumed-run report](docs/gitops-resumed-qualification-20261112.md) and
+[full-case rerun plan](docs/gitops-full-fresh-rerun-plan-20261112.md) remain dated
+history. Earlier incomplete/assisted attempts are not overwritten by the fresh
+result. The [retained-hardware helpers](lab/fresh-retained-run/README.md) are
+guarded, run-specific source; they do not authorize unattended execution.
 
 Twelve other operator-matrix cases, remaining operator lifecycle integration,
 per-case JUnit, and repeatable CI integration remain unrun or incomplete. Preserve

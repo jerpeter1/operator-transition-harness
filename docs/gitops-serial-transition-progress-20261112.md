@@ -180,3 +180,12 @@ responses and no missing slots, but its overall case remains Incomplete before
 topology confirmation. Prior resumed observations remain separately scoped. No
 physical-host HA, production-support, combined-load or measured-savings claim is
 made. Source is delivered through the existing private draft PR without merging.
+
+The post-parking integrity audit verified all 90 frozen source hashes, original
+GITOPS-02 evidence/result hashes, decoded v2 bundle artifacts and evaluator identity,
+the independently recounted 197/197 HA interval, original natural HTTP raw hash,
+and both collection archives. Re-evaluation in memory returned Passed with no
+failed gates; the canonical GITOPS-01 result bytes stayed unchanged. Current-run
+contracts and terminal artifacts are present. Per-case JUnit and repeatable CI
+remain broader harness integration deliverables, not claims of this exploratory
+run. Private raw evidence and the audit record are retained locally.
