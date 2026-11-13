@@ -1,12 +1,25 @@
-# Fresh serial transition progress — November 12 run; updated November 13, 00:17 UTC
+# Fresh GitOps qualification results — November 12 run, finalized November 13
 
-Full fresh GITOPS-01 awaits its natural observation end and terminal evaluation.
-Separate drift reassessment and HA behavior are observed as described below. Both
-added nodes completed native enrollment, and exact three-node platform/database
-qualification passed. The supported topology command succeeded at23:01:37UTC;
-final topology verification completed in1,374.576569seconds, within its original
-30-minute deadline. The full observation, terminal full-case assessment and final
-reporting remain pending; no full-case pass is claimed. Twelve other operator cases remain unrun.
+The fresh GITOPS-01 evaluator returned **Passed** at November 13 00:34:16 UTC.
+Topology completion was verified in 1,374.576569 seconds against the original
+1,800-second limit. The original three-hour HTTP observation ended naturally with
+10,800 scheduled samples, 10,641 successes, 159 failures and zero missing slots.
+Availability is **Not graded**; these measured failures remain in the evidence.
+This was an intervened harness execution, with the recoveries disclosed below.
+
+| Case | Final assessment | Evidence and limits |
+| --- | --- | --- |
+| GITOPS-01: fresh single-node to three-node transition | Passed under the agreed exploratory contract | Original 30-minute convergence limit met; natural 10,800-second observation complete; immutable image, content, security, platform/database and observed resource-floor gates passed. No uptime SLA. |
+| GITOPS-02: automatic drift correction | Original v1 Blocked; separate causal-freshness-v2 Observed | Single replica change restored automatically. Original result and timestamps retained. Combined versioned evidence addresses same-second operation timestamps; audit corroboration does not establish the exact generation writer. |
+| GITOPS-03: redundant GitOps components | Observed expected HA behavior | Completed in 197.254836 seconds; three Ready Redis replicas on distinct suitable guests and three Ready proxy replicas; case HTTP 197/197 successful with zero missing slots. |
+
+Clean parking completed at 00:37:21 UTC. All three fresh guests shut down normally;
+the three retained guests remained off. Independent AWS readback at 00:38:27
+confirmed the host stopped, and the local guard had exited with “Fresh run already
+parked.” No force was used. Retained hardware, disks/NVRAM, the smaller host and
+native four-hour auto-stop safeguard were preserved. Twelve other operator matrix
+cases remain unrun; this result completes the current exploratory GitOps scope,
+not the overall five-operator baseline.
 
 The original installer completed at21:10:56UTC. Single-node platform and exact
 one-voter qualification passed at21:12; GitOps1.22.3 and its immutable restricted-v2
@@ -14,15 +27,15 @@ fixture qualified at21:17. Setup parked cleanly. The same installed single-node
 cluster resumed and requalified at21:33 with retained hardware identities and old
 disks preserved. The smaller host and native four-hour safeguard remain unchanged.
 
-The declared10,800-second observer started once at21:33:59.053849UTC. Its original
-natural end is November13 at00:33:59.053849UTC. The first600 scheduled baseline
-samples succeeded without missing or duplicate slots. A current owned-process
-check at November13 00:10:58 found9,419 recorded samples:9,260 successful and159
-failed (150HTTP503,1HTTP502,8transport failures), with zero missing slots through the
-last sample. First failure was observed at23:08:25 and the last at23:19:07 on November12;
-the most recent five responses were healthy. These failures remain part of the record.
-The original window is still running; availability remains Not graded and no outage
-SLA is claimed.
+The declared 10,800-second observer started once at November 12
+21:33:59.053849 UTC and finished naturally at November 13 00:33:59.054159 UTC.
+The first 600 scheduled baseline samples succeeded before any addition mutation.
+The complete record contains 10,800 samples: 10,641 successful and 159 failed
+(150 HTTP 503, one HTTP 502 and eight transport failures), with zero content
+mismatches or missing schedule slots. First failure was observed at 23:08:25 and
+last at 23:19:07 on November 12. Failure sample windows do not establish exact
+continuous outage durations or causes. No observer restart or clock reset occurred.
+Availability remains Not graded; no outage SLA is claimed.
 
 First mutation was recorded at22:15:56.400250UTC, before addition media preparation.
 The first added guest booted at22:16:27.956412. Its current native client request
@@ -83,9 +96,9 @@ recovery checks, ten observation-protocol checks and seventeen generator checks
 passed. The actual recovery creator and first-mutation gate also completed. Raw
 identity and transport evidence stays private.
 
-The continuation owns the existing convergence watcher, fresh post-transition
-capture, exact database check, pinned fixture and final completion verification.
-All final checks completed within the same original30-minute deadline. Native
+The original convergence watcher, fresh post-transition capture, exact database
+check, pinned fixture and final completion verification completed within the same
+original 30-minute deadline. Native
 configuration rollout advanced through all three nodes; the original node's daemon
 log recorded a normal update and uncordon at23:22. A corrected read-only application
 capture showed one Ready replica and a Ready endpoint on an added node, with no
@@ -110,7 +123,11 @@ A separate versioned causal-freshness assessment uses the original successful pa
 consecutive Deployment generations1→2→3 and replicas1→2→1, unchanged UID/spec and
 Application UID, a distinct automated successful operation at the pinned revision,
 a fresh full healthy capture and one authenticated controller patch as corroboration.
-Its hash-bound assessment reports Observed. It does not claim exact attribution of
+Its hash-bound assessment reports Observed. The automated operation reports
+23:27:20–23:27:26 at whole-second precision. The full healthy restoration capture
+was taken at 23:45:32, giving an upper bound of 1,091.562975 seconds from the patch;
+this does not establish an exact six-second restoration time. It does not claim
+exact attribution of
 the generation3 write: audit bodies/UID/resourceVersion are absent, audit metadata
 was redacted, and writer coverage is not exhaustive. No timestamp was rewritten,
 no drift was repeated, and no audit setting, forced sync or manual restore changed.
@@ -132,12 +149,20 @@ probe recorded221/221 successful samples and was intentionally stopped after cas
 verification; the planned1,800-second probe window is interrupted, not complete.
 Neither observation establishes a host-failure guarantee or outage SLA.
 
-Six focused receipt-preservation and normal-parking checks passed for the final collection wrapper.
-It refuses early collection, archives original and collected bytes, retains original
-serialization for equal JSON values, and rejects substantive immutable-receipt
-conflicts. It has not yet run against the live case: original natural observation
-completion at00:33:59 and terminal full-case evaluation remain required before
-final reporting and graceful parking.
+Six focused receipt-preservation and normal-parking checks passed for the final
+collection wrapper. After the original natural observation end, the wrapper ran
+successfully, the frozen full evaluator returned Passed with no failed gates, and
+the parking wrapper completed successfully. Both collection archives report zero
+immutable-receipt conflicts and an unchanged raw HTTP record. Where collected JSON
+values and types were identical but formatting differed, original canonical bytes
+were retained and both serializations archived. Legitimate latest-observation
+metadata advanced; no verdict or substantive receipt was normalized.
+
+The full evaluator assessed 139 resource samples in the transition interval:
+minimum host available memory 4,337.6484375 MiB, root free space 104.9124374 GiB and
+test-pool free space 67.1144371 GiB. These exceed the agreed observed floors;
+they do not establish capacity under combined load. A separate post-HA runtime
+check at 00:26:30 passed with no failures or OOM evidence.
 
 Future-run source now checks explicit owner-only, current-run/protocol-bound execution
 authorization before host startup and stages verified serving-consumption records
@@ -145,11 +170,10 @@ with exclusive writes, exact hashes and refusal to replace differing records. Tw
 focused generator checks passed, including execution of the generated local receipt
 gate, remote hash decoder and actual remote event-bookkeeping snippet. This successor source is not applied to the active
 90-file graph; current-run metadata corrections remain separately disclosed.
-Full natural-window evaluation, final reporting and graceful parking remain
-required. No drain repair, forced uncordon or status
-patch is permitted as an unreported baseline intervention. The dashboard background
-publisher read back the confirmed/convergence-pending stage at23:02:53 with no
-invalid sections, and the detailed Jira milestone is restricted to Red Hat Employee.
+No drain repair, forced uncordon or status patch was used. The dashboard consumes
+validated terminal evidence through its automatic publisher. Detailed lab evidence
+and private source links are recorded only in Red Hat Employee restricted Jira
+comments; the public project retains a high-level summary.
 
 The earlier fresh7,200-second observation completed naturally with7,200 successful
 responses and no missing slots, but its overall case remains Incomplete before
