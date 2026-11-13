@@ -301,8 +301,11 @@ test('GitOps card dates old matrix counts and switches only after validated curr
   assert.match(gitopsCard().children[3].textContent,/Nov 11 historical snapshot: 0 transition passes/);
   const passed=structuredClone(record);
   passed.active_attempt.case_stages.gitops_01_terminal.status='Passed';
+  passed.active_attempt.stage='Current GitOps qualification recorded: GITOPS-01 passed; 02 v2 and 03 observed';
   p.context.passedCurrentRun=passed;
   vm.runInContext('render(passedCurrentRun)',p.context);
+  assert.match(p.nodes.get('current-attempt-stage').textContent,/GITOPS-01 passed/);
+  assert.equal(p.nodes.get('current-attempt-status').textContent,'GITOPS-01 passed · verified');
   assert.match(gitopsCard().children[3].textContent,/Current run: 1 transition pass · 2 separate behavior observations/);
   assert.match(gitopsCard().children[3].textContent,/original GITOPS-02 v1 remains blocked/);
   assert.match(gitopsCard().children[3].textContent,/12 other matrix cases unrun/);

@@ -127,7 +127,8 @@ function render(data) {
   if (activeAttemptPanel) activeAttemptPanel.hidden = !activeAttempt;
   if (activeAttempt) {
     text('current-attempt-stage', activeAttempt.stage || 'Unknown · verification needed');
-    text('current-attempt-status', activeAttempt.stage === 'Fresh SNO installing' ? 'In progress · verified' :
+    text('current-attempt-status', activeAttempt.case_stages?.gitops_01_terminal?.status === 'Passed' ? 'GITOPS-01 passed · verified' :
+      activeAttempt.stage === 'Fresh SNO installing' ? 'In progress · verified' :
       activeAttempt.stage === 'SNO installed; qualification pending' ? 'Install complete · qualification pending' : 'Verification needed');
     text('current-attempt-observed', 'Actual observation ' + formatTime(activeAttempt.observed_at, true));
     text('current-attempt-deadline', formatTime(activeAttempt.deadline_at, true));

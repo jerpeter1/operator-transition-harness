@@ -1658,9 +1658,12 @@ class RecordTests(unittest.TestCase):
                 with self.subTest(expected=expected), self.assertRaisesRegex(ValueError, 'Enrollment'):
                     monitor.project_record(root, {})
 
-    def _write_case_stage_fixture(self, root):
-        run = root / 'lab/private/gitops-full-20261112-serial3h'
-        run.mkdir(parents=True)
+    def _write_case_stage_fixture(self, root, run=None):
+        if run is None:
+            run = root / 'lab/private/gitops-full-20261112-serial3h'
+        else:
+            root = run.parents[2]
+        run.mkdir(parents=True, exist_ok=True)
         evaluator = root / 'repos/transition-readiness/lab/check-gitops-02-freshness.py'
         evaluator.parent.mkdir(parents=True)
         evaluator.write_bytes(b'# public evaluator fixture\n')
@@ -1829,6 +1832,48 @@ class RecordTests(unittest.TestCase):
             raw_path.chmod(0o600)
             rejected = monitor.current_case_stage_records(run, {'run': run.name, 'duration_seconds': 10800})
             self.assertEqual(rejected['gitops_01_terminal']['status'], 'Pending')
+
+    def test_active_attempt_stage_and_time_follow_validated_terminal_gitops01_result(self):
+        with tempfile.TemporaryDirectory() as directory:
+            project = Path(directory) / 'project'
+            run, protocol, digest, _ = self._write_source_only_run(
+                project / 'lab/private', with_prepared=True)
+            self._write_new_http_attempt(run, protocol, digest, complete=True)
+            self._write_case_stage_fixture(project, run)
+            self._write_private(run / 'gitops-01-result.json', {
+                'case': 'GITOPS-01', 'run': run.name, 'status': 'Passed',
+                'evaluated_utc': '2026-11-13T00:34:16.074819+00:00', 'failures': [],
+                'availability_verdict': 'Not graded', 'outage_sla_claimed': False,
+                'evidence': {
+                    'convergence': {'converged': True},
+                    'http': {'coverage': 'Complete sampled window', 'issues': [],
+                             'content_mismatches': 0, 'samples': 10800},
+                },
+            })
+            marker = json.loads((run / 'first-mutation.json').read_text())
+            self._write_private(run / 'topology-confirmation-result.json', {
+                'confirmation_exit_code': 0, 'first_mutation_utc': marker['first_mutation_utc'],
+                'confirmed_utc': '2026-11-12T20:50:00Z',
+                'command_finished_utc': '2026-11-12T20:51:00Z',
+                'interventions_during_topology': [],
+            })
+            self._write_private(run / 'topology-completion-verified.json', {
+                'status': 'Observed within original convergence deadline',
+                'first_mutation_utc': marker['first_mutation_utc'],
+                'confirmed_utc': '2026-11-12T20:50:00Z',
+                'converged_utc': '2026-11-12T20:55:00Z',
+                'verified_utc': '2026-11-12T21:00:00Z',
+                'within_original_1800_second_limit': True,
+                'interventions_during_topology': [],
+            })
+            active = monitor.active_attempt_record(
+                run, now_at=monitor.dt.datetime.fromisoformat('2026-11-13T00:35:00+00:00'))
+            self.assertIn('GITOPS-01 passed', active['stage'])
+            self.assertEqual(active['observed_at'], '2026-11-13T00:34:16.074819+00:00')
+            self.assertNotIn('full observation pending', active['stage'])
+            self.assertIn('12 other matrix cases remain unrun', active['scope'])
+            self.assertIn('original GITOPS-02 v1 remains Blocked', active['scope'])
+            self.assertFalse(active['case_stages']['project_baseline_complete'])
 
 if __name__ == '__main__':
     unittest.main()

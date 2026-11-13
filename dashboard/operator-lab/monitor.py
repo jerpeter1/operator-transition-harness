@@ -1194,7 +1194,7 @@ def current_case_stage_records(run_directory, protocol_context):
             'http_issues': (terminal.get('evidence', {}).get('http', {}).get('issues')
                             if isinstance(terminal.get('evidence'), dict) else None),
             'outage_sla_claimed': False,
-            'scope': 'Original full-window result only; exploratory 02/03 observations do not complete the goal.',
+            'scope': 'Original full-window result only; does not complete the 15-case project matrix.',
         }
     except (OSError, ValueError, KeyError, TypeError, AttributeError, IndexError, json.JSONDecodeError):
         pass
@@ -1219,6 +1219,7 @@ def active_attempt_record(run_directory, *, now_at=None):
         declared_source = (declaration_path.exists() or declaration_path.is_symlink()
                            or source_manifest_path.exists() or source_manifest_path.is_symlink())
         protocol_context = None
+        terminal_passed = False
         if run_directory.name == _LEGACY_RUN and not declared_source:
             # Preserve the original unmanifested run's existing receipt contract.
             pass
@@ -1226,15 +1227,34 @@ def active_attempt_record(run_directory, *, now_at=None):
             protocol_context = _validated_source_protocol(run_directory)
             case_stages = current_case_stage_records(run_directory, protocol_context)
             record['case_stages'] = case_stages
-            record['scope'] = (
-                'Current attempt stage only; no full-case qualification claim. '
-                'GITOPS-02 original v1: ' + case_stages['gitops_02_original']['status'] +
-                '; separate v2: ' + case_stages['gitops_02_freshness_v2']['status'] +
-                '. GITOPS-03: ' + case_stages['gitops_03']['status'] +
-                '. GITOPS-01: ' + case_stages['gitops_01_terminal']['status'] +
-                ', availability ' + case_stages['gitops_01_terminal'].get('availability_verdict', 'Not graded') +
-                '. Overall project baseline remains incomplete.'
+            terminal_passed = (
+                case_stages['gitops_01_terminal']['status'] == 'Passed'
+                and case_stages['gitops_02_freshness_v2']['status'] == 'Observed'
+                and case_stages['gitops_02_original']['status'] == 'Blocked'
+                and case_stages['gitops_03']['status'] == 'Observed'
             )
+            if terminal_passed:
+                record.update({
+                    'stage': ('Current GitOps qualification recorded: GITOPS-01 passed; GITOPS-02 v2 and '
+                              'GITOPS-03 observed; 12 other matrix cases remain unrun'),
+                    'observed_at': case_stages['gitops_01_terminal']['observed_at'],
+                    'added_node_provisioning_not_started': False,
+                })
+                record['scope'] = (
+                    'Current GitOps qualification: GITOPS-01 Passed; separate GITOPS-02 v2 and GITOPS-03 '
+                    'behavior observed; original GITOPS-02 v1 remains Blocked. 12 other matrix cases remain '
+                    'unrun; overall project baseline remains incomplete.'
+                )
+            else:
+                record['scope'] = (
+                    'Current attempt stage only; no full-case qualification claim. '
+                    'GITOPS-02 original v1: ' + case_stages['gitops_02_original']['status'] +
+                    '; separate v2: ' + case_stages['gitops_02_freshness_v2']['status'] +
+                    '. GITOPS-03: ' + case_stages['gitops_03']['status'] +
+                    '. GITOPS-01: ' + case_stages['gitops_01_terminal']['status'] +
+                    ', availability ' + case_stages['gitops_01_terminal'].get('availability_verdict', 'Not graded') +
+                    '. Overall project baseline remains incomplete.'
+                )
         prepared = (_read_private_json(run_directory / 'prepared-inputs.json')
                     if protocol_context else
                     json.loads((run_directory / 'prepared-inputs.json').read_text()))
@@ -1404,11 +1424,12 @@ def active_attempt_record(run_directory, *, now_at=None):
             baseline_at = phase_time(baseline.get('observed_utc'), 'accepted baseline time')
             if baseline_at > mutated:
                 return record
-            record.update({
-                'stage': 'Node-addition phase started; qualification pending',
-                'observed_at': mutated.isoformat(),
-                'added_node_provisioning_not_started': False,
-            })
+            if not terminal_passed:
+                record.update({
+                    'stage': 'Node-addition phase started; qualification pending',
+                    'observed_at': mutated.isoformat(),
+                    'added_node_provisioning_not_started': False,
+                })
 
             def phase_stamp(value, label):
                 stamp = phase_time(value, label)
@@ -1570,12 +1591,13 @@ def active_attempt_record(run_directory, *, now_at=None):
             incomplete = try_phase(attempt_incomplete)
             if incomplete is not None:
                 stamp, observation_complete = incomplete
-                record.update({
-                    'stage': ('Attempt incomplete before topology confirmation; original observation complete'
-                              if observation_complete else
-                              'Attempt incomplete before topology confirmation; observation pending'),
-                    'observed_at': stamp.isoformat(),
-                })
+                if not terminal_passed:
+                    record.update({
+                        'stage': ('Attempt incomplete before topology confirmation; original observation complete'
+                                  if observation_complete else
+                                  'Attempt incomplete before topology confirmation; observation pending'),
+                        'observed_at': stamp.isoformat(),
+                    })
                 return record
 
             def topology_verified():
@@ -1603,8 +1625,11 @@ def active_attempt_record(run_directory, *, now_at=None):
 
             stamp = try_phase(topology_verified)
             if stamp is not None:
-                record.update({'stage': 'Topology converged; full observation pending',
-                               'observed_at': stamp.isoformat()})
+                if terminal_passed:
+                    record.update({'observed_at': case_stages['gitops_01_terminal']['observed_at']})
+                else:
+                    record.update({'stage': 'Topology converged; full observation pending',
+                                   'observed_at': stamp.isoformat()})
                 return record
 
             def topology_confirmed():
@@ -1622,8 +1647,9 @@ def active_attempt_record(run_directory, *, now_at=None):
 
             stamp = try_phase(topology_confirmed)
             if stamp is not None:
-                record.update({'stage': 'Topology transition confirmed; convergence pending',
-                               'observed_at': stamp.isoformat()})
+                if not terminal_passed:
+                    record.update({'stage': 'Topology transition confirmed; convergence pending',
+                                   'observed_at': stamp.isoformat()})
                 return record
 
             def enrolled_node(index):
@@ -1682,8 +1708,9 @@ def active_attempt_record(run_directory, *, now_at=None):
 
             stamp = try_phase(three_node_qualified)
             if stamp is not None:
-                record.update({'stage': 'Three control planes qualified; topology pending',
-                               'observed_at': stamp.isoformat()})
+                if not terminal_passed:
+                    record.update({'stage': 'Three control planes qualified; topology pending',
+                                   'observed_at': stamp.isoformat()})
                 return record
 
             def two_node_qualified():
@@ -1695,8 +1722,9 @@ def active_attempt_record(run_directory, *, now_at=None):
 
             stamp = try_phase(two_node_qualified)
             if stamp is not None:
-                record.update({'stage': 'Two control planes qualified; third node pending',
-                               'observed_at': stamp.isoformat()})
+                if not terminal_passed:
+                    record.update({'stage': 'Two control planes qualified; third node pending',
+                                   'observed_at': stamp.isoformat()})
                 return record
 
             def first_node_enrolled():
@@ -1705,8 +1733,9 @@ def active_attempt_record(run_directory, *, now_at=None):
 
             stamp = try_phase(first_node_enrolled)
             if stamp is not None:
-                record.update({'stage': 'First added node certificates verified; platform checks pending',
-                               'observed_at': stamp.isoformat()})
+                if not terminal_passed:
+                    record.update({'stage': 'First added node certificates verified; platform checks pending',
+                                   'observed_at': stamp.isoformat()})
             return record
 
         # The first workload baseline is a separate phase and requires both
