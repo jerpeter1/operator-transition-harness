@@ -1,6 +1,7 @@
-# Fresh serial transition progress — November 12 run; updated November 13, 00:02 UTC
+# Fresh serial transition progress — November 12 run; updated November 13, 00:17 UTC
 
-Full fresh GITOPS-01 and fresh separate GITOPS-02/03 remain incomplete. Both
+Full fresh GITOPS-01 awaits its natural observation end and terminal evaluation.
+Separate drift reassessment and HA behavior are observed as described below. Both
 added nodes completed native enrollment, and exact three-node platform/database
 qualification passed. The supported topology command succeeded at23:01:37UTC;
 final topology verification completed in1,374.576569seconds, within its original
@@ -16,11 +17,12 @@ disks preserved. The smaller host and native four-hour safeguard remain unchange
 The declared10,800-second observer started once at21:33:59.053849UTC. Its original
 natural end is November13 at00:33:59.053849UTC. The first600 scheduled baseline
 samples succeeded without missing or duplicate slots. A current owned-process
-check at23:27:18 found6,799 recorded samples:6,640 successful and159 failed
-(150HTTP503,1HTTP502,8transport failures), with zero missing slots through the last
-sample. First failure was observed at23:08:25 and the last at23:19:07; the most recent
-five responses were healthy. These failures remain part of the record. The original
-window is still running; availability remains Not graded and no outage SLA is claimed.
+check at November13 00:10:58 found9,419 recorded samples:9,260 successful and159
+failed (150HTTP503,1HTTP502,8transport failures), with zero missing slots through the
+last sample. First failure was observed at23:08:25 and the last at23:19:07 on November12;
+the most recent five responses were healthy. These failures remain part of the record.
+The original window is still running; availability remains Not graded and no outage
+SLA is claimed.
 
 First mutation was recorded at22:15:56.400250UTC, before addition media preparation.
 The first added guest booted at22:16:27.956412. Its current native client request
@@ -116,7 +118,26 @@ no drift was repeated, and no audit setting, forced sync or manual restore chang
 Fifteen v1/v2 evaluator checks and six prospective HA-gate checks passed. Separate
 HA source variants explicitly require this versioned assessment while preserving
 the original Blocked result, every other gate and each remote operation expression.
-The active90-file graph remains unchanged. HA execution is still pending.
+The active90-file graph remains unchanged.
+
+The explicit HA variant passed routing qualification and preserved/restored the
+original proxy configuration. A separate trusted probe and fresh resource checks
+passed before the HA patch at November13 00:03:50.745164. Expected HA behavior was
+observed in197.254836seconds:3Ready Redis replicas on distinct suitable hosts,
+3Ready proxy replicas, required placement and endpoint ownership, fresh pinned
+Application reconciliation, and final platform/image/content/security checks.
+The HA case's complete evaluator-defined HTTP interval contained197/197 scheduled
+samples, zero failures, content mismatches or missing slots. Its broader dedicated
+probe recorded221/221 successful samples and was intentionally stopped after case
+verification; the planned1,800-second probe window is interrupted, not complete.
+Neither observation establishes a host-failure guarantee or outage SLA.
+
+Five focused receipt-preservation checks passed for the final collection wrapper.
+It refuses early collection, archives original and collected bytes, retains original
+serialization for equal JSON values, and rejects substantive immutable-receipt
+conflicts. It has not yet run against the live case: original natural observation
+completion at00:33:59 and terminal full-case evaluation remain required before
+final reporting and graceful parking.
 
 Future-run source now checks explicit owner-only, current-run/protocol-bound execution
 authorization before host startup and stages verified serving-consumption records
