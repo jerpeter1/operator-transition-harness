@@ -1,10 +1,11 @@
-# Fresh serial transition progress — November 12, 23:19 UTC
+# Fresh serial transition progress — November 12 run; updated November 13, 00:02 UTC
 
 Full fresh GITOPS-01 and fresh separate GITOPS-02/03 remain incomplete. Both
 added nodes completed native enrollment, and exact three-node platform/database
 qualification passed. The supported topology command succeeded at23:01:37UTC;
-convergence verification is active under its original30-minute deadline. No
-full-case pass is claimed. Twelve other operator cases remain unrun.
+final topology verification completed in1,374.576569seconds, within its original
+30-minute deadline. The full observation and separate behavior cases remain pending;
+no full-case pass is claimed. Twelve other operator cases remain unrun.
 
 The original installer completed at21:10:56UTC. Single-node platform and exact
 one-voter qualification passed at21:12; GitOps1.22.3 and its immutable restricted-v2
@@ -15,11 +16,11 @@ disks preserved. The smaller host and native four-hour safeguard remain unchange
 The declared10,800-second observer started once at21:33:59.053849UTC. Its original
 natural end is November13 at00:33:59.053849UTC. The first600 scheduled baseline
 samples succeeded without missing or duplicate slots. A current owned-process
-check at23:18:18 found6,259 recorded samples:6,150 successful and109 failed
-(100HTTP503,1HTTP502,8transport failures), with zero missing slots through the last
-sample. First failure was observed at23:08:25; the most recent five responses were
-not healthy. These failures remain part of the record. The original window is still
-running; availability remains Not graded and no outage SLA is claimed.
+check at23:27:18 found6,799 recorded samples:6,640 successful and159 failed
+(150HTTP503,1HTTP502,8transport failures), with zero missing slots through the last
+sample. First failure was observed at23:08:25 and the last at23:19:07; the most recent
+five responses were healthy. These failures remain part of the record. The original
+window is still running; availability remains Not graded and no outage SLA is claimed.
 
 First mutation was recorded at22:15:56.400250UTC, before addition media preparation.
 The first added guest booted at22:16:27.956412. Its current native client request
@@ -53,8 +54,10 @@ outputs and both metadata recovery receipts are retained. These operational
 metadata corrections are additional to the two pre-mutation interventions below.
 
 The single actual confirmed invocation succeeded at23:01:37.259760UTC. Its original
-final-verification deadline is23:31:37.259760UTC. Native convergence is being watched;
-no second confirmed invocation, repair or clock reset occurred. At23:05:09 the
+final-verification deadline is23:31:37.259760UTC. The stable candidate was observed at23:24:13.236797, and all fresh final platform,
+exact database and pinned non-HA fixture checks completed at23:24:31.836329. Final
+verification elapsed1,374.576569seconds from the original confirmation. No second
+confirmed invocation, operator repair or clock reset occurred. At23:05:09 the
 resource observer reported about7GiB available host memory,105GiB root free and
 97GiB test-pool free, verified pool identity, no host OOM delta and no floor breach.
 
@@ -80,16 +83,46 @@ identity and transport evidence stays private.
 
 The continuation owns the existing convergence watcher, fresh post-transition
 capture, exact database check, pinned fixture and final completion verification.
-All final checks must finish within the same original30-minute deadline. Native
-configuration rollout advanced through the two added nodes and reached the original
-single-node host; at23:17 the platform, schedulability and recent-HTTP gates remained
-pending. No drain, PDB or application repair was applied.
+All final checks completed within the same original30-minute deadline. Native
+configuration rollout advanced through all three nodes; the original node's daemon
+log recorded a normal update and uncordon at23:22. A corrected read-only application
+capture showed one Ready replica and a Ready endpoint on an added node, with no
+application or GitOps PDB. These observations do not establish the cause of every
+earlier failed request. No drain, PDB or application repair was applied.
+
+After recording valid topology verification, the final controller exited1 because
+its remote event-file update emitted no JSON reply for the transport helper to parse.
+The failed exit is preserved. Independent readback at23:26:18 verified identical local
+and host event values and each writer's expected byte hash; their only serialization
+difference is a final newline. Neither the original proof nor its timestamp was
+rewritten. The future producer now emits and validates a small JSON write receipt;
+the active frozen source graph remains unchanged.
+
+Separate GITOPS-02 began after verified topology completion with fresh runtime and
+healthy recent HTTP checks. Its single controlled replica patch restored automatically, but the original collector
+could not order a whole-second operation start after the fractional patch timestamp.
+It reached its600-second collection bound, omitted the restored snapshot and exited0;
+the unchanged v1 evaluator returned Blocked (exit2). Those artifacts remain intact.
+
+A separate versioned causal-freshness assessment uses the original successful patch,
+consecutive Deployment generations1→2→3 and replicas1→2→1, unchanged UID/spec and
+Application UID, a distinct automated successful operation at the pinned revision,
+a fresh full healthy capture and one authenticated controller patch as corroboration.
+Its hash-bound assessment reports Observed. It does not claim exact attribution of
+the generation3 write: audit bodies/UID/resourceVersion are absent, audit metadata
+was redacted, and writer coverage is not exhaustive. No timestamp was rewritten,
+no drift was repeated, and no audit setting, forced sync or manual restore changed.
+
+Fifteen v1/v2 evaluator checks and six prospective HA-gate checks passed. Separate
+HA source variants explicitly require this versioned assessment while preserving
+the original Blocked result, every other gate and each remote operation expression.
+The active90-file graph remains unchanged. HA execution is still pending.
 
 Future-run source now checks explicit owner-only, current-run/protocol-bound execution
 authorization before host startup and stages verified serving-consumption records
-with exclusive writes, exact hashes and refusal to replace differing records. Twenty
+with exclusive writes, exact hashes and refusal to replace differing records. Twenty-one
 focused generator checks passed, including execution of the generated local receipt
-gate and remote hash decoder. This successor source is not applied to the active
+gate, remote hash decoder and actual remote event-bookkeeping snippet. This successor source is not applied to the active
 90-file graph; current-run metadata corrections remain separately disclosed.
 Separate drift/ArgoCD-HA cases, full natural-window evaluation, final reporting
 and graceful parking remain required. No drain repair, forced uncordon or status
