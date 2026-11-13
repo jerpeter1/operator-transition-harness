@@ -596,7 +596,7 @@ class RecordTests(unittest.TestCase):
             source_only = monitor.active_attempt_record(run, now_at=now)
             self.assertEqual(source_only['stage'], 'Unknown · verification needed')
             self.assertIsNone(source_only['added_node_provisioning_not_started'])
-            self.assertFalse(source_only['case_stages']['overall_goal_complete'])
+            self.assertFalse(source_only['case_stages']['project_baseline_complete'])
             self.assertIn('GITOPS-01: Pending, availability Not graded', source_only['scope'])
 
         with tempfile.TemporaryDirectory() as directory:
@@ -1739,7 +1739,7 @@ class RecordTests(unittest.TestCase):
             self.assertEqual(stages['gitops_02_freshness_v2']['deadline_verdict'], 'Not graded')
             self.assertFalse(stages['gitops_02_freshness_v2']['outage_sla_claimed'])
             self.assertEqual(stages['gitops_03']['status'], 'Observed')
-            self.assertFalse(stages['overall_goal_complete'])
+            self.assertFalse(stages['project_baseline_complete'])
 
             result_path = run / 'gitops-02-freshness-v2-result.json'
             result = json.loads(result_path.read_text())
@@ -1788,7 +1788,7 @@ class RecordTests(unittest.TestCase):
             stages = monitor.current_case_stage_records(run, {'run': run.name, 'duration_seconds': 10800})
             self.assertEqual(stages['gitops_01_terminal']['status'], 'Incomplete')
             self.assertEqual(stages['gitops_01_terminal']['availability_verdict'], 'Not graded')
-            self.assertFalse(stages['overall_goal_complete'])
+            self.assertFalse(stages['project_baseline_complete'])
 
     def test_current_gitops_terminal_pass_requires_original_natural_http_window(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -1822,7 +1822,7 @@ class RecordTests(unittest.TestCase):
             })
             stages = monitor.current_case_stage_records(run, {'run': run.name, 'duration_seconds': 10800})
             self.assertEqual(stages['gitops_01_terminal']['status'], 'Passed')
-            self.assertFalse(stages['overall_goal_complete'])
+            self.assertFalse(stages['project_baseline_complete'])
 
             raw_path = run / 'http-continuous.jsonl'
             raw_path.write_bytes(raw.replace(b'"scheduled_slot":10799', b'"scheduled_slot":10800'))

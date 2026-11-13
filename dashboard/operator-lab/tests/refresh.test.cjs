@@ -279,3 +279,32 @@ test('current attempt and attached storage stay distinct from previous dated obs
     assert.match(p.nodes.get('automatic-'+kind+'-origin').textContent,/Previous attempt · gitops-resume-20261112/);
   assert.equal(record.transitions.completed,0);
 });
+
+test('GitOps card dates old matrix counts and switches only after validated current results',async()=>{
+  const record=JSON.parse(fs.readFileSync(path.join(root,'dist/status.json'),'utf8'));
+  record.mode='automatic-feed';
+  record.active_attempt={run:'gitops-full-20261112-serial3h',stage:'Original observation pending',
+    scope:'Current attempt stage only. Overall project baseline remains incomplete.',
+    case_stages:{
+      gitops_02_original:{status:'Blocked'},gitops_02_freshness_v2:{status:'Observed'},
+      gitops_03:{status:'Observed'},gitops_01_terminal:{status:'Pending'}
+    }};
+  const p=page(async()=>response(record)); await settle();
+  const gitopsCard=()=>p.nodes.get('operator-cards').children.find(card=>card.children[0].textContent==='GitOps');
+  assert.match(gitopsCard().children[3].textContent,/Nov 11 historical snapshot: 0 transition passes/);
+  assert.match(p.nodes.get('current-attempt-scope').textContent,/Overall project baseline remains incomplete/);
+  const incompleteEvidence=structuredClone(record);
+  incompleteEvidence.active_attempt.case_stages.gitops_01_terminal.status='Passed';
+  incompleteEvidence.active_attempt.case_stages.gitops_03.status='Pending';
+  p.context.incompleteEvidence=incompleteEvidence;
+  vm.runInContext('render(incompleteEvidence)',p.context);
+  assert.match(gitopsCard().children[3].textContent,/Nov 11 historical snapshot: 0 transition passes/);
+  const passed=structuredClone(record);
+  passed.active_attempt.case_stages.gitops_01_terminal.status='Passed';
+  p.context.passedCurrentRun=passed;
+  vm.runInContext('render(passedCurrentRun)',p.context);
+  assert.match(gitopsCard().children[3].textContent,/Current run: 1 transition pass · 2 separate behavior observations/);
+  assert.match(gitopsCard().children[3].textContent,/original GITOPS-02 v1 remains blocked/);
+  assert.match(gitopsCard().children[3].textContent,/12 other matrix cases unrun/);
+  assert.doesNotMatch(gitopsCard().children[3].textContent,/all 15|goal complete/i);
+});

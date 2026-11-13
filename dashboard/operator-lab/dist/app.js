@@ -49,9 +49,16 @@ function operatorsRender() {
     pill.textContent = operator.fixture_status;
     const detail = document.createElement('p'); detail.textContent = operator.detail;
     const count = document.createElement('div'); count.className = 'count';
-    count.textContent = current.latest_qualification && operator.name === 'GitOps'
-      ? '0 transition passes · 2 observations · original case incomplete'
-      : operator.cases_completed + ' / ' + operator.cases_total + ' transition cases';
+    const stages = current.active_attempt?.case_stages;
+    const currentGitopsPassed = stages?.gitops_01_terminal?.status === 'Passed' &&
+      stages?.gitops_02_freshness_v2?.status === 'Observed' &&
+      stages?.gitops_02_original?.status === 'Blocked' &&
+      stages?.gitops_03?.status === 'Observed';
+    count.textContent = operator.name === 'GitOps' && currentGitopsPassed
+      ? 'Current run: 1 transition pass · 2 separate behavior observations · original GITOPS-02 v1 remains blocked · 12 other matrix cases unrun'
+      : current.latest_qualification && operator.name === 'GitOps'
+        ? 'Nov 11 historical snapshot: 0 transition passes · 2 observations · original case incomplete · 12 other cases unrun'
+        : operator.cases_completed + ' / ' + operator.cases_total + ' transition cases';
     card.append(title, pill, detail, count); $('operator-cards').append(card);
   }
 }

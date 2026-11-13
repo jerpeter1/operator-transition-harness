@@ -979,7 +979,7 @@ def current_case_stage_records(run_directory, protocol_context):
         'gitops_03': {'status': 'Pending', 'stage': 'Separate HA behavior evidence pending'},
         'gitops_01_terminal': {'status': 'Pending', 'stage': 'Original observation/evaluation pending',
                                'availability_verdict': 'Not graded'},
-        'overall_goal_complete': False,
+        'project_baseline_complete': False,
     }
     if (not isinstance(protocol_context, dict)
             or protocol_context.get('run') != run_directory.name
@@ -1233,7 +1233,7 @@ def active_attempt_record(run_directory, *, now_at=None):
                 '. GITOPS-03: ' + case_stages['gitops_03']['status'] +
                 '. GITOPS-01: ' + case_stages['gitops_01_terminal']['status'] +
                 ', availability ' + case_stages['gitops_01_terminal'].get('availability_verdict', 'Not graded') +
-                '. Overall goal remains incomplete.'
+                '. Overall project baseline remains incomplete.'
             )
         prepared = (_read_private_json(run_directory / 'prepared-inputs.json')
                     if protocol_context else
