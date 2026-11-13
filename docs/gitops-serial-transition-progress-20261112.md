@@ -5,8 +5,8 @@ Separate drift reassessment and HA behavior are observed as described below. Bot
 added nodes completed native enrollment, and exact three-node platform/database
 qualification passed. The supported topology command succeeded at23:01:37UTC;
 final topology verification completed in1,374.576569seconds, within its original
-30-minute deadline. The full observation and separate behavior cases remain pending;
-no full-case pass is claimed. Twelve other operator cases remain unrun.
+30-minute deadline. The full observation, terminal full-case assessment and final
+reporting remain pending; no full-case pass is claimed. Twelve other operator cases remain unrun.
 
 The original installer completed at21:10:56UTC. Single-node platform and exact
 one-voter qualification passed at21:12; GitOps1.22.3 and its immutable restricted-v2
@@ -145,8 +145,8 @@ with exclusive writes, exact hashes and refusal to replace differing records. Tw
 focused generator checks passed, including execution of the generated local receipt
 gate, remote hash decoder and actual remote event-bookkeeping snippet. This successor source is not applied to the active
 90-file graph; current-run metadata corrections remain separately disclosed.
-Separate drift/ArgoCD-HA cases, full natural-window evaluation, final reporting
-and graceful parking remain required. No drain repair, forced uncordon or status
+Full natural-window evaluation, final reporting and graceful parking remain
+required. No drain repair, forced uncordon or status
 patch is permitted as an unreported baseline intervention. The dashboard background
 publisher read back the confirmed/convergence-pending stage at23:02:53 with no
 invalid sections, and the detailed Jira milestone is restricted to Red Hat Employee.
