@@ -27,7 +27,7 @@ test('unchanged refresh visibly confirms check without changing evidence dates',
   assert.equal(p.nodes.get('updated').textContent,date);
   assert.equal(p.nodes.get('host-status').textContent,'running');
   assert.equal(p.nodes.get('http-result').textContent,'600 / 600');
-  assert.equal(p.nodes.get('transition-count').textContent,'2 observed · 1 incomplete');
+  assert.equal(p.nodes.get('transition-count').textContent,'Nov 11 historical snapshot · 2 observed · 1 incomplete');
   assert.equal(p.nodes.get('refresh').disabled,false);
 });
 test('new published revision rerenders the visible project status',async()=>{
@@ -103,7 +103,7 @@ test('latest qualification keeps behavior observations separate from the failed 
   assert.match(p.nodes.get('latest-broader-http').textContent,/34 failed · 20 missed/);
   assert.match(p.nodes.get('latest-broader-http').textContent,/Not graded/);
   assert.match(p.nodes.get('latest-case-counts').textContent,/0 transition passes · 12 other matrix cases unrun/);
-  assert.equal(p.nodes.get('transition-count').textContent,'2 observed · 1 incomplete');
+  assert.equal(p.nodes.get('transition-count').textContent,'Nov 11 historical snapshot · 2 observed · 1 incomplete');
   const gitopsCard=p.nodes.get('operator-cards').children.find(card=>card.children[0].textContent==='GitOps');
   assert.match(gitopsCard.children[3].textContent,/0 transition passes · 2 observations/);
   assert.match(p.nodes.get('qualification-note').textContent,/Nov 5 historical fixture/);
@@ -196,7 +196,7 @@ test('latest qualification keeps behavior observations separate from the failed 
   assert.match(p.nodes.get('fresh-run-detail').textContent,/Topology confirmation has not been invoked/);
   assert.match(p.nodes.get('fresh-run-detail').textContent,/full continuous GITOPS-01 remains incomplete/);
   assert.match(p.nodes.get('fresh-run-next').textContent,/Preflight the pinned topology command/);
-  assert.equal(p.nodes.get('transition-count').textContent,'2 observed · 1 incomplete');
+  assert.equal(p.nodes.get('transition-count').textContent,'Nov 11 historical snapshot · 2 observed · 1 incomplete');
   assert.doesNotMatch(p.nodes.get('fresh-run-detail').textContent,/CSR UUID|\b(?:\d{1,3}\.){3}\d{1,3}\b/);
   const topologyInProgress=structuredClone(threeNodes);
   topologyInProgress.fresh_run.stage='Topology transition in progress';
@@ -218,7 +218,7 @@ test('latest qualification keeps behavior observations separate from the failed 
   assert.match(p.nodes.get('fresh-run-detail').textContent,/0 transition passes/);
   assert.match(p.nodes.get('fresh-run-detail').textContent,/Convergence and full continuous GITOPS-01 remain incomplete/);
   assert.match(p.nodes.get('fresh-run-next').textContent,/Monitor topology convergence/);
-  assert.equal(p.nodes.get('transition-count').textContent,'2 observed · 1 incomplete');
+  assert.equal(p.nodes.get('transition-count').textContent,'Nov 11 historical snapshot · 2 observed · 1 incomplete');
 });
 test('network failure or malformed response keeps prior facts and restores button',async()=>{
   const record=JSON.parse(fs.readFileSync(path.join(root,'dist/status.json'),'utf8'));
@@ -286,8 +286,11 @@ test('GitOps card dates old matrix counts and switches only after validated curr
   record.active_attempt={run:'gitops-full-20261112-serial3h',stage:'Original observation pending',
     scope:'Current attempt stage only. Overall project baseline remains incomplete.',
     case_stages:{
-      gitops_02_original:{status:'Blocked'},gitops_02_freshness_v2:{status:'Observed'},
-      gitops_03:{status:'Observed'},gitops_01_terminal:{status:'Pending'}
+      project_baseline_complete:false,
+      gitops_02_original:{status:'Blocked'},
+      gitops_02_freshness_v2:{status:'Observed',protocol:'gitops-02-causal-freshness-v2'},
+      gitops_03:{status:'Observed',availability_verdict:'Not graded'},
+      gitops_01_terminal:{status:'Pending',availability_verdict:'Not graded'}
     }};
   const p=page(async()=>response(record)); await settle();
   const gitopsCard=()=>p.nodes.get('operator-cards').children.find(card=>card.children[0].textContent==='GitOps');
@@ -300,7 +303,9 @@ test('GitOps card dates old matrix counts and switches only after validated curr
   vm.runInContext('render(incompleteEvidence)',p.context);
   assert.match(gitopsCard().children[3].textContent,/Nov 11 historical snapshot: 0 transition passes/);
   const passed=structuredClone(record);
-  passed.active_attempt.case_stages.gitops_01_terminal.status='Passed';
+  Object.assign(passed.active_attempt.case_stages.gitops_01_terminal,{status:'Passed',
+    observed_at:'2026-11-13T00:34:16.074819+00:00',availability_verdict:'Not graded',
+    outage_sla_claimed:false,http_samples:10800,http_issues:[]});
   passed.active_attempt.stage='Current GitOps qualification recorded: GITOPS-01 passed; 02 v2 and 03 observed';
   p.context.passedCurrentRun=passed;
   vm.runInContext('render(passedCurrentRun)',p.context);
@@ -310,4 +315,10 @@ test('GitOps card dates old matrix counts and switches only after validated curr
   assert.match(gitopsCard().children[3].textContent,/original GITOPS-02 v1 remains blocked/);
   assert.match(gitopsCard().children[3].textContent,/12 other matrix cases unrun/);
   assert.doesNotMatch(gitopsCard().children[3].textContent,/all 15|goal complete/i);
+  assert.match(p.nodes.get('gitops-result').textContent,/1 transition pass · 2 separate behavior observations/);
+  assert.match(p.nodes.get('transition-count').textContent,/1 transition pass · 2 separate behavior observations · 12 other matrix cases unrun/);
+  assert.match(p.nodes.get('coverage-note').textContent,/Current GitOps: 1 pass/);
+  assert.match(p.nodes.get('evidence-current-summary').textContent,/10,641 successful and 159 failed requests with 0 missing slots/);
+  const case3188=p.nodes.get('tasks').children.find(row=>row.children[0].children[0].textContent.includes('OCPEDGE-3188'));
+  assert.match(case3188.children[2].textContent,/GITOPS-01 full-window result Passed/);
 });

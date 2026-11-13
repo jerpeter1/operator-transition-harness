@@ -19,8 +19,26 @@ function validate(data) {
   }
   return data;
 }
+function validatedCurrentGitopsProgress(data) {
+  const active = data?.active_attempt;
+  const stages = active?.case_stages;
+  const terminal = stages?.gitops_01_terminal;
+  if (active?.run !== 'gitops-full-20261112-serial3h' ||
+      stages?.project_baseline_complete !== false ||
+      stages?.gitops_02_original?.status !== 'Blocked' ||
+      stages?.gitops_02_freshness_v2?.status !== 'Observed' ||
+      stages?.gitops_02_freshness_v2?.protocol !== 'gitops-02-causal-freshness-v2' ||
+      stages?.gitops_03?.status !== 'Observed' ||
+      stages?.gitops_03?.availability_verdict !== 'Not graded' ||
+      terminal?.status !== 'Passed' || terminal?.availability_verdict !== 'Not graded' ||
+      terminal?.outage_sla_claimed !== false || terminal?.http_samples !== 10800 ||
+      !Array.isArray(terminal?.http_issues) || terminal.http_issues.length !== 0 ||
+      !terminal.observed_at) return null;
+  return {active, stages, terminal};
+}
 function tasksRender() {
   const filter = $('filter').value;
+  const progress = validatedCurrentGitopsProgress(current);
   $('tasks').replaceChildren();
   for (const task of current?.tasks || []) {
     const done = ['Closed', 'Done'].includes(task.status);
@@ -35,7 +53,13 @@ function tasksRender() {
     const pill = document.createElement('span');
     pill.className = 'pill ' + (done ? 'done' : task.status === 'In Progress' ? 'blue' : '');
     pill.textContent = task.status; status.append(pill);
-    const detail = document.createElement('td'); detail.textContent = task.detail;
+    const detail = document.createElement('td');
+    detail.textContent = progress && task.key === 'OCPEDGE-3184'
+      ? 'Current run: 1 GITOPS-01 transition pass, 2 separate behavior observations, and 12 other matrix cases unrun. Original GITOPS-02 v1 remains Blocked; project baseline is incomplete.'
+      : progress && task.key === 'OCPEDGE-3188'
+        ? 'Current GITOPS-01 full-window result Passed at ' + formatTime(progress.terminal.observed_at) +
+          '. Separate GITOPS-02 v2 and GITOPS-03 behavior observations remain distinct; original GITOPS-02 v1 remains Blocked. 12 other matrix cases remain unrun.'
+        : task.detail;
     row.append(name, status, detail); $('tasks').append(row);
   }
 }
@@ -49,12 +73,8 @@ function operatorsRender() {
     pill.textContent = operator.fixture_status;
     const detail = document.createElement('p'); detail.textContent = operator.detail;
     const count = document.createElement('div'); count.className = 'count';
-    const stages = current.active_attempt?.case_stages;
-    const currentGitopsPassed = stages?.gitops_01_terminal?.status === 'Passed' &&
-      stages?.gitops_02_freshness_v2?.status === 'Observed' &&
-      stages?.gitops_02_original?.status === 'Blocked' &&
-      stages?.gitops_03?.status === 'Observed';
-    count.textContent = operator.name === 'GitOps' && currentGitopsPassed
+    const currentProgress = validatedCurrentGitopsProgress(current);
+    count.textContent = operator.name === 'GitOps' && currentProgress
       ? 'Current run: 1 transition pass · 2 separate behavior observations · original GITOPS-02 v1 remains blocked · 12 other matrix cases unrun'
       : current.latest_qualification && operator.name === 'GitOps'
         ? 'Nov 11 historical snapshot: 0 transition passes · 2 observations · original case incomplete · 12 other cases unrun'
@@ -64,6 +84,7 @@ function operatorsRender() {
 }
 function render(data) {
   current = validate(data);
+  const currentProgress = validatedCurrentGitopsProgress(data);
   const live = data.mode === 'local-live';
   const automatic = data.mode === 'automatic-feed';
   text('mode', automatic ? 'Automatic evidence feed' : data.mode === 'imported-snapshot' ? 'Imported record' : live ? 'Local AWS feed + recorded results' : 'Published project record');
@@ -93,12 +114,21 @@ function render(data) {
   text('kvm', data.kvm);
   text('timer', data.autostop);
   text('cleanup', data.old_stack.state + ' · recorded ' + formatTime(data.old_stack.observed_at));
-  text('next', data.project.next);
-  text('deployment-stamp', 'Fixture milestone: ' + data.project.milestone + ' · ' + formatTime(data.project.observed_at));
+  text('next', currentProgress
+    ? 'Current GitOps qualification is recorded: GITOPS-01 Passed with two separate behavior observations. 12 other transition-matrix cases remain unrun; the project baseline is incomplete.'
+    : data.project.next);
+  text('deployment-stamp', currentProgress
+    ? 'Current GitOps result: GITOPS-01 Passed · ' + formatTime(currentProgress.terminal.observed_at)
+    : 'Fixture milestone: ' + data.project.milestone + ' · ' + formatTime(data.project.observed_at));
   text('sno-result', data.qualification.status);
   text('sno-result-detail', data.qualification.detail);
-  text('gitops-result', data.gitops.status);
-  text('gitops-result-detail', data.gitops.detail);
+  text('gitops-result', currentProgress
+    ? '1 transition pass · 2 separate behavior observations · 12 other cases unrun'
+    : data.gitops.status);
+  text('gitops-result-detail', currentProgress
+    ? 'GITOPS-01 Passed at ' + formatTime(currentProgress.terminal.observed_at, true) +
+      '. GITOPS-02 v2 and GITOPS-03 behavior were observed separately; original GITOPS-02 v1 remains Blocked. 12 other matrix cases remain unrun. Availability is Not graded.'
+    : data.gitops.detail);
   text('http-result', data.http.successful_samples + ' / ' + data.http.samples);
   text('http-result-detail', data.http.detail);
   text('qualification-note', 'Nov 5 historical fixture observed ' + formatTime(data.http.finished_at) + '. ' + data.project.scope);
@@ -115,7 +145,7 @@ function render(data) {
     text('latest-case03-detail', latest.ha_case.http.samples + '/' + latest.ha_case.http.expected_slots + ' expected HTTP samples during the full case interval; service endpoints owned, HA placement observed. Availability Not graded.');
     const broader = latest.broader_http;
     text('latest-broader-http', broader.samples.toLocaleString() + ' samples · ' + broader.successful_samples.toLocaleString() + ' successful · ' + broader.failed_samples + ' failed · ' + broader.missed_schedule_slots + ' missed. The requested ' + broader.requested_duration_seconds.toLocaleString() + '-second observation was interrupted before completion; availability is Not graded.');
-    text('latest-case-counts', latest.case_counts.behavior_observations + ' behavior observations · ' + latest.case_counts.incomplete + ' original case incomplete · ' + latest.case_counts.completed_transition_passes + ' transition passes · ' + latest.case_counts.other_matrix_cases_unrun + ' other matrix cases unrun.');
+    text('latest-case-counts', 'Nov 11 historical snapshot: ' + latest.case_counts.behavior_observations + ' behavior observations · ' + latest.case_counts.incomplete + ' original case incomplete · ' + latest.case_counts.completed_transition_passes + ' transition passes · ' + latest.case_counts.other_matrix_cases_unrun + ' other matrix cases unrun.');
     text('latest-gitops-snapshot', 'Platform snapshot: OpenShift ' + latest.version + ' · three Ready control planes · three healthy etcd voters · ' + latest.topology + '. Snapshot ' + formatTime(latest.snapshot_at) + '; host and guests cleanly stopped at ' + formatTime(latest.compute_stop_observed_at) + '. The host later restarted for fresh-fixture preparation; current host state is shown separately.');
     text('latest-gitops-next', latest.next);
     const reportLink = $('latest-gitops-report');
@@ -127,7 +157,7 @@ function render(data) {
   if (activeAttemptPanel) activeAttemptPanel.hidden = !activeAttempt;
   if (activeAttempt) {
     text('current-attempt-stage', activeAttempt.stage || 'Unknown · verification needed');
-    text('current-attempt-status', activeAttempt.case_stages?.gitops_01_terminal?.status === 'Passed' ? 'GITOPS-01 passed · verified' :
+    text('current-attempt-status', currentProgress ? 'GITOPS-01 passed · verified' :
       activeAttempt.stage === 'Fresh SNO installing' ? 'In progress · verified' :
       activeAttempt.stage === 'SNO installed; qualification pending' ? 'Install complete · qualification pending' : 'Verification needed');
     text('current-attempt-observed', 'Actual observation ' + formatTime(activeAttempt.observed_at, true));
@@ -195,8 +225,13 @@ function render(data) {
     text('enrollment-next', 'Next: ' + enrollment.next);
     text('enrollment-stamp', 'Enrollment snapshot completed ' + formatTime(enrollment.observed_at) + '. ' + (enrollment.http.historical_fixture ? 'The 600/600 fixture card above remains the separate Nov 5 historical result.' : ''));
   }
-  text('transition-count', latest ? latest.case_counts.behavior_observations + ' observed · ' + latest.case_counts.incomplete + ' incomplete' : data.transitions.completed + ' / ' + data.transitions.total);
-  text('transition-detail', data.transitions.detail);
+  text('transition-count', currentProgress
+    ? '1 transition pass · 2 separate behavior observations · 12 other matrix cases unrun'
+    : latest ? 'Nov 11 historical snapshot · ' + latest.case_counts.behavior_observations + ' observed · ' + latest.case_counts.incomplete + ' incomplete'
+      : data.transitions.completed + ' / ' + data.transitions.total);
+  text('transition-detail', currentProgress
+    ? 'Current GitOps run: GITOPS-01 Passed; GITOPS-02 v2 and GITOPS-03 observed separately; original GITOPS-02 v1 remains Blocked. The other 12 transition-matrix cases are unrun. The 10,800-second HTTP observation is complete; availability is Not graded.'
+    : data.transitions.detail);
   const preparation = data.preparation;
   const preparationPanel = document.getElementById('transition-preparation');
   if (preparationPanel) preparationPanel.hidden = !preparation;
@@ -221,7 +256,13 @@ function render(data) {
   text('delivery-count', done + ' / ' + data.tasks.length);
   $('delivery-progress').style.width = (100 * done / Math.max(1, data.tasks.length)) + '%';
   text('jira-stamp', (data.jira.error ? 'Jira refresh unavailable. Last verified ' : 'Jira statuses verified ') + formatTime(data.jira.observed_at) + '. Issue statuses are separate from completed project milestones.');
-  text('coverage-note', latest ? '2 behavior observations · original case incomplete' : (data.operators.find(operator => operator.name === 'GitOps')?.fixture_passed ? 'GitOps fixture passed · ' : 'GitOps fixture pending · ') + data.transitions.completed + '/' + data.transitions.total + ' transition cases');
+  text('coverage-note', currentProgress
+    ? 'Current GitOps: 1 pass · 2 observations · 12 other cases unrun'
+    : latest ? 'Nov 11 historical: 2 behavior observations · original case incomplete'
+      : (data.operators.find(operator => operator.name === 'GitOps')?.fixture_passed ? 'GitOps fixture passed · ' : 'GitOps fixture pending · ') + data.transitions.completed + '/' + data.transitions.total + ' transition cases');
+  text('evidence-current-summary', currentProgress
+    ? 'Current run: GITOPS-01 Passed; GITOPS-02 v2 and GITOPS-03 were observed separately; original GITOPS-02 v1 remains Blocked. 12 other matrix cases remain unrun. The 10,800-second HTTP window recorded 10,641 successful and 159 failed requests with 0 missing slots; availability is Not graded.'
+    : 'Nov 11 historical qualification: two separate behavior observations, one incomplete original case, zero transition passes, and 12 other matrix cases unrun. Broader HTTP availability is not graded.');
   text('payload', data.platform.version); text('payload-digest', data.platform.digest);
   text('provenance-note', data.gitops.compatibility);
   tasksRender(); operatorsRender();
