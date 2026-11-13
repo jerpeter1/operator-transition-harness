@@ -1,6 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
 import {handle} from '../worker/handler.mjs';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 const TOKEN = 'test-write-token';
 function makeEnv(initial = null) {
@@ -73,4 +78,17 @@ test('falls back to the bundled static snapshot when R2 has no record', async ()
   const response = await handle(new Request('https://site.example/status.json'), env, assets);
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), {static: true});
+});
+
+test('Worker package embeds the current app renderer byte for byte', () => {
+  const bundle = fs.readFileSync(path.join(root, 'dist/server/index.js'), 'utf8');
+  const marker = 'const assets = ';
+  const start = bundle.indexOf(marker);
+  const end = bundle.indexOf(';\nexport default', start);
+  assert.notEqual(start, -1);
+  assert.notEqual(end, -1);
+  const assets = JSON.parse(bundle.slice(start + marker.length, end));
+  const source = fs.readFileSync(path.join(root, 'dist/app.js'), 'utf8');
+  assert.equal(assets['/app.js']?.body, source);
+  assert.match(assets['/app.js'].body, /Current GitOps execution delivered/);
 });

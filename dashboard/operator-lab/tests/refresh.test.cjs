@@ -311,6 +311,10 @@ test('GitOps card dates old matrix counts and switches only after validated curr
   vm.runInContext('render(passedCurrentRun)',p.context);
   assert.match(p.nodes.get('current-attempt-stage').textContent,/GITOPS-01 passed/);
   assert.equal(p.nodes.get('current-attempt-status').textContent,'GITOPS-01 passed · verified');
+  assert.match(gitopsCard().children[1].textContent,/Current · 1 transition pass · 2 observations/);
+  assert.match(gitopsCard().children[2].textContent,/GITOPS-01 passed/);
+  assert.match(gitopsCard().children[2].textContent,/original GITOPS-02 v1 remains Blocked/);
+  assert.match(gitopsCard().children[2].textContent,/Availability is Not graded/);
   assert.match(gitopsCard().children[3].textContent,/Current run: 1 transition pass · 2 separate behavior observations/);
   assert.match(gitopsCard().children[3].textContent,/original GITOPS-02 v1 remains blocked/);
   assert.match(gitopsCard().children[3].textContent,/12 other matrix cases unrun/);
@@ -321,4 +325,10 @@ test('GitOps card dates old matrix counts and switches only after validated curr
   assert.match(p.nodes.get('evidence-current-summary').textContent,/10,641 successful and 159 failed requests with 0 missing slots/);
   const case3188=p.nodes.get('tasks').children.find(row=>row.children[0].children[0].textContent.includes('OCPEDGE-3188'));
   assert.match(case3188.children[2].textContent,/GITOPS-01 full-window result Passed/);
+  const case3185=p.nodes.get('tasks').children.find(row=>row.children[0].children[0].textContent.includes('OCPEDGE-3185'));
+  assert.match(case3185.children[2].textContent,/Current run qualified GITOPS-01 and parked the host/);
+  assert.match(case3185.children[2].textContent,/Other operator fixtures and 12 transition-matrix cases remain open/);
+  const case3187=p.nodes.get('tasks').children.find(row=>row.children[0].children[0].textContent.includes('OCPEDGE-3187'));
+  assert.match(case3187.children[2].textContent,/Current GitOps execution delivered/);
+  assert.match(case3187.children[2].textContent,/Original GITOPS-02 v1 remains Blocked/);
 });

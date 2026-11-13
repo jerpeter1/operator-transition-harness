@@ -56,7 +56,11 @@ function tasksRender() {
     const detail = document.createElement('td');
     detail.textContent = progress && task.key === 'OCPEDGE-3184'
       ? 'Current run: 1 GITOPS-01 transition pass, 2 separate behavior observations, and 12 other matrix cases unrun. Original GITOPS-02 v1 remains Blocked; project baseline is incomplete.'
-      : progress && task.key === 'OCPEDGE-3188'
+      : progress && task.key === 'OCPEDGE-3185'
+        ? 'Current run qualified GITOPS-01 and parked the host. Other operator fixtures and 12 transition-matrix cases remain open; the project baseline is incomplete.'
+        : progress && task.key === 'OCPEDGE-3187'
+          ? 'Current GitOps execution delivered: GITOPS-01 passed; GITOPS-02 v2 freshness and GITOPS-03 HA behavior were observed separately. Original GITOPS-02 v1 remains Blocked; broader integration and 12 other cases remain open. Availability is Not graded.'
+          : progress && task.key === 'OCPEDGE-3188'
         ? 'Current GITOPS-01 full-window result Passed at ' + formatTime(progress.terminal.observed_at) +
           '. Separate GITOPS-02 v2 and GITOPS-03 behavior observations remain distinct; original GITOPS-02 v1 remains Blocked. 12 other matrix cases remain unrun.'
         : task.detail;
@@ -69,11 +73,16 @@ function operatorsRender() {
     const card = document.createElement('article');
     const title = document.createElement('h3'); title.textContent = operator.name;
     const pill = document.createElement('span');
-    pill.className = 'pill ' + (operator.fixture_passed ? 'done' : 'amber');
-    pill.textContent = operator.fixture_status;
-    const detail = document.createElement('p'); detail.textContent = operator.detail;
-    const count = document.createElement('div'); count.className = 'count';
     const currentProgress = validatedCurrentGitopsProgress(current);
+    pill.className = 'pill ' + (operator.name === 'GitOps' && currentProgress ? 'blue' : operator.fixture_passed ? 'done' : 'amber');
+    pill.textContent = operator.name === 'GitOps' && currentProgress
+      ? 'Current · 1 transition pass · 2 observations'
+      : operator.fixture_status;
+    const detail = document.createElement('p');
+    detail.textContent = operator.name === 'GitOps' && currentProgress
+      ? 'GITOPS-01 passed. GITOPS-02 v2 freshness and GITOPS-03 HA behavior were observed separately; original GITOPS-02 v1 remains Blocked. Availability is Not graded; the broader project baseline remains incomplete.'
+      : operator.detail;
+    const count = document.createElement('div'); count.className = 'count';
     count.textContent = operator.name === 'GitOps' && currentProgress
       ? 'Current run: 1 transition pass · 2 separate behavior observations · original GITOPS-02 v1 remains blocked · 12 other matrix cases unrun'
       : current.latest_qualification && operator.name === 'GitOps'
