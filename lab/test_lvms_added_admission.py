@@ -25,6 +25,14 @@ class AdmissionScopeTests(unittest.TestCase):
             changed=copy.deepcopy(self.cluster);mutate(changed)
             with self.assertRaises(ValueError):validate_cluster(self.plan,changed)
 
+    def test_api_omitted_false_default_only(self):
+        device_class=self.cluster['spec']['storage']['deviceClasses'][0]
+        device_class.pop('default')
+        validate_cluster(self.plan,self.cluster)
+        for value in (True, None, 0, 'false'):
+            device_class['default']=value
+            with self.assertRaises(ValueError):validate_cluster(self.plan,self.cluster)
+
 
     def test_host_map_recheck_refuses_replaced_backing_and_changed_xml(self):
         from unittest.mock import patch

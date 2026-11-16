@@ -34,7 +34,10 @@ def validate_cluster(plan, cluster):
     classes=cluster['spec']['storage']['deviceClasses'];wanted=expected['spec']['storage']['deviceClasses']
     park.require(len(classes)==len(wanted)==1,'Original singleton class count changed')
     actual=classes[0];wanted=wanted[0]
-    for key in ('name','default','fstype','nodeSelector'):
+    # The API's bool `default,omitempty` serializes false as an absent field.
+    # Only that documented zero value is equivalent; null/true/other types fail.
+    park.require(actual.get('default', False) is False, 'Original singleton default class changed')
+    for key in ('name','fstype','nodeSelector'):
         park.require(actual.get(key)==wanted[key], 'Original singleton safety field changed: '+key)
     park.require(all(actual.get('thinPoolConfig',{}).get(k)==v for k,v in wanted['thinPoolConfig'].items()),
                  'Original singleton thin pool configuration changed')

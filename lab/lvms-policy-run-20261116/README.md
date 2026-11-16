@@ -106,3 +106,37 @@ narrow, expiring connectivity before guest boot; verify retained disk hashes and
 volume identity; and freshly qualify platform, LVMS and independent data reads.
 The first 600 successful observation slots and live process binding must precede
 all added-node resources. Durations will be measured without timing verdicts.
+
+
+## Original LVMS-01 observation and first addition — 22:58 UTC
+
+The resumed initial node passed fresh platform, policy, used-disk identity and
+independent data checks. The original 10,800-second observation started at
+22:21:08.793014 UTC. Its first 600 slots and independent read-only archive passed
+before the first mutation marker and either join ISO existed. The original
+process remains active; this checkpoint does not claim a completed LVMS-01 case.
+
+Both offline join ISOs bind the actual cached CoreOS image, strict live MCS CA,
+rendered machine configuration and approved 197-digest policy. The first added
+guest booted at 22:42:49 UTC. Its client and serving CSRs were separately reviewed
+against the trusted public console key, current guest UUID/boot/kubelet process,
+journal-created request and API identity; the serving review also checked the
+issued client chain. It became Ready at 22:53:29 UTC. Fresh inspection proved its
+separate 10-GiB disk blank and protected 14 existing backings before guarded
+admission to the original singleton. The third guest remains off while the
+platform converges to a healthy two-node prefix.
+
+The admission guard initially refused the API's omitted `default: false` field.
+The pinned Go API declares this boolean with `omitempty`. A separate staged
+controller now accepts only an absent value or literal false and rejects true,
+null and other types. Four focused checks pass. Failed previews wrote no Node
+labels. The active observation source bundle was preserved unchanged.
+
+`lvms_added_probes.py` prepares LVMS-02 only after the original full natural
+observation, independent archive, original volume identity and fresh three-voter
+HA evidence qualify. Each added node gets a separate finite writer and independent
+read-only reader. The second apply revalidates the first probe's raw saved data,
+log, durable witness and volume evidence; consumed platform snapshots require
+hash bindings. Eleven focused controller checks pass. This source has not been
+staged or exercised live; LVMS-02 and LVMS-03 remain Not run. Durations have no
+pass/fail timing threshold.
