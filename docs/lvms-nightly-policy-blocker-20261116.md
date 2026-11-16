@@ -1,6 +1,6 @@
-# LVMS setup blocked by unsigned nightly images
+# LVMS approved nightly policy and successor verification
 
-The first LVMS fresh-SNO setup has not reached Kubernetes bootstrap. The guest's
+The first LVMS fresh-SNO setup did not reach Kubernetes bootstrap. The guest's
 `machine-config-daemon-pull.service` repeatedly rejects the pinned machine-config
 image with “A signature was required, but no signature exists.” No LVMS operator,
 PVC or live case has run; all three cases remain Not run. This is a setup failure,
@@ -12,7 +12,7 @@ neither policy nor trust was weakened to investigate. Read-only diagnosis used
 the exact retained libvirt UUID, a trusted VM-display SSH fingerprint, a matching
 public-key scan and strict SSH. Earlier trust files and private keys are intact.
 
-## Concrete proposal, not authorized or applied
+## Approved scope and preserved proposal
 
 `fixtures/lvms-data/nightly-policy-proposal.json` enumerates **197 exact image
 digests** from the already pinned payload:
@@ -30,25 +30,45 @@ the [containers/image policy specification](https://github.com/containers/image/
 
 The full proposed policy and master MachineConfig are retained privately as
 `lab/private/lvms-full-20261116/exact-digest-policy-proposal.json`; the reviewable
-source and allowlist are in private draft PR4. Both `authorized` and `applied`
-are false. Only the three isolated control-plane guests are proposed targets;
-the AWS host, old guests, credentials and unrelated settings are outside scope.
+source and allowlist are in private draft PR4. On November 16 the user explicitly
+answered **Allow pinned digests** for exactly these 197 digests on the three
+isolated LVMS guests. The original proposal's false authorization/application
+fields are preserved as historical review evidence; a separate owner-only receipt
+records the approval and proposal/policy hashes. The AWS host, old guests,
+credentials and unrelated rules/settings remain outside the exception's scope.
 
-## Required gates after an explicit user decision
+The clean `lvms-full-20261116-policy1` successor uses a separate encrypted pool,
+preserving the failed setup and GitOps pools read-only. Its image built
+successfully, and the actual Agent ISO contains exactly the approved MC. At its
+natural halt, the stopped disk's final-master boot artifact verified with all
+197 exceptions in both effective Ignition policy and full rendered master MC.
+The lifecycle gate was restored to normal before installed-OS startup. Actual
+guest policy-engine and platform qualification remain; all LVMS cases are Not run.
+
+The first verifier refused an empty default `replace.verification` object as an
+active replacement. Its source/refusal were preserved. The corrected v2 checks
+for an actual replacement source and passed seven focused tests. Re-reading the
+same disk produced the same artifact hash and a successful proof; no guest
+configuration was repaired or rewritten during that check.
+
+## Required successor gates
 
 1. Preserve the failed setup's OS disk, NVRAM, source, policy and raw diagnostics.
    Park it cleanly; no forced repair or hidden retry.
-2. On approval, prepare a clean successor fixture with a custom master
+2. Prepare the approved clean successor fixture with a custom master
    MachineConfig containing the complete preserved policy plus exact exceptions.
    Keep the broad disable flag unset.
-3. Before boot, prove that the **outer installed-OS/SNO bootstrap Ignition**
-   contains the exact proposed policy, not merely an extra manifest or
-   encapsulated MachineConfig. Verify the persistent rendered master policy and
-   that both added guests receive the same policy. The manifest alone is not
-   sufficient proof of the Agent/SNO rendering path.
-4. Check an allowed digest and an unlisted digest in the protected repository
-   with the actual policy implementation. Semantic comparison must show no
-   changes outside the enumerated digest keys.
+3. Before the final installed master OS starts, prove that its **resolved outer
+   Ignition** contains the exact approved policy, not merely an extra manifest
+   or emptied encapsulated MC. Verify the full rendered master policy at
+   `/etc/mcs-machine-config-content.json`; the firstboot encapsulated MC
+   intentionally has empty Ignition. Verify the two added guests receive the
+   same persistent master policy. The final SNO config is generated during
+   bootstrap, so the live installer must run first under the inspection gate.
+4. Semantic/byte comparison before activation must show no rule changes outside
+   the enumerated digests. After the final OS starts and before LVMS
+   qualification, check an allowed digest and unlisted digest in the protected
+   repository with the actual guest policy implementation.
 5. Requalify resource/storage admission and the fresh SNO. Record the policy
    exception as authorized fixture configuration before any LVMS baseline.
 
@@ -73,8 +93,32 @@ uses `create single-node-ignition-config`, then
 This is a distinct generation route. Normal MCO behavior alone cannot prove that
 the Agent SNO installed-OS Ignition receives the proposed policy.
 
-The actual BIP/host artifacts and installed-OS outer Ignition must therefore be
-inspected before any successor boot. Extra-manifest presence is insufficient.
-Approval of the exact-digest scope would permit pursuing that narrow mechanism;
-it would not establish that the mechanism already works. No exception has been
-authorized or applied, and no approved artifact or successful live case exists.
+The exact installer path is now located: custom `openshift/*.yaml` manifests
+feed bootstrap MCC; BIP fetches local MCS `original-master.ign`, and its
+[master-update template](https://github.com/openshift/installer/blob/970dca4c46db1c163cec79146dd6e4b3de0b6b5c/data/data/bootstrap/bootstrap-in-place/files/opt/openshift/bootstrap-in-place/master-update.fcc#L4)
+merges that into `master.ign`, which
+[coreos-installer consumes before a normal reboot](https://github.com/openshift/installer/blob/970dca4c46db1c163cec79146dd6e4b3de0b6b5c/data/data/bootstrap/bootstrap-in-place/files/usr/local/bin/install-to-disk.sh.template#L18).
+The failed guest's bootkube unit has the final post-BIP description from that
+template. This confirms the observed failure was final OS firstboot, not the
+initial bootstrap environment.
+
+## Declared pre-baseline inspection intervention
+
+For the successor's initial SNO only, set libvirt `on_reboot` and `on_crash` to
+`destroy`, leaving `on_poweroff=destroy` and all hardware unchanged. The pinned
+final installation's normal reboot then leaves the VM off before installed-OS
+startup. Observe the actual lifecycle event, classify any earlier halt, and
+inspect only the stopped successor disk with `guestfish --ro`. Do not open a
+running successor disk. Earlier Agent transitions are not assumed identical.
+
+`lab/lvms_policy_artifact.py` resolves embedded data-URL Ignition merges and
+checks the exact policy, preserved rules, full rendered master MC and final
+post-reboot bootkube unit. External unresolved configuration, conflicting policy
+files or missing evidence block progression. Restore original reboot/crash
+`restart` behavior only after that proof, before starting the final OS and before
+any baseline. No guest OS service, permission or broad-policy flag is changed.
+Record this as a setup intervention, separately from baseline results. The
+setup source snapshot is in `lab/lvms-policy-run-20261116/`.
+
+Approval and a verified ISO extra manifest are not successful installed-OS or
+LVMS results; actual final artifact and runtime evidence remain required.

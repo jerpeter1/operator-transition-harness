@@ -2,10 +2,11 @@
 
 The immutable [release candidate](release-candidate.json) and
 [execution plan](../../docs/lvms-execution-plan-20261116.md) bind the next
-exploratory fixture. Setup is stopped at the unsigned-image signature gate; the
-exact-197-digest exception is pending explicit approval and remains unapplied.
-All LVMS cases remain **Not run**. The user selected duration measurement
-without a timing verdict.
+exploratory fixture. The user approved only the exact197digest exception on
+three isolated LVMS guests. The clean successor's Agent extra manifest and final
+installed-OS boot policy are verified. The setup gate was restored before that OS
+started; runtime policy-engine and platform proof remain required. All LVMS cases remain **Not run**. The user selected duration
+measurement without a timing verdict.
 
 `lab/lvms_data_probe.py` is a Python standard-library-only, bounded workload
 and independent verifier for an LVMS PVC continuity exercise. It needs no root

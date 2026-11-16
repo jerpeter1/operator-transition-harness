@@ -129,10 +129,11 @@ LVMS is the next selected operator. The [November 16 readiness packet](docs/lvms
 documents the disk-isolation gates and durable workload contract. Its offline
 `lab/check_lvms_devices.py` checks supplied device evidence only. The
 [LVMS execution plan](docs/lvms-execution-plan-20261116.md) binds an immutable
-release candidate and durable-data fixture. The fresh-SNO setup is stopped
-before Kubernetes bootstrap because the pinned machine-config image lacked a
-required signature. The proposed exception for exactly 197 image digests is
-pending explicit approval and remains unapplied. All three
+release candidate and durable-data fixture. The first setup's unsigned-image
+failure is preserved. The user approved exactly197digest exceptions only on the
+three isolated LVMS guests. The clean successor's actual final-master boot policy
+is verified, and normal reboot behavior was restored before its installed OS
+started. Runtime policy-engine and platform qualification remain required. All three
 LVMS live cases remain **Not run**. The primary LVMS-01 contract uses an
 external fixed-clock 10,800-second observer against a restart-tolerant PVC HTTP
 service; finite writer probes are reserved for separate short post-case checks.

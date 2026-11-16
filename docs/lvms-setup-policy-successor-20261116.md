@@ -1,0 +1,60 @@
+# Approved LVMS successor setup — November 16
+
+The unsigned nightly component blocked final-master firstboot in the original
+setup. The user approved exceptions for only the 197 pinned payload digests on
+the three isolated LVMS guests. The historical proposal remains unchanged;
+owner-only approval and execution receipts bind its exact bytes and policy hash.
+No broad experimental bypass, registry credential change or extra signature
+exception was introduced.
+
+A clean successor uses separate encrypted storage on the same smaller host.
+The failed setup and prior GitOps disks/NVRAM remain preserved, with both pools
+mounted read-only. Retained CPU, memory, UUID and NIC identities remain bound.
+The native four-hour timer is unchanged. Only the initial guest has booted.
+
+The Agent image built successfully, and its actual extra manifest matched the
+approved MC. A declared lifecycle inspection gate stopped the VM on a natural
+guest-requested shutdown before final-master startup. Read-only boot-disk
+inspection verified the same complete approved policy in effective Ignition and
+`/etc/mcs-machine-config-content.json`. The artifact hash is
+`94294720470158011284f89966598983b4e22c1c80cb003da61a66758e2c86f1`, policy hash
+`ff6c1d618a2f5cef9b5e3b41ebff031391e8ded762f4631ca313c659d537234f`.
+Normal reboot/crash behavior was restored before final OS boot.
+
+The first verifier refused a default empty replacement resource. Its refusal
+and v1 source were preserved. The corrected verifier checks for an actual source,
+still refuses unresolved replacement/external configuration, and passes seven
+focused checks including that production shape. The repeated read had the same
+artifact hash; no guest configuration or disk data was rewritten to obtain proof.
+
+The isolated API proxy still trusted the previous cluster's public CA. A direct
+API request verified the current installer CA, canonical TLS server name and
+pinned release. Rebinding only that public-CA file preserved its prior bytes,
+configuration bytes, owner and mode. The proxy reload restored canonical access
+with required TLS verification. This pre-baseline setup intervention is separate
+from operator results. Other signature rules and the original proxy are unchanged.
+
+The installed OS has started cluster services, and the same bounded installer
+waiter is following it. This is **not** a completed SNO qualification or an LVMS
+result. Actual guest engine positive/unlisted checks, full platform/exact-etcd
+qualification, LVMS setup, all three cases, audit, reporting and clean parking
+remain required. No data observation or topology mutation has begun. The user
+contract measures durations without timing verdicts.
+
+Setup source is in `lab/lvms-policy-run-20261116/`; credentials, raw boot configs,
+keys, approval inputs and raw evidence remain private. No merge requested.
+
+A completed online hypervisor backup of the new initial OS disk enabled read-only
+extraction of its SSH public host key. The backup did not pause/restart the guest,
+pivot its disk or change its source/configuration. Strict SSH then matched the
+expected hardware UUID and boot ID, and verified the actual policy hash above.
+Only the public key was extracted; the temporary backup and raw diagnostics stay
+private on the owned encrypted pool. Prior disks were untouched.
+
+The guest then exposed a separate setup omission: finite bridge access had not
+been restored after the host restart. Only initial-node /32 to private-bridge /32
+TCP 6443 and 22623 runtime rules were added, expiring before the stop deadline;
+permanent rules were unchanged. The guest reached the API and registered naturally
+without restart. Native bootstrap approved its CSRs. At 19:01 UTC the node was
+still NotReady while platform/network startup continued. These are setup
+interventions, separate from all three LVMS cases, which remain Not run.

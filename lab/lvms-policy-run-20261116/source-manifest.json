@@ -1,0 +1,36 @@
+{
+  "scope": "Source snapshot for approved policy successor preparation; excludes all credentials, private configurations and raw evidence",
+  "run": "lvms-full-20261116-policy1",
+  "files_sha256": {
+    "begin-diagnostic-backup.py": "10b6f7c8d37304187d1d5eb3f45c2277c7562e917ec5e495ee5006231c6d68be",
+    "bind-current-api-ca.py": "a5e6c75a8c740b3d659df68f1fc7d0641ea092bbc993abcbb9625dabf5bfbf81",
+    "bind-key-from-backup.py": "7a9dddeeab924b35b76d896865ca2f60b24bd6825b822d907f543df4e7c1ca64",
+    "boot-under-inspection-gate.py": "331468fa0dcfb8203dc006a87b0175d904c370a1225c17967325da5ef09d056d",
+    "boot_policy_sno.py": "8965384117cd3193b15c9b81004787af20007c553a39f6edcbe93369a351280a",
+    "build_policy_image.py": "a72610a69cc7822408b59adbb5fc6d27ecea49de31c118a21a14126925be5e50",
+    "capture-console.py": "ab14bc8f55a75cec65edab9bd1c8028dd8d3680af170f472e8bc7af7000c09f1",
+    "find-unlisted-child.py": "d58273c90ef24fec22ebcf75aa94cd84e09a2f691b317f4099e543543686d274",
+    "follow-install-and-qualify.py": "05ba6eb59f2f44fb27f141e0c90f86933f6ef6fd4e36c6b6d10223db355ff006",
+    "inspect-authenticated-image-manifest.py": "b2342df797a3669889386f3927ce0ce6e4829bf531f42f00bfc42b79a64b6870",
+    "inspect-policy-engine-tools.py": "c0ebfce56fe23604a3d65f5e4504fcb40688f4b57016b7d28e800d0f65fb4f21",
+    "inspect-repository-tags.py": "a5da5d67a56e58bb3365cfe1b4633eda5d13af3c68b6cb20725d4b81f2162c96",
+    "inspect-stopped-boot-v2.py": "5b2f5bfec49e092eed85222f29565fb01b4ad59b53dc7a06ce5f4ff5bd347453",
+    "inspect-stopped-boot.py": "642b7a696c297726f532d25b79a1d87589f7f34d90031f9d4b9f21d4dbb75c7a",
+    "launch-install-wait.py": "1dc016a1acb20dc5fc5895a98a807a12f810ea2874f5ae4865036bc045052f8c",
+    "lvms_policy_artifact_v1.py": "fe977b0ba354ec7d3c9566aa8a192839f1048c33d1cd264fdac22cd697ef4b79",
+    "prepare-successor.py": "5774f089d5ee35ab9b8933e3b747aadad51cb4294e8a73db24184be3cd2495b3",
+    "remote.py": "460a704f49c994b218f930cfde4ccfc3869768f46b4d199ce21126fe38ec0f3a",
+    "restore-bounded-connectivity.py": "9483d434e3e671733e69d14ee36b6f0b623bf5245ea85146709dc8893793d883",
+    "stage-and-build-policy.py": "bf9213dcaa878dc937ae7f7fff0aecd00616da6c9c85ccee4d59272458464585",
+    "stage-verifier-v2.py": "bdd4703706ad9ff0f280dbf775f59195c5d86723cc902c03c4f2b0fbfc09d2a1",
+    "start-and-inspect.py": "4c95132ab634c77458ff0e71e10e4bcdfe046c87f911226417e51c226c18b64a",
+    "start-verified-final-os.py": "9730d186f44c93d25fcf33cd48e857449d9c2b589a313422de1050d77bb6ccb2",
+    "watch-natural-halt.py": "2f4e89a83503b2edfdf699af9865df25eed28ac7312d327f64b85bf31c310939"
+  },
+  "external_modules_sha256": {
+    "lvms_policy_artifact.py": "f24556ae880eb1ce851cc9b214725585b84d66b8b7883d021c620fbd720cadb1",
+    "lvms_setup_reboot_gate.py": "36eec94af07c0b669e8b52c8b45bbc082d4e6a9befdd51f3c7f6dcb7ba94e031",
+    "lvms_wait_install.py": "ce43a924566de72a3d63cddb228d55f007279a2af138b1d39d6797b08bcae41b",
+    "lvms_platform_capture.py": "93aecebb1dca37148c165e8c6fd6f77e146f4d5c373b350163aa4a9248d357d3"
+  }
+}

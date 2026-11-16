@@ -1,10 +1,12 @@
 # LVMS exploratory qualification execution plan
 
-Current setup is blocked by an unsigned nightly image and is cleanly stopped.
-See the [exact-digest policy proposal](lvms-nightly-policy-blocker-20261116.md).
-The proposed exception for the exact 197 image digests is pending explicit
-approval and is not authorized or applied. No LVMS operator or application has
-run; all three live cases are **Not run**.
+The first unsigned-image-blocked setup is preserved. The user approved only the
+197 pinned-digest exceptions on the three isolated LVMS guests. The clean
+successor's Agent manifest and actual final-master boot policy are verified. Its
+[declared pre-finalboot inspection gate](lvms-nightly-policy-blocker-20261116.md)
+was restored to normal before final OS startup. Runtime policy-engine and
+platform qualification remain required. No LVMS
+operator/application case has run; all three live cases are **Not run**.
 
 The active user goal is to bring LVMS to the same exploratory qualification and
 testing completeness as GitOps. This requires actual LVMS-01 continuity across
