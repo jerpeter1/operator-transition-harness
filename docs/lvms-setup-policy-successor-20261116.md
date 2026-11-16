@@ -36,7 +36,7 @@ from operator results. Other signature rules and the original proxy are unchange
 
 The installed OS has started cluster services, and the same bounded installer
 waiter is following it. This is **not** a completed SNO qualification or an LVMS
-result. Actual guest engine positive/unlisted checks, full platform/exact-etcd
+result. Actual guest engine checks are now confirmed below. Full platform/exact-etcd
 qualification, LVMS setup, all three cases, audit, reporting and clean parking
 remain required. No data observation or topology mutation has begun. The user
 contract measures durations without timing verdicts.
@@ -58,3 +58,31 @@ permanent rules were unchanged. The guest reached the API and registered natural
 without restart. Native bootstrap approved its CSRs. At 19:01 UTC the node was
 still NotReady while platform/network startup continued. These are setup
 interventions, separate from all three LVMS cases, which remain Not run.
+
+The actual guest engine accepted the approved MCO digest (exit 0, 1.816 seconds)
+and rejected an existing unlisted OCI signature-storage image manifest because
+no signature existed (exit 125, 0.995 seconds). Registry manifest bytes were
+independently fetched and content-digest checked first; this was not a nonexistent
+reference/404 test. Neither image was executed, and policy hash/guest boot remained
+unchanged. The original classifier missed the exact error wording; its false
+summary and raw outputs remain preserved, with a separate corrected classification
+that did not replay either pull. A broad repository metadata query timed out; a
+bounded two-tag lookup supplied the immutable negative reference.
+
+The original native install wait ended with exit 6 at its internal 40-minute
+initialize limit, which spanned the connection outage. That result is preserved.
+A separately bound native read-only wait follows the same running installation,
+without restarting it. The node became Ready; database/static-pod replacement
+and internal certificate errors then resolved naturally. At 19:26 UTC a direct
+database capture showed exactly one expected member and one healthy endpoint;
+overall platform convergence remained incomplete.
+
+Prepared storage orchestration remains unexecuted: the disk helper can select an
+independent successful native followup receipt without overwriting the first;
+eight focused checks cover alternate receipt identity/failure/path guards. The
+new pure inventory composer and eight focused checks bind independently captured
+host volume/file/domain identities to guest blankness, actual root filesystem,
+protected aliases, timestamps and boot identity. Optical media are permitted; a
+third disk, root alias or /boot-only root claim fails. The run collector preserves
+unique raw captures. Guarded OLM creation and exact-plan approval are staged source
+only; no operator installation, data disk attachment or LVMS case is claimed.

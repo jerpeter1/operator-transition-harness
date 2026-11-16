@@ -1,9 +1,14 @@
 from pathlib import Path
+import hashlib
+import json
+import tempfile
 import sys
 import unittest
 
-sys.path.insert(0, str(Path(__file__).parent / 'fresh-retained-run'))
-from lvms_attach_sno_disk import disk_xml, validate_initial_domain
+sys.path.insert(0, str(Path(__file__).parent))
+sys.path.insert(1, str(Path(__file__).parent / 'fresh-retained-run'))
+from lvms_attach_sno_disk import (disk_xml, validate_initial_domain,
+                                  validate_install_wait_receipt)
 
 
 class TestDiskAttachmentGuards(unittest.TestCase):
@@ -35,6 +40,67 @@ class TestDiskAttachmentGuards(unittest.TestCase):
             disk_xml(dict(self.node, hostname='master-1'), '/owned/pool')
         with self.assertRaises(ValueError):
             disk_xml(self.node, '/unrelated/pool')
+
+
+class TestInstallWaitReceipt(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.state = Path(self.temp.name)
+        self.command = [
+            '/home/ec2-user/openshift-metal3/dev-scripts/ocp/ostest/openshift-install',
+            'agent', 'wait-for', 'install-complete', '--dir', str(self.state.resolve() / 'install'),
+            '--log-level', 'debug']
+        self.original_bytes = b'{"exit": 6, "scope": "original native wait"}\n'
+        (self.state / 'install-wait-result.json').write_bytes(self.original_bytes)
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def write_alternate(self, *, exit_code=0, command=None):
+        data = {'exit': exit_code, 'command': self.command if command is None else command}
+        raw = json.dumps(data, sort_keys=True).encode() + b'\n'
+        (self.state / 'install-followup-01-result.json').write_bytes(raw)
+        return raw
+
+    def test_valid_alternate_native_success_is_bound_and_original_unchanged(self):
+        raw = self.write_alternate()
+        result = validate_install_wait_receipt(self.state, 'install-followup-01-result.json')
+        self.assertEqual(result, {'file': 'install-followup-01-result.json',
+                                  'sha256': hashlib.sha256(raw).hexdigest()})
+        self.assertEqual((self.state / 'install-wait-result.json').read_bytes(), self.original_bytes)
+
+    def test_failed_alternate_is_denied(self):
+        self.write_alternate(exit_code=1)
+        with self.assertRaisesRegex(ValueError, 'has not succeeded'):
+            validate_install_wait_receipt(self.state, 'install-followup-01-result.json')
+
+    def test_wrong_command_or_nested_receipt_is_denied(self):
+        self.write_alternate(command=self.command[:-1] + ['--log-level', 'info'])
+        with self.assertRaisesRegex(ValueError, 'exact native'):
+            validate_install_wait_receipt(self.state, 'install-followup-01-result.json')
+        nested = self.state / 'nested'
+        nested.mkdir()
+        (nested / 'wait.json').write_text('{"exit": 0}')
+        with self.assertRaisesRegex(ValueError, 'filename directly'):
+            validate_install_wait_receipt(self.state, 'nested/wait.json')
+
+    def test_symlink_and_path_escape_are_denied(self):
+        outside = self.state.parent / 'outside-install-wait.json'
+        outside.write_text('{"exit": 0}')
+        try:
+            (self.state / 'linked-wait.json').symlink_to(outside)
+            with self.assertRaisesRegex(ValueError, 'symlink'):
+                validate_install_wait_receipt(self.state, 'linked-wait.json')
+        finally:
+            outside.unlink(missing_ok=True)
+        with self.assertRaisesRegex(ValueError, 'filename directly'):
+            validate_install_wait_receipt(self.state, '../outside-install-wait.json')
+
+    def test_default_receipt_behavior_stays_exit_zero(self):
+        (self.state / 'install-wait-result.json').write_text('{"exit": 0}')
+        selected = validate_install_wait_receipt(self.state)
+        self.assertEqual(selected['file'], 'install-wait-result.json')
+        self.assertEqual(selected['sha256'], hashlib.sha256(b'{"exit": 0}').hexdigest())
 
 
 if __name__ == '__main__':

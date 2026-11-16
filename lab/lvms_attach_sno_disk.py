@@ -11,6 +11,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import stat
 import subprocess
 import xml.etree.ElementTree as ET
 
@@ -70,9 +71,61 @@ def save(path, value):
     os.close(directory)
 
 
+def validate_install_wait_receipt(state_dir, selected_name='install-wait-result.json'):
+    """Validate the default install receipt or a separately preserved native wait."""
+    base = Path(state_dir).resolve()
+    default_name = 'install-wait-result.json'
+
+    def read_receipt(name):
+        require(isinstance(name, str) and name not in ('', '.', '..') and
+                not Path(name).is_absolute() and len(Path(name).parts) == 1 and
+                Path(name).name == name,
+                'Install wait receipt must be a filename directly inside state-dir')
+        directory_fd = os.open(base, os.O_RDONLY | getattr(os, 'O_DIRECTORY', 0))
+        try:
+            try:
+                fd = os.open(name, os.O_RDONLY | getattr(os, 'O_NOFOLLOW', 0), dir_fd=directory_fd)
+            except OSError as exc:
+                raise ValueError('Install wait receipt is missing or is a symlink') from exc
+            try:
+                metadata = os.fstat(fd)
+                require(stat.S_ISREG(metadata.st_mode), 'Install wait receipt must be a plain file')
+                with os.fdopen(fd, 'rb', closefd=False) as stream:
+                    raw = stream.read()
+            finally:
+                os.close(fd)
+        finally:
+            os.close(directory_fd)
+        try:
+            value = json.loads(raw)
+        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+            raise ValueError('Install wait receipt must contain valid JSON') from exc
+        require(isinstance(value, dict), 'Install wait receipt must be a JSON object')
+        return value, hashlib.sha256(raw).hexdigest()
+
+    if selected_name == default_name:
+        receipt, digest = read_receipt(default_name)
+        require(receipt.get('exit') == 0, 'Installation waiter has not succeeded')
+    else:
+        # Preserve the original native-wait receipt and allow its nonzero result;
+        # the selected follow-up must independently prove the exact native wait.
+        read_receipt(default_name)
+        receipt, digest = read_receipt(selected_name)
+        expected_command = [
+            '/home/ec2-user/openshift-metal3/dev-scripts/ocp/ostest/openshift-install',
+            'agent', 'wait-for', 'install-complete', '--dir', str(base / 'install'),
+            '--log-level', 'debug']
+        require(receipt.get('exit') == 0, 'Selected native installation waiter has not succeeded')
+        require(receipt.get('command') == expected_command,
+                'Selected receipt does not bind the exact native installation wait command')
+    return {'file': selected_name, 'sha256': digest}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--state-dir', type=Path, required=True)
+    parser.add_argument('--install-wait-result', default='install-wait-result.json',
+                        help='Successful wait receipt filename inside state-dir; alternate receipts must bind the exact native install wait')
     parser.add_argument('--apply', action='store_true')
     args = parser.parse_args()
     os.umask(0o077)
@@ -81,8 +134,7 @@ def main():
     require(base == Path('/home/ec2-user') / plan['run'] and plan['run'].startswith('lvms-full-'),
             'Unexpected LVMS setup context')
     require(not (base / 'first-mutation.json').exists(), 'SNO setup cannot change an active transition')
-    require(json.loads((base / 'install-wait-result.json').read_text())['exit'] == 0,
-            'Installation waiter has not succeeded')
+    wait_receipt = validate_install_wait_receipt(base, args.install_wait_result)
     qualification = json.loads((base / 'sno-platform-qualified.json').read_text())
     age = (dt.datetime.now(dt.timezone.utc) - dt.datetime.fromisoformat(qualification['observed_utc'])).total_seconds()
     require(qualification['snapshot_prerequisites_pass'] is True and 0 <= age <= 300,
@@ -110,6 +162,8 @@ def main():
     preview = {'run': plan['run'], 'node': node['hostname'], 'guest_uuid': node['uuid'],
                'path': path, 'serial': 'lvms-master-0-data', 'size_gib': 10,
                'guest_path': '/dev/disk/by-id/virtio-lvms-master-0-data',
+               'install_wait_result_file': wait_receipt['file'],
+               'install_wait_result_sha256': wait_receipt['sha256'],
                'root_xml_sha256': hashlib.sha256(original_xml.encode()).hexdigest()}
     if not args.apply:
         print(json.dumps(dict(preview, mutation=False)))

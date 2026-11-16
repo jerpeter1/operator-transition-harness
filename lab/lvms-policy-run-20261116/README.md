@@ -57,3 +57,11 @@ permanent rules were unchanged. The guest reached the API and registered natural
 without restart. Native bootstrap approved its CSRs. At 19:01 UTC the node was
 still NotReady while platform/network startup continued. These are setup
 interventions, separate from all three LVMS cases, which remain Not run.
+
+Runtime continuation source now preserves the initial native wait timeout and
+follows the same installation separately. Positive and unlisted-unsigned OCI
+engine checks completed, with raw outputs private and a corrected phrase-only
+classification receipt. `attach-initial-lvms-disk.py`,
+`capture-initial-disk-inventory.py` and `lvms-olm-setup.py` are prepared guarded
+next steps, still unexecuted at this checkpoint. Pure device/selected-wait receipt
+checks each pass eight focused tests. All three LVMS cases remain Not run.
