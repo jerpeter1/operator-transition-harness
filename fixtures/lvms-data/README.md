@@ -80,6 +80,13 @@ snapshot/witness hashes and captured high-water count. Fetch errors and receipt
 timestamps must be retained by the controller. An ingestion receipt does not
 prove that a full observation window completed.
 
+Pod logs combine stdout and stderr. A valid final `writer_finished` receipt is
+retained separately from acknowledged records; it must match the run/count and
+be last. Unexpected I/O error records are refused and their original log snapshot
+must remain in diagnostics. The renderer includes an independent read-only
+reader on the same local volume so the file can still be checked after the
+finite writer container exits.
+
 `lab/render_lvms_fixture.py` renders an explicit-device LVMCluster, immutable
 probe ConfigMap, 1-GiB PVC and immutable-image restricted writer Pod. It never
 applies resources. Verify the actual installed CRD, generated storage class,

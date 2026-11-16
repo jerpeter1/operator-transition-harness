@@ -12,8 +12,9 @@ class FixtureTests(unittest.TestCase):
         return render(**args)
 
     def test_fixture_is_pinned_and_restricted_without_preassigned_node(self):
-        objects = {o['kind']: o for o in self.render()['items']}
-        pod = objects['Pod']['spec']
+        fixture = self.render()
+        objects = {o['kind']: o for o in fixture['items'] if o['kind'] != 'Pod'}
+        pod = next(o['spec'] for o in fixture['items'] if o['metadata']['name'] == 'lvms-writer')
         self.assertNotIn('nodeName', pod)
         self.assertEqual(pod['restartPolicy'], 'Never')
         self.assertFalse(pod['automountServiceAccountToken'])
@@ -27,6 +28,15 @@ class FixtureTests(unittest.TestCase):
         self.assertFalse(device['deviceSelector']['forceWipeDevicesAndDestroyAllData'])
         self.assertNotIn('paths', device['deviceSelector'])
         self.assertTrue(objects['ConfigMap']['immutable'])
+
+    def test_independent_reader_mounts_same_claim_read_only_after_writer_exits(self):
+        fixture = self.render()
+        reader = next(o['spec'] for o in fixture['items'] if o['metadata']['name'] == 'lvms-reader')
+        self.assertEqual(reader['volumes'][0]['persistentVolumeClaim']['claimName'], 'continuity')
+        self.assertTrue(reader['volumes'][0]['persistentVolumeClaim']['readOnly'])
+        self.assertTrue(reader['containers'][0]['volumeMounts'][0]['readOnly'])
+        self.assertEqual(reader['nodeSelector'], {'kubernetes.io/hostname': 'master-0'})
+        self.assertEqual(reader['restartPolicy'], 'Never')
 
     def test_ambiguous_disk_names_or_nodes_are_rejected(self):
         for kwargs in ({'device_paths': ['/dev/sda'] * 3},

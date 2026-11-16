@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Render an explicitly pinned, restricted LVMS test workload; never apply it."""
 import argparse
+import copy
 import hashlib
 import json
 from pathlib import Path
@@ -70,6 +71,17 @@ def render(run_id, hostnames, device_paths, duration, source):
                   'volumes': [{'name': 'data', 'persistentVolumeClaim': {'claimName': 'continuity'}},
                               {'name': 'probe', 'configMap': {'name': 'lvms-probe-' + run_id}}]}}
     ]
+    # An independently running reader keeps a read-only mount available after
+    # the finite writer terminates. It never restarts or edits the writer file.
+    reader = copy.deepcopy(items[-1])
+    reader['metadata']['name'] = 'lvms-reader'
+    reader['metadata']['labels']['app'] = 'lvms-reader'
+    container = reader['spec']['containers'][0]
+    container['name'] = 'reader'
+    container['command'] = ['python3', '-u', '-c', 'import time; time.sleep(14400)']
+    container['volumeMounts'][0]['readOnly'] = True
+    reader['spec']['volumes'][0]['persistentVolumeClaim']['readOnly'] = True
+    items.append(reader)
     return {'apiVersion': 'v1', 'kind': 'List', 'items': items}
 
 

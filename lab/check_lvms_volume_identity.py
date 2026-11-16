@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Offline consistency check for LVMS PVC/PV/StorageClass/consumer identity.
 
-Input captures are normalized Kubernetes API dictionaries. This checker only
+Input captures are normalized Kubernetes API dictionaries. The pinned LVMS
+source uses topology.topolvm.io/node, whose value is the Kubernetes node name. This checker only
 assesses volume identity and placement evidence; it does not attest capture
 provenance, data durability, a transition, or an LVMS case result.
 
@@ -20,7 +21,7 @@ import sys
 
 CONTRACT_SCHEMA = "lvms-volume-identity-contract-v1"
 CAPTURE_SCHEMA = "lvms-volume-identity-capture-v1"
-HOSTNAME_KEY = "kubernetes.io/hostname"
+TOPOLOGY_KEY = "topology.topolvm.io/node"
 MISSING = object()
 
 
@@ -37,12 +38,12 @@ def capture_example():
                "spec": {"storageClassName": "sc", "accessModes": ["ReadWriteOnce"],
                         "volumeMode": "Filesystem",
                         "claimRef": {"namespace": "ns", "name": "claim", "uid": "..."},
-                        "csi": {"driver": "csi.example", "volumeHandle": "..."},
+                        "csi": {"driver": "topolvm.io", "volumeHandle": "..."},
                         "nodeAffinity": {"required": {"nodeSelectorTerms": [
-                            {"matchExpressions": [{"key": HOSTNAME_KEY, "operator": "In",
+                            {"matchExpressions": [{"key": TOPOLOGY_KEY, "operator": "In",
                                                    "values": ["sno"]}]}]}}}},
         "storage_class": {"metadata": {"name": "sc", "uid": "..."},
-                          "spec": {"provisioner": "csi.example"}},
+                          "spec": {"provisioner": "topolvm.io"}},
         "pod": {"metadata": {"namespace": "ns", "name": "consumer", "uid": "..."},
                 "status": {"phase": "Running", "conditions": [
                     {"type": "Ready", "status": "True"}]},
@@ -109,14 +110,14 @@ class Evidence:
             self.fail(f"{label}: expected {expected!r}, observed {actual!r}")
 
 
-def hostname_term_accepts(term, node):
+def node_term_accepts(term, node):
     """Return True only when a required term constrains hostname to this node."""
     expressions = term.get("matchExpressions", []) if isinstance(term, dict) else []
     if not isinstance(expressions, list):
         return None
     if any(not isinstance(expression, dict) for expression in expressions):
         return None
-    constraints = [e for e in expressions if isinstance(e, dict) and e.get("key") == HOSTNAME_KEY]
+    constraints = [e for e in expressions if isinstance(e, dict) and e.get("key") == TOPOLOGY_KEY]
     if not constraints:
         return False
     # Require every alternative selector term to narrow the hostname to this
@@ -173,7 +174,7 @@ def validate_affinity(evidence, affinity, initial_node, label):
     # prevents a broad alternative term from allowing the local volume elsewhere.
     well_formed = True
     for index, term in enumerate(terms):
-        accepted = hostname_term_accepts(term, initial_node)
+        accepted = node_term_accepts(term, initial_node)
         if accepted is None:
             evidence.block(f"{label} nodeAffinity term {index}: malformed hostname constraint")
             well_formed = False
@@ -241,7 +242,7 @@ def validate_capture(contract, capture, label, ev):
     csi = get(capture, "pv", "spec", "csi")
     driver = get(csi, "driver")
     handle = get(csi, "volumeHandle")
-    ev.require(driver, f"{label} CSI driver")
+    ev.exact(driver, "topolvm.io", f"{label} CSI driver")
     ev.require(handle, f"{label} CSI volumeHandle")
     affinity = get(capture, "pv", "spec", "nodeAffinity")
     affinity_well_formed = validate_affinity(ev, affinity, initial_node, label)

@@ -53,6 +53,22 @@ class WitnessTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             ingest(self.raw(self.acks), alias, 'case')
 
+    def test_normal_pod_log_completion_is_retained_separately_from_acknowledgements(self):
+        terminal = {'event': 'writer_finished', 'run_id': 'case', 'records': 3,
+                    'finished_at': '2026-11-16T19:00:00Z'}
+        result = ingest(self.raw(self.acks + [terminal]), self.output, 'case')
+        self.assertEqual(result['writer_finished'], terminal)
+        self.assertEqual(result['acknowledged_high_water'], 3)
+        self.assertEqual(len(self.output.read_bytes().splitlines()), 3)
+
+    def test_io_error_or_false_completion_in_pod_logs_is_not_silently_accepted(self):
+        for event in ({'event': 'io_error', 'error': 'disk failure'},
+                      {'event': 'writer_finished', 'run_id': 'case', 'records': 4,
+                       'finished_at': '2026-11-16T19:00:00Z'}):
+            with self.subTest(event=event), self.assertRaises(ValueError):
+                ingest(self.raw(self.acks + [event]), self.output, 'case')
+            self.assertFalse(self.output.exists())
+
 
 if __name__ == '__main__':
     unittest.main()

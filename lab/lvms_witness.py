@@ -28,20 +28,33 @@ def validate_ack(ack, run_id, sequence):
         raise ValueError('Acknowledgement timestamp has no timezone')
 
 
-def decode(raw, run_id):
+def decode(raw, run_id, *, terminal_allowed=False):
     if raw and not raw.endswith(b'\n'):
         raise ValueError('Truncated acknowledgement snapshot')
     result = []
-    for index, line in enumerate(raw.splitlines(), 1):
+    terminal = None
+    lines = raw.splitlines()
+    for index, line in enumerate(lines, 1):
         ack = json.loads(line)
+        # Pod logs combine stdout and stderr. The normal writer termination
+        # receipt goes to stderr; retain it separately without inventing an ack.
+        if isinstance(ack, dict) and ack.get('event') == 'writer_finished' and terminal_allowed:
+            if (index != len(lines) or ack.get('run_id') != run_id or
+                    type(ack.get('records')) is not int or ack['records'] != len(result)):
+                raise ValueError('Writer completion receipt differs from captured acknowledgements')
+            stamp = dt.datetime.fromisoformat(ack['finished_at'].replace('Z', '+00:00'))
+            if stamp.utcoffset() is None:
+                raise ValueError('Writer completion timestamp has no timezone')
+            terminal = ack
+            continue
         validate_ack(ack, run_id, index)
         result.append(ack)
-    return result
+    return (result, terminal) if terminal_allowed else result
 
 
 def ingest(snapshot, witness, run_id):
     witness = Path(witness)
-    incoming = decode(snapshot, run_id)
+    incoming, terminal = decode(snapshot, run_id, terminal_allowed=True)
     if not incoming:
         raise ValueError('Empty acknowledgement snapshot')
     if witness.is_symlink():
@@ -76,6 +89,7 @@ def ingest(snapshot, witness, run_id):
             'acknowledged_high_water': len(incoming), 'new_records': len(incoming) - len(existing),
             'witness_sha256': hashlib.sha256(raw).hexdigest(),
             'source_snapshot_sha256': hashlib.sha256(snapshot).hexdigest(),
+            'writer_finished': terminal,
             'scope': 'Durable captured acknowledgements only; workload window completeness is separate'}
 
 

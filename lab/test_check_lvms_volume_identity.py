@@ -25,12 +25,12 @@ class VolumeIdentityTests(unittest.TestCase):
                                "spec": {"storageClassName": "lvms-local",
                                         "accessModes": ["ReadWriteOnce"], "volumeMode": "Filesystem",
                                         "claimRef": {"namespace": "storage", "name": "data", "uid": "pvc-uid-1"},
-                                        "csi": {"driver": "csi.example.test", "volumeHandle": "handle-abc"},
+                                        "csi": {"driver": "topolvm.io", "volumeHandle": "handle-abc"},
                                         "nodeAffinity": {"required": {"nodeSelectorTerms": [
-                                            {"matchExpressions": [{"key": "kubernetes.io/hostname",
+                                            {"matchExpressions": [{"key": "topology.topolvm.io/node",
                                                                    "operator": "In", "values": ["sno-0"]}]}]}}}},
                         "storage_class": {"metadata": {"name": "lvms-local", "uid": "sc-uid-1"},
-                                          "spec": {"provisioner": "csi.example.test"}},
+                                          "spec": {"provisioner": "topolvm.io"}},
                         "pod": {"metadata": {"namespace": "storage", "name": "consumer", "uid": "pod-uid-1"},
                                 "status": {"phase": "Running", "conditions": [
                                     {"type": "Ready", "status": "True"}]},
@@ -50,6 +50,16 @@ class VolumeIdentityTests(unittest.TestCase):
         self.assertEqual(result["before"]["mount_paths"], ["/mnt/storage"])
         self.assertFalse(result["pod_uid_changed"])
         self.assertEqual(result["differences"], [])
+
+    def test_another_csi_driver_or_generic_hostname_affinity_is_not_lvms_evidence(self):
+        wrong_driver = copy.deepcopy(self.capture)
+        wrong_driver['pv']['spec']['csi']['driver'] = 'other.io'
+        wrong_driver['storage_class']['spec']['provisioner'] = 'other.io'
+        self.assertEqual(self.result(before=wrong_driver, after=wrong_driver)['verdict'], 'Failed')
+        wrong_affinity = copy.deepcopy(self.capture)
+        wrong_affinity['pv']['spec']['nodeAffinity']['required']['nodeSelectorTerms'][0][
+            'matchExpressions'][0]['key'] = 'kubernetes.io/hostname'
+        self.assertEqual(self.result(before=wrong_affinity, after=wrong_affinity)['verdict'], 'Failed')
 
     def test_reciprocal_binding_corruption_fails(self):
         bad = copy.deepcopy(self.capture)

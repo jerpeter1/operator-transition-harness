@@ -24,6 +24,12 @@ CSV and image IDs still require capture. Install into the bundle's suggested
 `openshift-lvm-storage` namespace with manual InstallPlan approval after checking
 the exact bundle/image graph; do not approve unrelated upgrades.
 
+The exact operator source expects PV affinity key `topology.topolvm.io/node`,
+whose value identifies the Kubernetes node. The checker binds that LVMS-specific
+key and CSI driver `topolvm.io`; a generic hostname-only fixture cannot qualify
+this component. Source references: [PV handler at the bound operator commit](https://github.com/openshift/lvm-operator/blob/4db2e53f9857b96a3d0289eff0da60d978b6abd9/internal/controllers/persistent-volume/controller.go#L64-L75)
+and [topology key at its pinned TopoLVM commit](https://github.com/openshift/topolvm/blob/4afd98d12a23feb18b53bc45935f0ec62c197872/constants.go#L10-L40).
+
 Keep r7i.2xlarge, existing node UUID/MAC/CPU/RAM/address bindings and four-hour
 OnBoot timer. The host-only inspection verified all six guests off and about
 104.9 GiB root free. Guest XML points to the preserved completed GitOps pool.
