@@ -2,8 +2,10 @@
 
 The immutable [release candidate](release-candidate.json) and
 [execution plan](../../docs/lvms-execution-plan-20261116.md) bind the next
-exploratory fixture. All LVMS cases remain unrun. The user selected duration
-measurement without a timing verdict.
+exploratory fixture. Setup is stopped at the unsigned-image signature gate; the
+exact-197-digest exception is pending approval, no application is authorized,
+and all LVMS cases remain **Not run**. The user selected duration measurement
+without a timing verdict.
 
 `lab/lvms_data_probe.py` is a Python standard-library-only, bounded workload
 and independent verifier for an LVMS PVC continuity exercise. It needs no root
@@ -13,7 +15,130 @@ UID (for example through the selected CSI filesystem's ownership behavior).
 The fixture still needs validation against the actual pinned image, SCC, PVC
 and mount permissions before a live run.
 
-## Writer
+## Primary LVMS-01 observation
+
+`lab/render_lvms_primary.py` renders a restart-tolerant PVC-backed HTTP service
+for the primary LVMS-01 observation. Run `lab/lvms_io_observer.py` outside the
+cluster against its Service for one fixed 10,800-second window. The external
+observer owns the clock and its independently fsynced sample file; a Deployment
+restart or natural node restart can interrupt requests but cannot restart or
+reset that clock. The service accepts deterministic per-sequence records,
+publishes each as a separate immutable file, fsyncs the file and directory, and
+only then acknowledges the request. Preserve every scheduled slot, response,
+failure, and restart interval. There is no timing verdict: measure durations,
+while data corruption, changed volume identity, incorrect placement, or
+unintended disk use fail regardless of duration.
+
+Before the first topology mutation, require all of the first 600 scheduled slots
+to be healthy acknowledged baseline records and independently read back and
+verify those PVC records. Persist that verification marker before staging any
+added resource. Keep the 10,800-second observer running to its natural end; do
+not restart its clock after a workload or node restart.
+
+Use a new private host directory for this run; the paths below are examples and
+must not overwrite existing evidence. Create it mode 0700, then create the fixed
+contract once before launch, binding the run, observer schedule, and actual
+observer source bytes:
+
+```sh
+mkdir -m 700 /host-witness
+python3 - <<'PY'
+import hashlib, json, os
+from pathlib import Path
+directory = Path('/host-witness')
+contract = {
+    'run_id': 'lvms-full-20261116',
+    'duration_seconds': 10800,
+    'interval_seconds': 1,
+    'sequence_offset': 0,
+    'observer_source_sha256': hashlib.sha256(
+        Path('lab/lvms_io_observer.py').read_bytes()).hexdigest(),
+}
+path = directory / 'lvms-contract.json'
+fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+with os.fdopen(fd, 'w') as stream:
+    stream.write(json.dumps(contract, sort_keys=True) + '\n')
+    stream.flush()
+    os.fsync(stream.fileno())
+dirfd = os.open(directory, os.O_RDONLY)
+os.fsync(dirfd)
+os.close(dirfd)
+PY
+```
+
+The read-only reader Deployment mounts the same PVC read-only and has the
+immutable archive program mounted at `/probe`. Capture the first-600 prefix
+through that reader and complete the independent baseline check before staging
+the first added resource:
+
+```sh
+umask 077
+set -o noclobber
+oc -n operator-lab-lvms exec deployment/lvms-reader -- \
+  python3 -u /probe/lvms_record_archive.py \
+  --data-dir /data --run-id lvms-full-20261116 --through-sequence 600 \
+  > /host-witness/lvms-baseline-prefix.jsonl \
+  2> /host-witness/lvms-baseline-prefix.stderr
+```
+
+Retain stdout, stderr and the exit status on independent host storage. Capture
+the observer's current JSONL snapshot as well, then evaluate both using the
+fixed contract before mutation:
+
+```sh
+python3 lab/check_lvms_io_observation.py \
+  --contract /host-witness/lvms-contract.json \
+  --observation /host-witness/lvms-baseline-observation.jsonl \
+  --archive /host-witness/lvms-baseline-prefix.jsonl \
+  --baseline-slots 600
+```
+
+The checker requires an unfinished original observation, all first 600
+acknowledgements, and independently read-back deterministic bytes for those
+sequences. Retain its result as the baseline marker before mutation. The
+baseline result does not establish that the observer process, PID or source
+remained unchanged, or that mutation ordering was correct; preserve those as
+separate controller evidence. A prefix snapshot is baseline evidence only and
+cannot replace the final full-window archive.
+
+After the observer finishes naturally and in-flight requests have drained,
+capture the complete PVC directory through the same read-only reader:
+
+```sh
+oc -n operator-lab-lvms exec deployment/lvms-reader -- \
+  python3 -u /probe/lvms_record_archive.py \
+  --data-dir /data --run-id lvms-full-20261116 \
+  > /host-witness/lvms-final-archive.jsonl \
+  2> /host-witness/lvms-final-archive.stderr
+```
+
+The archive is read-only: it emits bounded file bytes, names, sizes and hashes
+to stdout, reports unreadable entries, and refuses a directory that changes
+during capture. Run the primary observation checker in full-window mode against
+the fixed contract, final external observation and final archive. Do not pass
+`--baseline-slots`; full-window mode rejects a prefix archive:
+
+```sh
+python3 lab/check_lvms_io_observation.py \
+  --contract /host-witness/lvms-contract.json \
+  --observation /host-witness/lvms-observation.jsonl \
+  --archive /host-witness/lvms-final-archive.jsonl
+```
+
+The checker independently derives acknowledgement and failure counts, validates
+the natural 10,800-second window, and compares every acknowledged operation
+with immutable PVC bytes. `Observed` is an observation component result only;
+it is not an LVMS case verdict and assigns no availability, recovery or
+convergence timing grade. The separately scoped finite writer below uses
+`lab/check_lvms_data_window.py`; that checker does not assess LVMS-01.
+
+## Finite writer for separate post-case probes
+
+`lab/render_lvms_fixture.py` and the `write` command below are a separate,
+finite workload for short provisioning probes after the primary observation.
+Each invocation has an explicit duration and unique run ID and paths. It is not
+the LVMS-01 continuous observer workload, and its restart behavior cannot be
+used to fill gaps in that primary observation.
 
 Use a unique run ID and new paths for each invocation. `--data` must be on the
 PVC. The writer creates it exclusively, fsyncs its parent directory, appends a
@@ -46,7 +171,7 @@ content checksum. Each acknowledgement carries a UTC acknowledgement timestamp
 and a per-process restart UUID. A restarted invocation must use new output paths
 and a new run ID; compare/aggregate those invocation artifacts explicitly.
 
-## Independent verification
+## Finite writer verification
 
 Run the reader outside the pod against a copied PVC data file and captured
 witness. Pass `--high-water` when a collector or run record independently
@@ -62,6 +187,11 @@ python3 lab/lvms_data_probe.py verify \
   --witness /host-witness/probe-run-UNIQUE.jsonl \
   --run-id lvms-01-UNIQUE --high-water 3599
 ```
+
+For a complete finite writer window, use `lab/check_lvms_data_window.py` with
+its explicit contract, captured writer snapshot, witness, and ingestion receipt.
+This evaluates acknowledged bytes and natural writer completion only; it does
+not qualify topology or replace the primary LVMS-01 observation checker.
 
 The JSON result exposes `assessment` (`Passed`, `Failed`, or `Blocked`),
 `acknowledged_records`, `verified_records`, `problems`, and

@@ -1,9 +1,10 @@
 import base64
 import copy
+import hashlib
 import struct
 import unittest
 
-from lvms_public_hostkey import bind, render
+from lvms_public_hostkey import bind, bind_console, render
 
 
 class PublicHostkeyTests(unittest.TestCase):
@@ -46,6 +47,18 @@ class PublicHostkeyTests(unittest.TestCase):
         self.pod['spec']['containers'][0]['command'] = ['echo', 'substitute key']
         with self.assertRaises(ValueError):
             bind(self.expected, self.node, self.node, self.pod, self.public)
+
+    def test_untrusted_scan_requires_independent_console_fingerprint_and_domain(self):
+        raw = base64.b64decode(self.public.split()[1])
+        fingerprint = 'SHA256:' + base64.b64encode(hashlib.sha256(raw).digest()).decode().rstrip('=')
+        scan = '192.168.112.80 ' + ' '.join(self.public.split()[:2]) + '\n'
+        result = bind_console(self.expected, scan, fingerprint, 'a' * 64, 'guest-uuid')
+        self.assertEqual(result['fingerprint'], fingerprint)
+        with self.assertRaises(ValueError):
+            bind_console(self.expected, scan + scan, fingerprint, 'a' * 64, 'guest-uuid')
+        for actual_fingerprint, uuid in (('SHA256:untrusted', 'guest-uuid'), (fingerprint, 'another-guest')):
+            with self.subTest(fingerprint=actual_fingerprint, uuid=uuid), self.assertRaises(ValueError):
+                bind_console(self.expected, scan, actual_fingerprint, 'a' * 64, uuid)
 
 
 if __name__ == '__main__':

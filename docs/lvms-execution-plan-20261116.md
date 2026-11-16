@@ -1,8 +1,10 @@
 # LVMS exploratory qualification execution plan
 
-Current setup is blocked by an unsigned nightly image. See the
-[exact-digest policy proposal](lvms-nightly-policy-blocker-20261116.md). No
-exception is authorized/applied; no LVMS operator or live case has run.
+Current setup is blocked by an unsigned nightly image and is cleanly stopped.
+See the [exact-digest policy proposal](lvms-nightly-policy-blocker-20261116.md).
+The proposed exception for the exact 197 image digests is pending explicit
+approval and is not authorized or applied. No LVMS operator or application has
+run; all three live cases are **Not run**.
 
 The active user goal is to bring LVMS to the same exploratory qualification and
 testing completeness as GitOps. This requires actual LVMS-01 continuity across
@@ -41,15 +43,19 @@ Both inspection windows ended with AWS stopped. A quoting failure in the first
 local SSH invocation was corrected against the same host/pinned key, before any
 remote command; this is preparation history, not a baseline test intervention.
 
-Prepare one new encrypted 200-GiB gp3 pool in an unused attachment slot. No
-existing volume is resized, overwritten or deleted. Reserve at least 40 GiB
-pool/root free during the run, with fresh per-phase checks, and 4 GiB observed
-host available memory. Preserve old guest disks and NVRAM; mount the immediately
-preceding pool read-only for identity verification. Fresh OS roots are separate
-120-GiB virtual disks; each LVMS data disk is a separate 10-GiB virtual disk with
-unique serial/backing identity. Thin provisioning is not extra physical capacity.
-Use one 1-GiB PVC and a small restricted workload initially. Reassess measured
-capacity before additions or separate-case fixtures.
+The failed fresh-SNO setup used a new encrypted 200-GiB gp3 pool in an unused
+attachment slot. Preserve that pool with the failed setup evidence; do not
+resize, overwrite, or silently reuse it as successor storage. For a clean
+successor, recheck available host and pool capacity before deciding whether
+additional capacity is needed; do not automatically allocate another 200-GiB
+volume. Reserve at least 40 GiB pool/root free during any run, with fresh
+per-phase checks, and 4 GiB observed host available memory. Preserve old guest
+disks and NVRAM; mount the immediately preceding pool read-only for identity
+verification. Fresh OS roots are separate 120-GiB virtual disks; each LVMS data
+disk is a separate 10-GiB virtual disk with unique serial/backing identity. Thin
+provisioning is not extra physical capacity. Use one 1-GiB PVC and a small
+restricted workload initially. Reassess measured capacity before additions or
+separate-case fixtures.
 
 ## Execution phases
 
@@ -69,20 +75,30 @@ capacity before additions or separate-case fixtures.
    baseline identities. A setup-only park/resume before the main observation is
    permitted and must retain the same installed SNO/PVC, requalifying fresh
    health after resume; it cannot interrupt or reset an active case.
-3. **LVMS-01:** declare one 10,800 s writer observation before launch. Capture
-   acknowledgements durably to independent host storage using the replay-aware
-   witness ingester. Require at least 600 durable baseline records plus an
-   independent read/checksum verification before first addition-specific
-   mutation. Fsync that marker before creating/staging the first added resource.
-   Monitor resource floors and storage/probe state throughout. Every added node
-   must enroll with fresh identity/CSR proof, and exact 1→2→3 etcd voters/healthy
+3. **LVMS-01:** start one external observer on a fixed 10,800 s clock against
+   the restart-tolerant PVC-backed HTTP service. The service creates one
+   immutable deterministic file per sequence and acknowledges only after file
+   and directory fsync. Natural pod/node restarts can interrupt requests or
+   service availability, but never reset the observer clock; retain every
+   scheduled slot and failed request. Before the first topology mutation,
+   require all of the first 600 scheduled slots to be healthy acknowledged
+   baseline records, independently archive those records through the read-only
+   reader, and require `lab/check_lvms_io_observation.py --baseline-slots 600`
+   to return `Observed`. Preserve the baseline result before creating/staging
+   the first added resource. The gate also requires separate evidence that the
+   original observer process/source and mutation ordering remained valid.
+   Monitor resource floors and
+   storage/probe state throughout. Every added node must enroll with fresh
+   identity/CSR proof, and exact 1→2→3 etcd voters/healthy
    endpoints must be checked independently. No broad CSR approvals, operator
    repair, forced drain/uncordon or topology status patch. Invoke only the
    payload-matched supported topology command after its live preview passes.
-   Record actual convergence duration without a timing verdict. Verify PV/PVC/
-   CSI identity, hostname affinity, mount placement and all acknowledged bytes.
-   Let the original observation finish naturally; a stopped/restarted workload
-   or lost witness coverage remains visible and cannot be relabeled continuous.
+   Measure actual convergence and recovery durations without timing verdicts.
+   Corruption, changed volume identity, incorrect placement or unintended disk
+   consumption fail regardless of duration. Verify PV/PVC/CSI identity,
+   hostname affinity, mount placement and all acknowledged bytes. Let the
+   original observer finish naturally; interruptions and lost samples remain
+   visible and cannot be relabeled continuous or restart the clock.
 4. **LVMS-02:** after baseline convergence evidence is fixed, create separately
    named PVCs and constrained consumers on each eligible added node. Keep WFFC
    scheduling; never set pod `nodeName`. Verify real read/write, per-node device
@@ -109,23 +125,29 @@ capacity before additions or separate-case fixtures.
 
 ## Current implementation boundaries
 
-The durable writer/verifier, replay-aware fsynced witness ingester, volume identity
-component checker, pinned restricted fixture renderer, release candidate and
-isolated initial-SNO setup generator are implemented locally. They still require
-runtime qualification. The full transition controller, per-node provisioning and
-negative-fixture assertions remain to integrate before live case launch.
+The finite writer and `lab/check_lvms_data_window.py` remain available for
+separately scoped short post-case provisioning probes. LVMS-01 uses the external
+fixed-clock observer and restart-tolerant PVC HTTP service rendered by
+`lab/render_lvms_primary.py`; its read-only PVC archive and
+`lab/check_lvms_io_observation.py` verifier are separate from that finite writer
+path. The LVMS-01 checker returns an observation component result, not a case
+verdict, and does not grade timing. These components, the volume identity checker, pinned
+restricted fixture renderer, release candidate and isolated initial-SNO setup
+generator still require runtime qualification. The full transition controller,
+per-node provisioning and negative-fixture assertions remain to integrate
+before live case launch.
 
 The setup generator copies only reviewed storage/initial-SNO helpers. It does not
 copy a GitOps installer, HTTP acceptance, completed authorization, approver or
 topology confirmer. No LVMS case has run yet, and the twelve non-GitOps matrix
 cases remain unrun. Completion must be audited against every phase above.
 
-The LVMS setup image deliberately contains no custom public-SSH-key MachineConfig.
-Once the API is qualified, the temporary public-key reader can bind only the
-existing ed25519 `.pub` file to the authenticated Node UID/system UUID/boot ID.
-Its single-file hostPath is read-only, it has no API token, and it changes no SCC,
-RBAC, Node configuration or prior trust file. It requires the existing
-administrative SCC's SELinux context; the normal data Pods remain restricted-v2.
-Before guest commands, strict SSH must independently match the guest UUID/boot ID.
-No keyscan trust-on-first-use, private-key export or post-install observer
-MachineConfig/reboot is needed.
+The failed setup's SSH trust used the current run-specific console path. After
+binding the retained libvirt UUID, the trusted hypervisor display supplied the
+guest host-key fingerprint; an independent public-key scan had to match that
+exact fingerprint before `lab/lvms_public_hostkey.py` wrote a new trust line.
+Strict SSH then independently matched the guest UUID and boot ID. Existing trust
+files and private keys were preserved. The API-bound read-only public-key reader
+is an unused alternative; it was not deployed. No custom public-SSH-key
+MachineConfig, trust-on-first-use, private-key export, or post-install
+observer-driven reboot was used. Normal data Pods remain restricted-v2.
