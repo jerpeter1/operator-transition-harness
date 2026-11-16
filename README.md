@@ -124,3 +124,8 @@ per-case JUnit, and repeatable CI integration remain unrun or incomplete. Preser
 failed, assisted, interrupted and unknown evidence separately from passing
 observations. Local tests validate the harness; they do not prove live operator
 qualification.
+
+LVMS is the next selected operator. The [November 16 readiness packet](docs/lvms-readiness-20261116.md)
+documents the disk-isolation gates and durable workload contract. Its offline
+`lab/check_lvms_devices.py` checks supplied device evidence only; LVMS remains
+unrun and the lab remains stopped.
