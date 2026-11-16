@@ -1,0 +1,33 @@
+{
+  "schema": "lvms-release-candidate-v1",
+  "status": "Candidate bound; not installed",
+  "checked_at": "2026-11-16T15:06:33.268710+00:00",
+  "platform": {
+    "release": "5.1.0-0.nightly-2026-11-04-060553",
+    "image": "registry.ci.openshift.org/ocp/release-5@sha256:7ff38a397758086946e04ec5805dfe1f975bb005bb5853aeed50821fca5a6f1c",
+    "scope": "Existing exploratory mutable-topology payload; no production certification"
+  },
+  "catalog_image": "registry.redhat.io/redhat/redhat-operator-index@sha256:5372d22667e8f14ad3af74477cb5308c3045e2b4c88e52793670510e1c5934b3",
+  "package": "lvms-operator",
+  "channel": "stable-5.0",
+  "csv": "lvms-operator.v5.0.0",
+  "bundle_image": "registry.redhat.io/lvms4/lvms-operator-bundle@sha256:09fe64a0d6f43d262f60992c83f68bac59f0bc86c9b20b7c3f9551cab1f9fc5a",
+  "operator_image": "registry.redhat.io/lvms4/lvms-rhel9-operator@sha256:0207bd072068344d11ef68de053022d2c9e797b2dc74eedf8409adfc01757d39",
+  "operator_amd64_manifest": "sha256:4952be765c303b3ce8e986dd619042af99efe2edfd2de9b0fe91eed3a915c69b",
+  "declared_platform_versions": "v5.0-v5.1",
+  "source": {
+    "repository": "https://github.com/openshift/lvm-operator",
+    "commit": "4db2e53f9857b96a3d0289eff0da60d978b6abd9",
+    "evidence": "Immutable operator image vcs-ref label and successful GitHub commit lookup"
+  },
+  "installation_namespace": "openshift-lvm-storage",
+  "install_plan_approval": "Manual",
+  "installed_csv": null,
+  "observed_operand_image_ids": [],
+  "workload_image": "registry.access.redhat.com/ubi9/python-312@sha256:b93a97b7a4728f6cf2df2e760837a429290ba77f3d41cb495f5f3f7090a0ea7b",
+  "limits": [
+    "Declared bundle platform range is not proof of runtime qualification",
+    "Installed CSV, bundle and running image IDs must match before baseline",
+    "Do not infer source equivalence from the earlier static audit checkout"
+  ]
+}

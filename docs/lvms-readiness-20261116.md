@@ -51,6 +51,11 @@ Inventory schema `lvms-device-inventory-v1` contains `captured_at` with timezone
 `read_only` false, positive integer `size_bytes`, and empty lists for
 `mountpoints`, `signatures`, `holders`, and `partitions`.
 
+The later setup integration adds explicit `--stage sno` for a one-initial-node
+snapshot before additions. That result is labeled SNO-only; the default
+three-node check still requires the initial node and both additions. Neither
+stage counts as a live-case result.
+
 This is a normalized evidence consistency check, not independent discovery or
 attestation. A reviewer must derive canonical identities from fresh libvirt XML,
 host backing paths/filesystem identity, guest serial/WWN and alias resolution,

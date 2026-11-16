@@ -10,7 +10,7 @@ import json
 import sys
 
 
-def evaluate(inventory, now, max_age_seconds):
+def evaluate(inventory, now, max_age_seconds, stage='three-node'):
     problems = []
 
     def require(condition, message):
@@ -26,12 +26,15 @@ def evaluate(inventory, now, max_age_seconds):
                 'Evidence and evaluation times must include timezones')
         age = (now - captured).total_seconds()
         require(0 <= age <= max_age_seconds, 'Inventory is future-dated or stale')
+        require(stage in ('sno', 'three-node'), 'Unknown inventory stage')
+        expected_nodes = 1 if stage == 'sno' else 3
         nodes = inventory['nodes']
         protected_backings = inventory['protected_backing_ids']
         require(type(protected_backings) is list and bool(protected_backings) and
                 all(isinstance(x, str) and x for x in protected_backings),
                 'Protected host backing identities are required')
-        require(type(nodes) is list and len(nodes) == 3, 'Exactly three planned nodes required')
+        require(type(nodes) is list and len(nodes) == expected_nodes,
+                'Inventory node count differs from the explicit stage')
         node_ids, guest_ids, backing_ids = set(), set(), set()
         for node in nodes:
             name, guest = node['node'], node['guest_uuid']
@@ -75,12 +78,13 @@ def evaluate(inventory, now, max_age_seconds):
                 paths.add(path)
                 backing_ids.add(backing)
         require(sum(n['role'] == 'initial' for n in nodes) == 1 and
-                sum(n['role'] == 'addition' for n in nodes) == 2,
-                'One initial node and two additions required')
+                sum(n['role'] == 'addition' for n in nodes) == expected_nodes - 1,
+                'Inventory roles differ from the explicit stage')
     except (KeyError, TypeError, ValueError, AttributeError):
         problems.append('Inventory is malformed or required evidence is missing')
     return {
         'schema': 'lvms-device-assessment-v1',
+        'stage': stage,
         'assessment': 'Blocked' if problems else 'Eligible snapshot',
         'problems': list(dict.fromkeys(problems)),
         'case_status': {case: 'Not run' for case in ('LVMS-01', 'LVMS-02', 'LVMS-03')},
@@ -91,6 +95,8 @@ def evaluate(inventory, now, max_age_seconds):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('inventory')
+    parser.add_argument('--stage', choices=('sno', 'three-node'), default='three-node',
+                        help='A SNO snapshot cannot qualify the added-node disks')
     parser.add_argument('--max-age-seconds', required=True, type=int,
                         help='Explicit capture freshness bound, not an acceptance SLA')
     args = parser.parse_args()
@@ -100,7 +106,7 @@ def main():
     except (OSError, ValueError):
         print(json.dumps({'assessment': 'Blocked', 'problems': ['Cannot read inventory JSON']}))
         return 2
-    result = evaluate(inventory, dt.datetime.now(dt.timezone.utc), args.max_age_seconds)
+    result = evaluate(inventory, dt.datetime.now(dt.timezone.utc), args.max_age_seconds, args.stage)
     print(json.dumps(result, indent=2))
     return 2 if result['assessment'] == 'Blocked' else 0
 

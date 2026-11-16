@@ -70,6 +70,14 @@ class DeviceEvidenceTests(unittest.TestCase):
         for age in (None, 0, -1, True):
             self.assertEqual(evaluate(self.inventory, self.now, age)['assessment'], 'Blocked')
 
+    def test_sno_stage_is_explicit_and_cannot_qualify_three_node_devices(self):
+        self.inventory['nodes'] = self.inventory['nodes'][:1]
+        result = evaluate(self.inventory, self.now, 60, stage='sno')
+        self.assertEqual(result['assessment'], 'Eligible snapshot')
+        self.assertEqual(result['stage'], 'sno')
+        self.assertEqual(set(result['case_status'].values()), {'Not run'})
+        self.assertEqual(self.check(self.inventory)['assessment'], 'Blocked')
+
 
 if __name__ == '__main__':
     unittest.main()

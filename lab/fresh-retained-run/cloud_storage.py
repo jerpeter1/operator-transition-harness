@@ -10,6 +10,7 @@ import datetime as dt
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import time
 import uuid
@@ -20,6 +21,37 @@ RUN = 'gitops-full-20261112'
 TAGS = {'Name': RUN, 'Project': 'layered-operators-topology-testing',
         'Run': RUN, 'ManagedBy': 'operator-transition-harness',
         'Purpose': 'fresh-qualification-preserve-prior-disks'}
+
+
+def tags_for_run(run):
+    return dict(TAGS, Name=run, Run=run)
+
+
+def validate_run(run):
+    require(isinstance(run, str) and len(run) <= 253 and bool(run),
+            'Run must be a nonempty DNS-safe name')
+    labels = run.split('.')
+    require(all(0 < len(label) <= 63 and
+                re.fullmatch(r'[a-z0-9](?:[a-z0-9-]*[a-z0-9])?', label)
+                for label in labels), 'Run must be DNS-safe and cannot contain path syntax')
+    return run
+
+
+def validate_attachment_device(device, root_device_name=None):
+    require(isinstance(device, str) and re.fullmatch(r'/dev/sd[f-z]', device),
+            'Attachment device must be one of /dev/sdf through /dev/sdz')
+    require(device != root_device_name, 'Attachment device must not be the original root device')
+    return device
+
+
+def validate_attachment_slot(device, root_device_name, mappings, owned_volume_id=None):
+    validate_attachment_device(device, root_device_name)
+    for mapping in mappings:
+        if mapping.get('DeviceName') == device:
+            mapped_volume = mapping.get('Ebs', {}).get('VolumeId')
+            require(owned_volume_id is not None and mapped_volume == owned_volume_id,
+                    'Attachment device is already occupied')
+    return device
 
 
 def write_new(path, value):
@@ -56,7 +88,7 @@ def require(condition, message):
         raise ValueError(message)
 
 
-def verify_volume(volume, intent, root_volume):
+def verify_volume(volume, intent, root_volume, expected_tags=None):
     require(volume['VolumeId'] != root_volume, 'Target must differ from original root volume')
     require(volume.get('Encrypted') is True and volume.get('Size') == 200 and
             volume.get('VolumeType') == 'gp3', 'Owned volume geometry/encryption mismatch')
@@ -64,15 +96,22 @@ def verify_volume(volume, intent, root_volume):
     require(not volume.get('SnapshotId') and not volume.get('MultiAttachEnabled'),
             'Fresh volume must have no snapshot or multi-attach state')
     tags = {tag['Key']: tag['Value'] for tag in volume.get('Tags', [])}
-    require(all(tags.get(key) == value for key, value in TAGS.items()), 'Volume ownership tags mismatch')
+    expected_tags = TAGS if expected_tags is None else expected_tags
+    require(all(tags.get(key) == value for key, value in expected_tags.items()), 'Volume ownership tags mismatch')
 
 
-def main():
+def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--state-dir', type=Path, required=True)
     parser.add_argument('--project-root', type=Path, default=Path(__file__).resolve().parents[4])
+    parser.add_argument('--run', default=RUN, help='DNS-safe unique private run identity (default: historical run)')
+    parser.add_argument('--attachment-device', default='/dev/sdf',
+                        help='unused guest attachment slot /dev/sdf through /dev/sdz')
     parser.add_argument('--provision', action='store_true')
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
+    run = validate_run(args.run)
+    device = validate_attachment_device(args.attachment_device)
+    tags = tags_for_run(run)
     os.umask(0o077)
     state = args.state_dir.resolve()
     private_root = (args.project_root / 'lab/private').resolve()
@@ -88,10 +127,17 @@ def main():
                                     if row['DeviceName'] == binding['root_device_name'])
     root_volume = root_map(binding['block_devices'])
     require(root_map(instance['BlockDeviceMappings']) == root_volume, 'Original root volume changed')
+    validate_attachment_device(device, binding['root_device_name'])
+    # Refuse a conflicting slot before creating a volume. A completed prior
+    # create receipt permits only resuming that exact owned attachment.
+    prior_created = state / 'volume-created.json'
+    owned_id = json.loads(prior_created.read_text())['VolumeId'] if prior_created.exists() else None
+    validate_attachment_slot(device, binding['root_device_name'],
+                             instance['BlockDeviceMappings'], owned_id)
     intent_file = state / 'storage-intent.json'
-    expected = {'run': RUN, 'instance_id': instance_id, 'availability_zone': binding['availability_zone'],
+    expected = {'run': run, 'instance_id': instance_id, 'availability_zone': binding['availability_zone'],
                 'root_volume_id': root_volume, 'size_gib': 200, 'volume_type': 'gp3',
-                'encrypted': True, 'attachment_device': '/dev/sdf', 'tags': TAGS}
+                'encrypted': True, 'attachment_device': device, 'tags': tags}
     if intent_file.exists():
         intent = json.loads(intent_file.read_text())
         require(all(intent.get(key) == value for key, value in expected.items()), 'Existing storage intent differs')
@@ -101,7 +147,7 @@ def main():
     create = ['create-volume', '--availability-zone', intent['availability_zone'], '--size', '200',
               '--volume-type', 'gp3', '--iops', '3000', '--throughput', '125', '--encrypted',
               '--client-token', intent['client_token'], '--tag-specifications',
-              json.dumps([{'ResourceType': 'volume', 'Tags': [{'Key': k, 'Value': v} for k, v in TAGS.items()]}])]
+              json.dumps([{'ResourceType': 'volume', 'Tags': [{'Key': k, 'Value': v} for k, v in tags.items()]}])]
     aws(create + ['--dry-run'], state, dry_run=True)
     if not args.provision:
         print('Storage permission check passed; no volume created or attached; compute remains stopped.')
@@ -112,31 +158,30 @@ def main():
     else:
         attempted = state / 'volume-create-attempt.json'
         fingerprint = {'client_token': intent['client_token'], 'instance_id': instance_id,
-                       'root_volume_id': root_volume, 'run': RUN}
+                       'root_volume_id': root_volume, 'run': run}
         if attempted.exists():
             require(json.loads(attempted.read_text()) == fingerprint, 'Create attempt does not match persisted intent')
         else:
-            existing = aws(['describe-volumes', '--filters', 'Name=tag:Run,Values=' + RUN,
-                            'Name=tag:Project,Values=' + TAGS['Project']], state)['Volumes']
+            existing = aws(['describe-volumes', '--filters', 'Name=tag:Run,Values=' + run,
+                            'Name=tag:Project,Values=' + tags['Project']], state)['Volumes']
             require(not existing, 'Existing run volume has no matching create receipt; inspect it before proceeding')
             write_new(attempted, fingerprint)
         # The persisted client token makes a transport-uncertain create idempotent.
         created = aws(create, state)
-        verify_volume(created, intent, root_volume)
+        verify_volume(created, intent, root_volume, tags)
         write_new(volume_file, created)
     volume_id = created['VolumeId']
     for _ in range(12):
         volume = aws(['describe-volumes', '--volume-ids', volume_id], state)['Volumes'][0]
-        verify_volume(volume, intent, root_volume)
+        verify_volume(volume, intent, root_volume, tags)
         if volume['State'] in ('available', 'in-use'):
             break
         time.sleep(5)
     else:
         raise RuntimeError('Owned volume not ready; inspect the same volume, do not create another')
     device = intent['attachment_device']
-    for mapping in instance['BlockDeviceMappings']:
-        if mapping['DeviceName'] == device:
-            require(mapping['Ebs']['VolumeId'] == volume_id, 'Attachment device is already occupied')
+    validate_attachment_slot(device, binding['root_device_name'],
+                             instance['BlockDeviceMappings'], volume_id)
     attachments = volume.get('Attachments', [])
     if attachments:
         require(len(attachments) == 1 and attachments[0]['InstanceId'] == instance_id and
@@ -149,12 +194,12 @@ def main():
         current = aws(['describe-instances', '--instance-ids', instance_id], state)['Reservations'][0]['Instances'][0]
         require(current['State']['Name'] == 'stopped' and root_map(current['BlockDeviceMappings']) == root_volume,
                 'Host state/root volume changed before attachment')
-        require(not any(row['DeviceName'] == device for row in current['BlockDeviceMappings']), 'Attachment slot changed')
+        validate_attachment_slot(device, binding['root_device_name'], current['BlockDeviceMappings'])
         receipt = aws(attach, state)
         write_new(state / ('volume-attach-' + str(time.time_ns()) + '.json'), receipt)
     for _ in range(12):
         volume = aws(['describe-volumes', '--volume-ids', volume_id], state)['Volumes'][0]
-        verify_volume(volume, intent, root_volume)
+        verify_volume(volume, intent, root_volume, tags)
         attachments = volume.get('Attachments', [])
         if (len(attachments) == 1 and attachments[0]['InstanceId'] == instance_id and
                 attachments[0]['Device'] == device and attachments[0]['State'] == 'attached'):
