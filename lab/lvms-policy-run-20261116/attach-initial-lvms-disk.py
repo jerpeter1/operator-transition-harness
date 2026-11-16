@@ -7,12 +7,16 @@ payload=base64.b64encode(json.dumps(files).encode()).decode()
 r=python(r'''import base64,datetime as dt,hashlib,json,os,pathlib,subprocess
 os.umask(0o077);b=pathlib.Path('/home/ec2-user/lvms-full-20261116-policy1');apply=__APPLY__
 assert json.loads((b/'actual-image-policy-qualified-v2.json').read_bytes())['qualified'] is True
-assert json.loads((b/'install-followup-01-result.json').read_bytes())['exit']==0
 assert not (b/'first-mutation.json').exists()
-staged=b/'sno-storage-source-v1';staged.mkdir(mode=0o700,exist_ok=True);hashes={}
+staged=b/'sno-storage-source-v1';staged.mkdir(mode=0o700,exist_ok=True);assert not staged.is_symlink() and staged.is_dir() and staged.resolve().parent==b.resolve(),'Staged source directory escaped run';hashes={}
 for name,encoded in json.loads(base64.b64decode('__FILES__')).items():
  raw=base64.b64decode(encoded);target=staged/name
- if target.exists():assert target.read_bytes()==raw,'Source differs from staged version; inspect before proceeding'
+ assert not target.is_symlink() and target.resolve().parent==staged.resolve(),'Staged source path escaped'
+ if target.exists():
+  assert target.is_file(),'Staged source is not a regular file'
+  fd=os.open(target,os.O_RDONLY|os.O_NOFOLLOW)
+  with os.fdopen(fd,'rb') as checked:previous=checked.read()
+  assert previous==raw,'Source differs from staged version; inspect before proceeding'
  else:
   with target.open('xb') as f:f.write(raw);f.flush();os.fsync(f.fileno())
  hashes[name]=hashlib.sha256(raw).hexdigest()

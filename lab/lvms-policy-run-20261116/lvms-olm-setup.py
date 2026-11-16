@@ -4,16 +4,21 @@ os.umask(0o077)
 a=argparse.ArgumentParser();a.add_argument('phase',choices=['create','inspect','approve']);a.add_argument('--device-receipt');args=a.parse_args()
 files={'lvms_operator_install.py':base64.b64encode((ROOT/'repos/transition-readiness/lab/lvms_operator_install.py').read_bytes()).decode(),'release-candidate.json':base64.b64encode((ROOT/'repos/transition-readiness/fixtures/lvms-data/release-candidate.json').read_bytes()).decode()}
 payload=base64.b64encode(json.dumps(files).encode()).decode()
-r=python(r'''import base64,datetime as dt,hashlib,json,os,pathlib,re,subprocess,sys
+r=python(r'''import base64,datetime as dt,hashlib,json,os,pathlib,re,subprocess,sys,yaml
 os.umask(0o077);b=pathlib.Path('/home/ec2-user/lvms-full-20261116-policy1');p=json.loads((b/'plan.json').read_bytes());phase='__PHASE__';device_receipt=__DEVICE__
-staged=b/'olm-setup-source-v1';staged.mkdir(mode=0o700,exist_ok=True);hashes={}
+staged=b/'olm-setup-source-v2';staged.mkdir(mode=0o700,exist_ok=True);assert not staged.is_symlink() and staged.is_dir() and staged.resolve().parent==b.resolve(),'Staged source directory escaped run';hashes={}
 for name,encoded in json.loads(base64.b64decode('__FILES__')).items():
  raw=base64.b64decode(encoded);target=staged/name
- if target.exists():assert target.read_bytes()==raw,'Staged OLM source differs'
+ assert not target.is_symlink() and target.resolve().parent==staged.resolve(),'Staged source path escaped'
+ if target.exists():
+  assert target.is_file(),'Staged source is not a regular file'
+  fd=os.open(target,os.O_RDONLY|os.O_NOFOLLOW)
+  with os.fdopen(fd,'rb') as checked:previous=checked.read()
+  assert previous==raw,'Staged OLM source differs'
  else:
   with target.open('xb') as f:f.write(raw);f.flush();os.fsync(f.fileno())
  hashes[name]=hashlib.sha256(raw).hexdigest()
-sys.path.insert(0,str(staged));from lvms_operator_install import binding,render,check_plan
+sys.path.insert(0,str(staged));from lvms_operator_install import binding,render,check_plan,resolve_csv_manifest
 candidate=binding(staged/'release-candidate.json');ns=candidate['installation_namespace'];base=['oc','--kubeconfig='+str(b/'install/auth/kubeconfig'),'--request-timeout=20s']
 def command(args,data=None):
  r=subprocess.run(base+args,input=json.dumps(data) if data is not None else None,capture_output=True,text=True,timeout=35)
@@ -55,20 +60,35 @@ if phase=='create':
 else:
  sub=get('subscription','operator-lab-lvms',ns,True);csv=get('clusterserviceversion',candidate['csv'],ns,True)
  result={'at':dt.datetime.now(dt.timezone.utc).isoformat(),'subscription':None if sub is None else {'uid':sub['metadata']['uid'],'state':sub.get('status',{}).get('state'),'currentCSV':sub.get('status',{}).get('currentCSV'),'installedCSV':sub.get('status',{}).get('installedCSV'),'installPlanRef':sub.get('status',{}).get('installPlanRef')},'csv_phase':None if csv is None else csv.get('status',{}).get('phase')}
- plan=None
+ plan=None;configmaps={};resolved_csv=None;csv_evidence=None;catalog=get('catalogsource','operator-lab-lvms-catalog','openshift-marketplace')
  if sub and sub.get('status',{}).get('installPlanRef',{}).get('name'):
-  ref=sub['status']['installPlanRef'];assert ref.get('namespace',ns)==ns;plan=get('installplan',ref['name'],ns);result['plan_check']=check_plan(plan,candidate);result['plan_name']=plan['metadata']['name'];result['approved']=plan['spec']['approved']
+  ref=sub['status']['installPlanRef'];assert ref.get('namespace',ns)==ns;plan=get('installplan',ref['name'],ns)
+  csv_steps=[v['resource'] for v in plan.get('status',{}).get('plan',[]) if v['resource']['kind']=='ClusterServiceVersion']
+  if len(csv_steps)==1:
+   manifest_ref=json.loads(csv_steps[0]['manifest'])
+   if manifest_ref.get('kind')=='ConfigMap':
+    assert manifest_ref.get('namespace')=='openshift-marketplace' and manifest_ref.get('catalogSourceName')=='operator-lab-lvms-catalog' and manifest_ref.get('catalogSourceNamespace')=='openshift-marketplace' and re.fullmatch('[a-z0-9.-]+',manifest_ref.get('name',''))
+    cm=get('configmap',manifest_ref['name'],manifest_ref['namespace']);configmaps[(manifest_ref['namespace'],manifest_ref['name'])]=cm
+  result['plan_check']=check_plan(plan,candidate,bundle_configmaps=configmaps,catalog_uid=catalog['metadata']['uid'],parse_manifest=yaml.safe_load);result['plan_name']=plan['metadata']['name'];result['approved']=plan['spec']['approved']
+  if result['plan_check']['assessment']=='Eligible manual plan':resolved_csv,csv_evidence=resolve_csv_manifest(csv_steps[0],candidate,bundle_configmaps=configmaps,catalog_uid=catalog['metadata']['uid'],parse_manifest=yaml.safe_load)
  if phase=='inspect':
-  stamp=dt.datetime.now(dt.timezone.utc).strftime('%Y%m%dT%H%M%S%fZ');save('olm-inspect-'+stamp+'.json',{'summary':result,'subscription':sub,'csv':csv,'plan':plan});print(json.dumps(result))
+  stamp=dt.datetime.now(dt.timezone.utc).strftime('%Y%m%dT%H%M%S%fZ');save('olm-inspect-'+stamp+'.json',{'summary':result,'subscription':sub,'csv':csv,'plan':plan,'bundle_configmaps':list(configmaps.values()),'resolved_csv':resolved_csv,'csv_evidence':csv_evidence});print(json.dumps(result))
  else:
   assert not (b/'olm-approve-intent.json').exists(),'Approval already attempted; inspect recorded/API result'
   gate=healthy();assert sub and plan and result['plan_check']['assessment']=='Eligible manual plan'
   expected_sub=next(x for x in render(candidate)['items'] if x['kind']=='Subscription');assert sub['spec']==expected_sub['spec'],'Subscription spec differs'
   assert sub['metadata']['labels']['operator-lab/run']==p['run'] and any(o.get('kind')=='Subscription' and o.get('uid')==sub['metadata']['uid'] for o in plan['metadata'].get('ownerReferences',[])),'Plan owner not this subscription'
-  catalog=get('catalogsource','operator-lab-lvms-catalog','openshift-marketplace');assert catalog['spec']['image']==candidate['catalog_image'] and catalog['metadata']['labels']['operator-lab/run']==p['run']
+  created=json.loads((b/'olm-create-complete.json').read_bytes());owned={(v['kind'],v['name']):v['uid'] for v in created['resources']}
+  namespace=get('namespace',ns);group=get('operatorgroup','operator-lab-lvms',ns);catalog=get('catalogsource','operator-lab-lvms-catalog','openshift-marketplace')
+  for obj in [namespace,group,catalog,sub]:assert obj['metadata']['uid']==owned[(obj['kind'],obj['metadata']['name'])] and obj['metadata']['labels']['operator-lab/run']==p['run'],'Created resource identity/ownership changed'
+  assert namespace['metadata']['annotations']['workload.openshift.io/allowed']=='management'
+  original_group=json.loads(json.loads((b/'olm-create-1-result.json').read_bytes())['stdout']);assert group['spec']==original_group['spec'] and group['spec']['targetNamespaces']==[ns],'OperatorGroup scope changed'
+  assert catalog['spec']['image']==candidate['catalog_image']
   patch=[{'op':'test','path':path,'value':value} for path,value in [('/metadata/uid',plan['metadata']['uid']),('/metadata/resourceVersion',plan['metadata']['resourceVersion']),('/spec/approval','Manual'),('/spec/approved',False),('/spec/clusterServiceVersionNames',[candidate['csv']])]]+[{'op':'replace','path':'/spec/approved','value':True}]
-  save('olm-approve-intent.json',{'at':dt.datetime.now(dt.timezone.utc).isoformat(),'plan':plan,'subscription':sub,'patch':patch,'source_sha256':hashes,'gate':gate})
+  save('olm-approve-intent.json',{'at':dt.datetime.now(dt.timezone.utc).isoformat(),'plan':plan,'subscription':sub,'patch':patch,'source_sha256':hashes,'gate':gate,'resolved_csv':resolved_csv,'csv_evidence':csv_evidence,'bundle_configmaps':list(configmaps.values())})
   args=['patch','installplan',plan['metadata']['name'],'-n',ns,'--type=json','-p',json.dumps(patch),'-o','json'];dry=command(args+['--dry-run=server']);save('olm-approve-dry-run.json',dry);assert dry['exit']==0,'Approval preview refused'
+  for key,cm in configmaps.items():
+   current_cm=get('configmap',key[1],key[0]);assert current_cm['metadata']['uid']==cm['metadata']['uid'] and current_cm['metadata']['resourceVersion']==cm['metadata']['resourceVersion'],'Bundle ConfigMap changed before approval'
   actual=command(args);save('olm-approve-result.json',actual);assert actual['exit']==0,'Approval failed; inspect API identity, do not retry blindly';value=json.loads(actual['stdout']);assert value['metadata']['uid']==plan['metadata']['uid'] and value['spec']['approved'] is True
   print(json.dumps({'approved_plan':value['metadata']['name'],'uid':value['metadata']['uid'],'csv':candidate['csv'],'operator_installed':False,'case_status':'Not run'}))
 '''.replace('__PHASE__',args.phase).replace('__DEVICE__',repr(args.device_receipt)).replace('__FILES__',payload),350)

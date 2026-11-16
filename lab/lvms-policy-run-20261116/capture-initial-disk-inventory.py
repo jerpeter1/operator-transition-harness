@@ -9,16 +9,21 @@ r=python(r'''import base64,datetime as dt,hashlib,importlib.util,json,os,pathlib
 os.umask(0o077);b=pathlib.Path('/home/ec2-user/lvms-full-20261116-policy1');p=json.loads((b/'plan.json').read_bytes());n=p['nodes'][0];attachment=json.loads((b/'sno-data-disk-attached.json').read_bytes());binding=json.loads((b/'volume-binding.json').read_bytes())
 assert not (b/'first-mutation.json').exists()
 phase='__PHASE__'
-staged=b/'device-binding-source';staged.mkdir(mode=0o700,exist_ok=True);hashes={}
+staged=b/'device-binding-source-v3';staged.mkdir(mode=0o700,exist_ok=True);assert not staged.is_symlink() and staged.is_dir() and staged.resolve().parent==b.resolve(),'Staged source directory escaped run';hashes={}
 for name,encoded in json.loads(base64.b64decode('__FILES__')).items():
  raw=base64.b64decode(encoded);target=staged/name
- if target.exists():assert target.read_bytes()==raw,'Staged source changed; use separate version'
+ assert not target.is_symlink() and target.resolve().parent==staged.resolve(),'Staged source path escaped'
+ if target.exists():
+  assert target.is_file(),'Staged source is not a regular file'
+  fd=os.open(target,os.O_RDONLY|os.O_NOFOLLOW)
+  with os.fdopen(fd,'rb') as checked:previous=checked.read()
+  assert previous==raw,'Staged source changed; use separate version'
  else:
   with target.open('xb') as f:f.write(raw);f.flush();os.fsync(f.fileno())
  hashes[name]=hashlib.sha256(raw).hexdigest()
 sys.path.insert(0,str(staged))
 from safe_storage import validate_owned_formatted_ebs_device
-from lvms_device_inventory import compose,guest_disk_layout
+from lvms_device_inventory import compose,guest_disk_layout,domain_disks
 from check_lvms_devices import evaluate
 def call(args,timeout=30):
  r=subprocess.run(args,capture_output=True,text=True,timeout=timeout);assert r.returncode==0,'Read-only capture failed: '+args[0];return r.stdout.strip()
@@ -29,15 +34,13 @@ for name in names:
  if name!=n['name']:assert call(['sudo','virsh','domstate',name])=='shut off'
 rows=json.loads(call(['sudo','lsblk','--json','--bytes','--output','NAME,PATH,TYPE,SIZE,SERIAL,FSTYPE,UUID,MOUNTPOINTS,PKNAME']))
 validate_owned_formatted_ebs_device(binding['volume_id'],rows,binding['root_volume_id'],recorded_fs_uuid=p['pool_filesystem_uuid'],expected_pool_mountpoint=p['pool_root'])
-xmls={};attachments=[];sourcepaths=set()
+xmls={};attachments=[];sourcepaths=set();volume_maps={}
+def resolve_volume(pool,volume):
+ path=call(['sudo','virsh','vol-path','--pool',pool,volume]);xml=call(['sudo','virsh','vol-dumpxml','--pool',pool,volume]);root=ET.fromstring(xml);assert root.get('type')=='file' and root.findtext('target/path')==path,'Retained storage volume is not file-backed';volume_maps[pool+':'+volume]={'path':path,'xml':xml};return path
 for name in names:
  for view,args in [('inactive',['--inactive'])]+([('live',[])] if name==n['name'] else []):
   xml=call(['sudo','virsh','dumpxml',name]+args);xmls[name+':'+view]=xml;root=ET.fromstring(xml)
-  for disk in root.findall('./devices/disk'):
-   if disk.get('device')!='disk':continue
-   assert disk.get('type')=='file' and disk.find('source') is not None,'Unexpected host disk passthrough'
-   path=disk.find('source').get('file');assert path and path.startswith('/var/lib/libvirt/images/')
-   sourcepaths.add(path);attachments.append({'view':view,'guest_uuid':root.findtext('uuid'),'serial':disk.findtext('serial'),'target':disk.find('target').get('dev'),'read_only':disk.find('readonly') is not None,'path':path})
+  resolved=domain_disks(xml,view,resolve_volume);attachments.extend(resolved);sourcepaths.update(v['path'] for v in resolved)
 assert ET.fromstring(xmls[n['name']+':live']).findtext('uuid')==n['uuid']
 # Enumerate metadata only, including diagnostic copies and retained/LSO files.
 metadata_code="""import glob,json,os,stat,sys
@@ -57,16 +60,20 @@ boot=pathlib.Path('/proc/sys/kernel/random/boot_id').read_text().strip()
 r=scope['collect'](by_id='/dev/disk/by-id/virtio-lvms-master-0-data',expected_serial='lvms-master-0-data',expected_hostname='master-0',expected_guest_uuid='GUESTUUID')
 allblocks=subprocess.check_output(['lsblk','--json','--bytes','--tree','--paths','--output','NAME,PATH,TYPE,SIZE,SERIAL,MOUNTPOINTS,PKNAME'],text=True,timeout=30)
 aliases={str(x):str(x.resolve()) for x in pathlib.Path('/dev/disk/by-id').glob('*')}
-root_source=subprocess.check_output(['findmnt','--noheadings','--evaluate','--output','SOURCE','--target','/'],text=True,timeout=30).strip().split('[',1)[0]
-root_source=str(pathlib.Path(root_source).resolve())
+mounts={target:json.loads(subprocess.check_output(['findmnt','--json','--evaluate','--output','SOURCE,FSTYPE,TARGET','--target',target],text=True,timeout=30))['filesystems'][0] for target in ['/', '/sysroot']}
+for mount in mounts.values():
+ source=mount['source'].split('[',1)[0];mount['canonical_source']=str(pathlib.Path(source).resolve()) if source.startswith('/dev/') else source
 assert pathlib.Path('/proc/sys/kernel/random/boot_id').read_text().strip()==boot
-print(json.dumps({'capture':r,'allblocks':json.loads(allblocks),'aliases':aliases,'boot_id':boot,'root_mount_source':root_source}))""".replace('GUESTSOURCE',base64.b64encode((staged/'collect_lvms_guest_disk.py').read_bytes()).decode()).replace('GUESTUUID',n['uuid'])
+print(json.dumps({'capture':r,'allblocks':json.loads(allblocks),'aliases':aliases,'boot_id':boot,'mounts':mounts}))""".replace('GUESTSOURCE',base64.b64encode((staged/'collect_lvms_guest_disk.py').read_bytes()).decode()).replace('GUESTUUID',n['uuid'])
 command=['sudo','python3','-c','import base64;exec(base64.b64decode('+repr(base64.b64encode(guestcode.encode()).decode())+'))']
 raw=call(ssh+[shlex.join(command)],120);guest=json.loads(raw);capture=guest['capture']
 rootxml=ET.fromstring(xmls[n['name']+':live']);rootdisks=[d for d in rootxml.findall('./devices/disk') if d.get('device')=='disk' and d.find('source').get('file')==n['disk_path']];assert len(rootdisks)==1
 rootpath='/dev/'+rootdisks[0].find('target').get('dev')
 protected_guest=[]
-disks,rootrows=guest_disk_layout(guest['allblocks']['blockdevices'],rootpath,capture['device']['resolved_path'],guest['root_mount_source'])
+raw_path=b/(phase+'-raw.json')
+with raw_path.open('x') as f:json.dump({'at':dt.datetime.now(dt.timezone.utc).isoformat(),'guest':guest,'domain_xml':xmls,'metadata':metadata,'candidate':candidate,'source_sha256':hashes,'resolved_storage_volumes':volume_maps},f,indent=2);f.flush();os.fsync(f.fileno())
+rootmount=guest['mounts']['/'];sysroot=guest['mounts']['/sysroot'];assert rootmount['target']=='/' and sysroot['target']=='/sysroot'
+disks,rootrows=guest_disk_layout(guest['allblocks']['blockdevices'],rootpath,capture['device']['resolved_path'],rootmount['canonical_source'],rootmount['fstype'],sysroot['canonical_source'],sysroot['fstype'])
 for row in rootrows:
  protected_guest.append(row['path'])
  if row.get('serial'):protected_guest.append(n['uuid'].lower()+':serial:'+row['serial'])
@@ -76,7 +83,7 @@ after=json.loads(call(['sudo','python3','-c','import json,os,sys;s=os.stat(sys.a
 for key,xml in xmls.items():
  name,view=key.split(':');assert call(['sudo','virsh','dumpxml',name]+(['--inactive'] if view=='inactive' else []))==xml,'Domain map changed during capture'
 protected=[dict(v,backing_id='file:host:'+str(v['device'])+':'+str(v['inode'])) for v in metadata if v['path']!=candidate['path']]
-host={'observed_at':dt.datetime.now(dt.timezone.utc).isoformat(),'guest_uuid':n['uuid'],'guest_boot_id':guest['boot_id'],'bound_volume_id':binding['volume_id'],'candidate':candidate,'candidate_stat_before':before,'candidate_stat_after':after,'other_guests_off':True,'all_domains_captured':True,'candidate_attachments':[v for v in attachments if (v['inode'],v['device'])==(candidate['inode'],candidate['device'])],'protected_backings':protected,'protected_guest_device_ids':sorted(set(protected_guest)),'guest_all_disk_paths':sorted(d['path'] for d in disks),'guest_root_disk_paths':[rootpath],'source_sha256':hashes,'domain_xml':xmls,'host_lsblk':rows,'guest_additional_raw':guest}
+host={'observed_at':dt.datetime.now(dt.timezone.utc).isoformat(),'guest_uuid':n['uuid'],'guest_boot_id':guest['boot_id'],'bound_volume_id':binding['volume_id'],'candidate':candidate,'candidate_stat_before':before,'candidate_stat_after':after,'other_guests_off':True,'all_domains_captured':True,'candidate_attachments':[v for v in attachments if (v['inode'],v['device'])==(candidate['inode'],candidate['device'])],'protected_backings':protected,'protected_guest_device_ids':sorted(set(protected_guest)),'guest_all_disk_paths':sorted(d['path'] for d in disks),'guest_root_disk_paths':[rootpath],'source_sha256':hashes,'domain_xml':xmls,'resolved_storage_volumes':volume_maps,'host_lsblk':rows,'guest_additional_raw':guest}
 inventory=compose(p,0,attachment,capture,host,dt.datetime.now(dt.timezone.utc));assessment=evaluate(inventory,dt.datetime.now(dt.timezone.utc),300,'sno');assert assessment['assessment']=='Eligible snapshot',assessment['problems']
 record={'observed_at':dt.datetime.now(dt.timezone.utc).isoformat(),'host':host,'guest':capture,'inventory':inventory,'assessment':assessment}
 record_path=b/(phase+'-qualified.json')

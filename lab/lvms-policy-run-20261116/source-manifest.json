@@ -2,7 +2,7 @@
   "scope": "Source snapshot for approved policy successor preparation; excludes all credentials, private configurations and raw evidence",
   "run": "lvms-full-20261116-policy1",
   "files_sha256": {
-    "attach-initial-lvms-disk.py": "72c421bf96b874e3b41b72a046e6407795312e7dc3676a8b4d4bbf999b63f73d",
+    "attach-initial-lvms-disk.py": "fa99fa54aa8f27c723de52236348bb0fc2a79a5682a5b225da6bdf1e48035401",
     "begin-diagnostic-backup.py": "10b6f7c8d37304187d1d5eb3f45c2277c7562e917ec5e495ee5006231c6d68be",
     "bind-current-api-ca.py": "a5e6c75a8c740b3d659df68f1fc7d0641ea092bbc993abcbb9625dabf5bfbf81",
     "bind-key-from-backup.py": "7a9dddeeab924b35b76d896865ca2f60b24bd6825b822d907f543df4e7c1ca64",
@@ -14,7 +14,11 @@
     "capture-etcd-init.py": "67828aaf9520a428f756e50ee6d3715bed2ab97e0a913deb67f50bfd5c855917",
     "capture-etcd-manifest-state.py": "4ab6904247d0adb8ef73def85dbc47251dbc95339aa5f13be539ac1365f1c717",
     "capture-etcd-startup.py": "b85dfc9669d8154cdccbd94edee6406000df370b69bf4574868e9dca39bc7624",
-    "capture-initial-disk-inventory.py": "352188d949ab34c70d7c84fae87f080a6a5fdf33feef0086f384c8d8c6175ae1",
+    "capture-initial-disk-inventory-v1.py": "ad95fb40844c30c9cca21180b61434743165eca21ad0d6ee928a4e45d4b912e0",
+    "capture-initial-disk-inventory-v2.py": "bb115fb730032f0190550cc4a9b540f27acab8ea4762dffbd859434f4d572d44",
+    "capture-initial-disk-inventory.py": "d2496596423d9059f926ba8ef12db38711e4115860f7f1bb24006a3e9fa750d4",
+    "capture-lvms-operator-runtime-v1.py": "f2ff021104ca97863fb0bf8bf2927469c162f8d5f964f9f4e875696d54bc5645",
+    "capture-lvms-operator-runtime.py": "6285333b291a0348f0193d62a93916ccffd9e9c4cc8e5d07190afde3b98a2a20",
     "capture-post-network-progress.py": "c1e1d787e2f093865a4f269151430d7a2e06b9be15f7f3b91b91b874fb7e3cf3",
     "check-actual-image-policy.py": "346e97f6f5f006043e376a64e4a1c6b2e6cbf68afc85aed37281365f708789d1",
     "classify-recorded-image-policy.py": "95d88a040f66053aad004790685580315dd419e54521f84d2e4bcde04423298c",
@@ -29,8 +33,11 @@
     "inspect-stopped-boot-v2.py": "5b2f5bfec49e092eed85222f29565fb01b4ad59b53dc7a06ce5f4ff5bd347453",
     "inspect-stopped-boot.py": "642b7a696c297726f532d25b79a1d87589f7f34d90031f9d4b9f21d4dbb75c7a",
     "launch-install-wait.py": "1dc016a1acb20dc5fc5895a98a807a12f810ea2874f5ae4865036bc045052f8c",
-    "lvms-olm-setup.py": "9258fced6a5fc184cec0faabf80f4ad3c1dcd8d29f7c3be1e1ae8452193ed9fb",
+    "lvms-olm-setup-v1.py": "41c3c8c43f35a410e686a1b8bcb4e06bf3d7e53e1995ac2b238eaede5170a325",
+    "lvms-olm-setup.py": "be7351347fd75f57c53b4af67cb6a03b0c54c03e776fe83bf17665a02bb1f038",
+    "lvms_operator_runtime_v1.py": "d2e86768059a4229e663e6d62f3949426ed615fca50e1f2c5174146bf6cdf551",
     "lvms_policy_artifact_v1.py": "fe977b0ba354ec7d3c9566aa8a192839f1048c33d1cd264fdac22cd697ef4b79",
+    "prepare-primary-lvms.py": "6b6884bd0dace1f7851ef163c403a0bcbc37b705444eab57af9ac53a08f41923",
     "prepare-successor.py": "5774f089d5ee35ab9b8933e3b747aadad51cb4294e8a73db24184be3cd2495b3",
     "remote.py": "460a704f49c994b218f930cfde4ccfc3869768f46b4d199ce21126fe38ec0f3a",
     "restore-bounded-connectivity.py": "9483d434e3e671733e69d14ee36b6f0b623bf5245ea85146709dc8893793d883",
@@ -38,6 +45,7 @@
     "stage-verifier-v2.py": "bdd4703706ad9ff0f280dbf775f59195c5d86723cc902c03c4f2b0fbfc09d2a1",
     "start-and-inspect.py": "4c95132ab634c77458ff0e71e10e4bcdfe046c87f911226417e51c226c18b64a",
     "start-verified-final-os.py": "9730d186f44c93d25fcf33cd48e857449d9c2b589a313422de1050d77bb6ccb2",
+    "watch-lvms-plan.py": "3b7798e0590b72e6d6e956f835fb5337158024a9ade5e7b41a081de5c173c71b",
     "watch-natural-halt.py": "2f4e89a83503b2edfdf699af9865df25eed28ac7312d327f64b85bf31c310939"
   },
   "external_modules_sha256": {
@@ -45,11 +53,12 @@
     "lvms_setup_reboot_gate.py": "36eec94af07c0b669e8b52c8b45bbc082d4e6a9befdd51f3c7f6dcb7ba94e031",
     "lvms_wait_install.py": "ce43a924566de72a3d63cddb228d55f007279a2af138b1d39d6797b08bcae41b",
     "lvms_platform_capture.py": "93aecebb1dca37148c165e8c6fd6f77e146f4d5c373b350163aa4a9248d357d3",
-    "lvms_device_inventory.py": "00ba63fabd049b24ae1eba8de55a999ae90290bcb5105d5ae2721aa8250c0c00",
+    "lvms_device_inventory.py": "fb4d81753d560821e58ff5b6a11d7518f359f899d356df2e562373b5e9189a65",
     "collect_lvms_guest_disk.py": "9858d8a76257c6af7aa98cead6de6a0810565260756b92a9db7804607cc84221",
     "check_lvms_devices.py": "b188478e410a83d3df53172f41fae956ffc9a6873b9106b5995ebce08501bcc8",
     "lvms_attach_sno_disk.py": "9063848f00461f48c54a7a6e1804d27cb07cc36b71b49fd328f926d013c9552b",
     "fresh-retained-run/safe_storage.py": "4336237cc1edec46e1b9fef7d1dcce1eed530b3678e20c0f1d1b9363f9de733d",
-    "lvms_operator_install.py": "e9c9743fdcd7f52af06e1607d4fa84ee64b15e7aa43a23154d809e2a59c17414"
+    "lvms_operator_install.py": "afccb7b4fffedd221172a9a245629b9cde25c42e26d11e9f9ba0ab08af45a31e",
+    "lvms_operator_runtime.py": "304e1f1ec02a12c1edb972d9d33e497d84d4be3df1c96bf14bda2defe97e68d5"
   }
 }

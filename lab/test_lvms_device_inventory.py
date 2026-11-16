@@ -1,7 +1,7 @@
 import copy
 import datetime as dt
 import unittest
-from lvms_device_inventory import compose, guest_disk_layout
+from lvms_device_inventory import compose, guest_disk_layout, domain_disks
 from check_lvms_devices import evaluate
 
 
@@ -65,6 +65,11 @@ class LayoutTests(unittest.TestCase):
         self.assertEqual(len(disks), 2)
         self.assertEqual(len(roots), 3)
 
+    def test_composefs_root_binds_only_through_actual_xfs_sysroot(self):
+        guest_disk_layout(self.blocks, '/dev/vda', '/dev/vdb', 'composefs', 'overlay', '/dev/vda4', 'xfs')
+        for source, fstype in [('/dev/vdb', 'xfs'), ('/dev/vda4', 'overlay')]:
+            with self.assertRaises(ValueError):guest_disk_layout(self.blocks, '/dev/vda', '/dev/vdb', 'composefs', 'overlay', source, fstype)
+
     def test_third_disk_boot_only_or_wrong_root_source_refused(self):
         original = copy.deepcopy(self.blocks)
         self.blocks.append({'type': 'disk', 'path': '/dev/vdc'})
@@ -74,6 +79,23 @@ class LayoutTests(unittest.TestCase):
         with self.assertRaises(ValueError):guest_disk_layout(self.blocks, '/dev/vda', '/dev/vdb', '/dev/vda4')
         self.blocks[0]['children'][1]['mountpoints'] = ['/sysroot']
         with self.assertRaises(ValueError):guest_disk_layout(self.blocks, '/dev/vda', '/dev/vdb', '/dev/vdb')
+
+
+class DomainTests(unittest.TestCase):
+    def test_file_and_file_backed_volume_resolve_and_cdrom_is_excluded(self):
+        xml='<domain><uuid>guest</uuid><devices><disk type="file" device="disk"><source file="/pool/root.qcow2"/><target dev="vda"/></disk><disk type="volume" device="disk"><source pool="oldpool" volume="old.qcow2"/><target dev="sda"/><readonly/></disk><disk type="file" device="cdrom"/></devices></domain>'
+        calls=[]
+        def resolve(pool,volume):
+            calls.append((pool,volume));return '/retained/old.qcow2'
+        result=domain_disks(xml,'inactive',resolve)
+        self.assertEqual(calls,[('oldpool','old.qcow2')])
+        self.assertEqual([v['path'] for v in result],['/pool/root.qcow2','/retained/old.qcow2'])
+        self.assertTrue(result[1]['read_only'])
+
+    def test_unsupported_block_backend_and_bad_resolved_path_refuse(self):
+        for kind,source in [('block','dev="/dev/sda"'),('volume','pool="p" volume="v"')]:
+            xml=f'<domain><uuid>guest</uuid><devices><disk type="{kind}" device="disk"><source {source}/><target dev="sda"/></disk></devices></domain>'
+            with self.assertRaises(ValueError):domain_disks(xml,'inactive',lambda p,v:'relative/path')
 
 
 if __name__ == '__main__':unittest.main()

@@ -93,7 +93,8 @@ def compose(plan, index, attachment, guest, host, now, max_age_seconds=300):
             'binding_scope': 'Fresh host file/domain/volume evidence plus independently normalized guest blankness; no case verdict'}
 
 
-def guest_disk_layout(blockdevices, root_path, candidate_path, root_mount_source):
+def guest_disk_layout(blockdevices, root_path, candidate_path, root_mount_source,
+                      root_mount_fstype=None, sysroot_source=None, sysroot_fstype=None):
     """Bind the observed root filesystem to the XML root disk; ignore optical media."""
     if not isinstance(blockdevices, list) or any(v.get('type') not in ('disk', 'rom') for v in blockdevices):
         raise ValueError('Unexpected guest block-device layout')
@@ -104,7 +105,38 @@ def guest_disk_layout(blockdevices, root_path, candidate_path, root_mount_source
     def flatten(row):
         return [row] + [v for child in row.get('children', []) for v in flatten(child)]
     rows = flatten(roots[0])
+    if root_mount_source == 'composefs' and root_mount_fstype == 'overlay' and sysroot_fstype == 'xfs':
+        root_mount_source = sysroot_source
     if root_mount_source not in {v['path'] for v in rows} or not any(
             any(m in ('/', '/sysroot') for m in (v.get('mountpoints') or [])) for v in rows):
         raise ValueError('Actual root filesystem does not bind to XML OS disk')
     return disks, rows
+
+
+def domain_disks(xml, view, resolve_volume):
+    """Resolve file-backed libvirt volume indirection without opening disk data."""
+    import xml.etree.ElementTree as ET
+    root = ET.fromstring(xml)
+    if root.tag != 'domain' or not root.findtext('uuid') or view not in ('live', 'inactive'):
+        raise ValueError('Invalid domain identity/view')
+    result = []
+    for disk in root.findall('./devices/disk'):
+        if disk.get('device') != 'disk':
+            continue
+        source, target = disk.find('source'), disk.find('target')
+        if source is None or target is None or not target.get('dev'):
+            raise ValueError('Disk source or target missing')
+        kind = disk.get('type')
+        if kind == 'file':
+            path = source.get('file')
+        elif kind == 'volume' and source.get('pool') and source.get('volume'):
+            path = resolve_volume(source.get('pool'), source.get('volume'))
+        else:
+            raise ValueError('Unsupported disk backend; preserve and diagnose it')
+        if not isinstance(path, str) or not path.startswith('/') or '..' in PurePosixPath(path).parts:
+            raise ValueError('Resolved disk path is not absolute and safe')
+        result.append({'view': view, 'guest_uuid': root.findtext('uuid'),
+                       'serial': disk.findtext('serial'), 'target': target.get('dev'),
+                       'read_only': disk.find('readonly') is not None, 'path': path,
+                       'source_type': kind})
+    return result

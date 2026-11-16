@@ -86,3 +86,29 @@ protected aliases, timestamps and boot identity. Optical media are permitted; a
 third disk, root alias or /boot-only root claim fails. The run collector preserves
 unique raw captures. Guarded OLM creation and exact-plan approval are staged source
 only; no operator installation, data disk attachment or LVMS case is claimed.
+
+The same installation completed at 19:29:10 UTC. A fresh read-only platform/SNO
+and exact-one-voter capture passed at 19:29:19. The separate followup waited
+1146.739 seconds; that is not total installation duration and has no timing verdict.
+Only the initial new 10-GiB fixture disk was attached at 19:31:37, without restart
+or old disk writes. Its blankness/identity qualified with 12 protected backings.
+Earlier collector refusals are preserved: a retained libvirt storage-pool reference
+needed explicit resolution to its file, and this RHCOS root uses composefs over
+the protected XFS /sysroot. Eleven focused inventory checks cover these layouts.
+
+The exact pinned Manual plan install-jdsl8 was approved after a fresh blank-disk
+capture and full platform/ownership gates. Its CSV was stored via a catalog-owned
+ConfigMap, rather than inline. The separately staged checker resolves the flat
+reference, verifies source image/package/channel/encoding and owner UID, and
+strictly bounds two-layer base64/gzip decoding. Nine focused checks pass; the
+actual plan qualified before approval. Original refusal/source remain preserved.
+The plan completed and LVMS 5.0.0 installed successfully. At 19:56:34 UTC its
+operator runtime qualified with the exact pinned running image, current Deployment,
+CSV/ReplicaSet/Pod ownership chain and zero manager restarts. An initial checker
+held only the core fieldRef apiVersion=v1 default; its source and blocked capture
+are preserved. The narrow default normalization passes six focused checks.
+
+This is operator setup, not an LVMS case result. No LVMCluster, primary PVC,
+Node admission or observation had begun at this checkpoint. Primary setup source
+is prepared with fresh blank-disk/operator gates, restricted Pod server previews,
+immutable selector and source, and no force wiping. All three cases remain Not run.
