@@ -41,7 +41,7 @@ def contract_for(run, source_dir):
             'source_files_sha256': sources}
 
 
-def archive(base, plan, output):
+def archive(base, plan, output, through_sequence=None):
     oc = ['oc', '--kubeconfig=' + str(base / 'install/auth/kubeconfig'), '--request-timeout=20s']
     pods = park.json_command(oc + ['get', 'pods', '-n', 'operator-lab-lvms', '-o', 'json'])['items']
     selected = [p for p in pods if p['metadata'].get('labels', {}).get('app') == 'lvms-reader'
@@ -58,7 +58,10 @@ def archive(base, plan, output):
     prefix = oc + ['exec', '-n', 'operator-lab-lvms', pod['metadata']['name'], '-c', 'reader', '--', 'python3']
     proof = park.json_command(prefix + ['-c', "import json,os;print(json.dumps({'readonly':bool(os.statvfs('/data').f_flag & os.ST_RDONLY),'uid':os.getuid()}))"])
     park.require(proof['readonly'] is True and proof['uid'] > 0, 'Actual independent data mount is not read-only')
-    raw = park.command(prefix + ['/probe/lvms_record_archive.py', '--data-dir', '/data', '--run-id', plan['run']], timeout=90).encode()
+    command = prefix + ['/probe/lvms_record_archive.py', '--data-dir', '/data', '--run-id', plan['run']]
+    if through_sequence is not None:
+        command += ['--through-sequence', str(through_sequence)]
+    raw = park.command(command, timeout=90).encode()
     fd = os.open(output, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
     with os.fdopen(fd, 'wb') as stream:
         stream.write(raw); stream.flush(); os.fsync(stream.fileno())
@@ -140,7 +143,7 @@ def main():
     park.require(contract == contract_for(plan['run'], source_dir), 'Main observation source or contract changed')
     stamp = now.strftime('%Y%m%dT%H%M%S%fZ')
     output = base / ('primary-' + args.action + '-archive-' + stamp + '.jsonl')
-    raw = archive(base, plan, output)
+    raw = archive(base, plan, output, through_sequence=600 if args.action == 'baseline' else None)
     if args.action == 'baseline':
         result = bind_baseline(contract, observation, output, source_dir,
                                base / ('primary-baseline-binding-' + stamp + '.json'))

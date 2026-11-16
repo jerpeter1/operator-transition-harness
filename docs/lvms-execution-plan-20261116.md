@@ -184,3 +184,20 @@ can protect an already admitted running prefix without pretending those guests
 are stopped. These new orchestration paths have focused offline checks; they
 have not been exercised in the lab. Fresh resume, joined-node identity/admission,
 topology, final data audit and reporting remain required.
+
+
+The offline controller review now includes a distinct receipt for each fresh SNO
+check, a one-shot resume with full stopped-disk verification and narrowly scoped
+connectivity restored before boot, and marker-bound join media using the actual
+successful initial-build ISO. MCS policy verification checks both the actual
+served Ignition and the current rendered master configuration. The MCS request
+uses the explicit Ignition format header documented by the
+[upstream MCO project](https://github.com/openshift/machine-config-operator/blob/main/docs/HACKING.md);
+that general documentation is not evidence about the pinned payload's runtime.
+
+Added-node admission rechecks host backing and both domain views immediately
+before its guarded label patch. Topology confirmation requires each reported
+LVMS device to match its admitted guest path, then reads back the requested
+infrastructure state after the native command. Full convergence and the natural
+observation window remain separate requirements. No new controller is yet live
+qualified, and all three LVMS cases remain Not run.

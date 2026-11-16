@@ -43,4 +43,26 @@ class LaunchGates(unittest.TestCase):
         original = copy.deepcopy(contract)
         (self.base/'lvms_data_probe.py').write_text('changed')
         self.assertNotEqual(contract_for(self.plan['run'],self.base), original)
+
+
+
+class ArchiveBoundaryTests(unittest.TestCase):
+    def test_baseline_prefix_is_passed_to_independent_reader(self):
+        from unittest.mock import patch
+        from lvms_primary_observation import archive
+        import json
+        pod={'metadata':{'name':'reader','uid':'uid','labels':{'app':'lvms-reader','operator-lab/run':'run'}},
+             'spec':{'nodeName':'master-0','containers':[{'name':'reader','volumeMounts':[{'name':'data','mountPath':'/data','readOnly':True}]}]},'status':{'phase':'Running'}}
+        for boundary in (None,600):
+            with tempfile.TemporaryDirectory() as directory:
+                calls=[]
+                def capture(args,timeout=90):
+                    calls.append(args)
+                    value=int(args[args.index('--through-sequence')+1]) if '--through-sequence' in args else None
+                    return json.dumps({'through_sequence':value})+'\n'
+                with patch('lvms_primary_observation.park.json_command',side_effect=[{'items':[pod]},{'readonly':True,'uid':1001}]),patch('lvms_primary_observation.park.command',side_effect=capture):
+                    raw=archive(Path(directory),{'run':'run'},Path(directory)/'archive.jsonl',boundary)
+                self.assertEqual(json.loads(raw)['through_sequence'],boundary)
+                self.assertIn('/probe/lvms_record_archive.py',calls[0])
+
 if __name__ == '__main__': unittest.main()

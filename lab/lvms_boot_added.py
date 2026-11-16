@@ -20,6 +20,14 @@ from check_lvms_io_observation import evaluate
 from safe_storage import transform_retained_domain_xml
 
 
+def connectivity_rules(node, gateway):
+    park.require(node['hostname'] in ('master-1','master-2') and
+                 node['ip'] == '192.168.112.' + str(80 + int(node['hostname'][-1])) and
+                 gateway == '192.168.112.1', 'New-node connectivity scope differs')
+    return ['rule priority="-5" family="ipv4" source address="'+node['ip']+'/32" destination address="192.168.112.1/32" port port="'+port+'" protocol="tcp" accept'
+            for port in ('6443','22623')]
+
+
 def validate_media(plan, index, receipt, marker_sha):
     node = plan['nodes'][index]
     park.require(receipt['run'] == plan['run'] and receipt['first_mutation_sha256'] == marker_sha,
@@ -63,6 +71,7 @@ def main():
     parser.add_argument('--platform-receipt', required=True)
     parser.add_argument('--media-receipt', required=True)
     parser.add_argument('--observer-source-dir', type=Path, required=True)
+    parser.add_argument('--window',type=Path,required=True)
     parser.add_argument('--apply', action='store_true')
     args = parser.parse_args();os.umask(0o077)
     b=args.state_dir.resolve();p=park.validate_plan(b,park.read_json(b/'plan.json','Plan'));i=args.index;n=p['nodes'][i]
@@ -72,7 +81,15 @@ def main():
     plan_sha=hashlib.sha256((b/'plan.json').read_bytes()).hexdigest()
     park.require(marker['run']==p['run'] and marker['plan_sha256']==plan_sha,'First mutation marker plan differs')
     snapshot=park.read_json(b/'lvms-setup-parked-snapshot.json','Stopped setup snapshot')
-    now=dt.datetime.now(dt.timezone.utc);park.capture_timer(now,3600)
+    now=dt.datetime.now(dt.timezone.utc);timer=park.capture_timer(now,3600)
+    window=park.read_json(args.window,'Fresh case window');started=dt.datetime.fromisoformat(window['started_utc']);deadline=dt.datetime.fromisoformat(window['deadline_utc'])
+    park.require(args.window.resolve().is_relative_to(b) and started<=now<deadline<=started+dt.timedelta(minutes=225) and
+                 deadline<dt.datetime.fromisoformat(timer['projected_wall_deadline_utc']), 'New-node connectivity window is invalid')
+    park.require((deadline-now).total_seconds()>=1800,'New-node installation lacks safe parking reserve')
+    rules=connectivity_rules(n,p['gateway'])
+    permanent=park.command(['sudo','firewall-cmd','--permanent','--zone=libvirt','--list-rich-rules'])
+    for rule in rules:
+        park.require(subprocess.run(['sudo','firewall-cmd','--zone=libvirt','--query-rich-rule='+rule],capture_output=True).returncode==1,'New-node runtime rule already exists; inspect instead of extending')
     states={name:park.domain_state(name) for name in park.domain_names(p)}
     park.require(states=={name:('running' if name in [v['name'] for v in p['nodes'][:i]] else 'shut off') for name in park.domain_names(p)},'Only previous planned prefix may be running')
     for name in park.domain_names(p):
@@ -126,7 +143,7 @@ def main():
     park.require(mem['MemAvailable']-n['memory_mib']*1024>=4608*1024,'Measured host headroom is insufficient')
     free=os.statvfs(p['pool_root']);park.require(free.f_bavail*free.f_frsize>=55*1024**3,'Owned pool lacks installation headroom')
     park.require(park.hash_paths([binding['old_nvram']])[binding['old_nvram']]==binding['old_nvram_sha256'],'Retained NVRAM changed')
-    result={'at':now.isoformat(),'index':i,'run':p['run'],'media_sha256':media['sha256'],'plan_sha256':plan_sha,'first_mutation_sha256':hashlib.sha256(marker_raw).hexdigest(),'observer_process':proof,'new_paths':paths,'xml_sha256':hashlib.sha256(xml.encode()).hexdigest(),'pool':pool,'applied':False}
+    result={'at':now.isoformat(),'index':i,'run':p['run'],'media_sha256':media['sha256'],'plan_sha256':plan_sha,'first_mutation_sha256':hashlib.sha256(marker_raw).hexdigest(),'observer_process':proof,'new_paths':paths,'xml_sha256':hashlib.sha256(xml.encode()).hexdigest(),'pool':pool,'narrow_runtime_rules':rules,'connectivity_deadline_utc':deadline.isoformat(),'permanent_firewall_before':permanent,'applied':False}
     if not args.apply:
         print(json.dumps(result));return
     park.save_exclusive(intent_path,result)
@@ -142,6 +159,10 @@ def main():
     park.command(['sudo','virsh','define',str(xml_path)])
     park.require(park.command(['sudo','virsh','domuuid',n['name']]).strip()==n['uuid'],'Defined guest UUID differs')
     park.autostart_disabled(n['name'])
+    ttl=int((deadline-dt.datetime.now(dt.timezone.utc)).total_seconds())-60
+    park.require(ttl>600,'New-node window expired before boot')
+    for rule in rules:park.command(['sudo','firewall-cmd','--zone=libvirt','--add-rich-rule='+rule,'--timeout='+str(ttl)])
+    park.require(park.command(['sudo','firewall-cmd','--permanent','--zone=libvirt','--list-rich-rules'])==permanent,'Permanent firewall changed')
     park.command(['sudo','virsh','start',n['name']])
     park.require(park.domain_state(n['name'])=='running','Guest startup uncertain')
     result.update(applied=True,booted_utc=dt.datetime.now(dt.timezone.utc).isoformat())
