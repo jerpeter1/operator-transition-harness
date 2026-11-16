@@ -85,6 +85,11 @@ capacity before additions or separate-case fixtures.
    and VG/CSI capacity, unique PV/CSI handles and correct affinity. Preserve the
    original LVMS-01 volume/data. Use bounded read-only polling; a timeout is an
    operational stop/insufficient evidence, never a timing failure or pass.
+   Complete and freeze LVMS-01's original natural observation before introducing
+   separately scoped provisioning or negative fixtures. A clean park/resume of
+   the same HA cluster in a separate post-transition window is permitted for
+   LVMS-02/03, after fresh platform/database and original-volume data checks.
+   This cannot fill any gap or reset a clock in LVMS-01.
 5. **LVMS-03:** prepare an explicitly separate excluded-node or unavailable-device
    fixture after healthy baseline. Pin selectors and exact expected target-version
    status before mutation. Verify no excluded/protected disk is consumed and no
@@ -110,3 +115,13 @@ The setup generator copies only reviewed storage/initial-SNO helpers. It does no
 copy a GitOps installer, HTTP acceptance, completed authorization, approver or
 topology confirmer. No LVMS case has run yet, and the twelve non-GitOps matrix
 cases remain unrun. Completion must be audited against every phase above.
+
+The LVMS setup image deliberately contains no custom public-SSH-key MachineConfig.
+Once the API is qualified, the temporary public-key reader can bind only the
+existing ed25519 `.pub` file to the authenticated Node UID/system UUID/boot ID.
+Its single-file hostPath is read-only, it has no API token, and it changes no SCC,
+RBAC, Node configuration or prior trust file. It requires the existing
+administrative SCC's SELinux context; the normal data Pods remain restricted-v2.
+Before guest commands, strict SSH must independently match the guest UUID/boot ID.
+No keyscan trust-on-first-use, private-key export or post-install observer
+MachineConfig/reboot is needed.

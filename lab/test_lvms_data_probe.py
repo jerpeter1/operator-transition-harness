@@ -181,6 +181,22 @@ class DurableProbeTests(unittest.TestCase):
         self.assertEqual([item["sequence"] for item in ack_lines], list(range(1, written + 1)))
         self.assertEqual(probe.verify(self.data, self.witness, self.run)["status"], "PASS")
 
+    def test_natural_cli_completion_retains_requested_and_actual_window(self):
+        from unittest.mock import patch
+        output, errors = io.BytesIO(), io.StringIO()
+        with patch.object(probe.sys, 'stdout', type('Stdout', (), {'buffer': output})()), contextlib.redirect_stderr(errors):
+            code = probe.main(['write', '--data', str(self.data), '--run-id', self.run,
+                               '--duration', '0.025', '--interval', '0.005'])
+        frames = [json.loads(line) for line in output.getvalue().splitlines()]
+        receipt = frames[-1]
+        self.assertEqual(code, 0)
+        self.assertEqual(receipt['requested_duration_seconds'], 0.025)
+        self.assertGreaterEqual(receipt['elapsed_seconds'], 0.025)
+        self.assertEqual(errors.getvalue(), '')
+        self.assertEqual(receipt['event'], 'writer_finished')
+        self.assertEqual(receipt['records'], len(frames) - 1)
+        self.assertLessEqual(receipt['started_at'], receipt['finished_at'])
+
 
 if __name__ == "__main__":
     unittest.main()

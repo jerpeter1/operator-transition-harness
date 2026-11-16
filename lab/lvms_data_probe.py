@@ -323,9 +323,19 @@ def main(argv=None):
             if (not args.run_id.strip() or not math.isfinite(args.duration)
                     or not math.isfinite(args.interval) or args.duration <= 0 or args.interval <= 0):
                 raise ValueError("run-id must be nonempty and duration/interval must be positive")
+            started_at = utc_now()
+            started_clock = time.monotonic()
             count = write_probe(args.data, args.run_id, args.duration, args.interval, args.ack_file)
-            print(json.dumps({"event": "writer_finished", "run_id": args.run_id,
-                              "records": count, "finished_at": utc_now()}, sort_keys=True), file=sys.stderr)
+            terminal = {"event": "writer_finished", "run_id": args.run_id,
+                              "records": count, "started_at": started_at,
+                              "requested_duration_seconds": args.duration,
+                              "requested_interval_seconds": args.interval,
+                              "elapsed_seconds": time.monotonic() - started_clock,
+                              "finished_at": utc_now()}
+            # Keep all normal protocol frames on one ordered stream. Separate
+            # stdout/stderr pipes can be multiplexed out of order by pod logs.
+            sys.stdout.buffer.write(canonical(terminal) + b"\n")
+            sys.stdout.buffer.flush()
             return 0
         result = verify(args.data, args.witness, args.run_id, args.high_water)
         print(json.dumps(result, sort_keys=True, indent=2))

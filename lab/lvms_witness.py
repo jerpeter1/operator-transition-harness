@@ -36,8 +36,8 @@ def decode(raw, run_id, *, terminal_allowed=False):
     lines = raw.splitlines()
     for index, line in enumerate(lines, 1):
         ack = json.loads(line)
-        # Pod logs combine stdout and stderr. The normal writer termination
-        # receipt goes to stderr; retain it separately without inventing an ack.
+        # The normal writer termination frame is last on the same stdout stream
+        # as acknowledgements. Retain it without inventing another acknowledgement.
         if isinstance(ack, dict) and ack.get('event') == 'writer_finished' and terminal_allowed:
             if (index != len(lines) or ack.get('run_id') != run_id or
                     type(ack.get('records')) is not int or ack['records'] != len(result)):

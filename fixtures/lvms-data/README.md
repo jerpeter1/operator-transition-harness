@@ -28,9 +28,11 @@ python3 lab/lvms_data_probe.py write \
   --run-id lvms-01-UNIQUE --duration 3600 --interval 1
 ```
 
-Without `--ack-file`, JSONL acknowledgements go to stdout. When using
-`oc exec`, the caller must stream and durably capture stdout on independent
-host storage. The probe's successful `write(2)`, file fsync and flush to its
+JSONL acknowledgements go to stdout, followed by one final `writer_finished`
+control frame after natural completion. When using `oc exec` or pod logs, capture
+the raw stream privately and pass it through `lvms_witness.py` to persist only
+acknowledgements on independent host storage. The optional `--ack-file` already
+contains acknowledgements only. The probe's successful `write(2)`, file fsync and flush to its
 stdout pipe establish local data durability and an acknowledgement emission;
 they do **not** prove the remote collector persisted that acknowledgement.
 Keep the collector's exit status, timestamps, interruption/restart identity,
@@ -80,9 +82,10 @@ snapshot/witness hashes and captured high-water count. Fetch errors and receipt
 timestamps must be retained by the controller. An ingestion receipt does not
 prove that a full observation window completed.
 
-Pod logs combine stdout and stderr. A valid final `writer_finished` receipt is
+All normal protocol frames use the same ordered stdout stream. A valid final
+`writer_finished` receipt is
 retained separately from acknowledged records; it must match the run/count and
-be last. Unexpected I/O error records are refused and their original log snapshot
+be last. Pod logs also include stderr; unexpected I/O error records are refused and their original log snapshot
 must remain in diagnostics. The renderer includes an independent read-only
 reader on the same local volume so the file can still be checked after the
 finite writer container exits.
