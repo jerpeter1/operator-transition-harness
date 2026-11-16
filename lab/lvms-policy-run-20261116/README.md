@@ -65,3 +65,44 @@ classification receipt. `attach-initial-lvms-disk.py`,
 `capture-initial-disk-inventory.py` and `lvms-olm-setup.py` are prepared guarded
 next steps, still unexecuted at this checkpoint. Pure device/selected-wait receipt
 checks each pass eight focused tests. All three LVMS cases remain Not run.
+
+
+## Qualified primary setup and clean stop — 21:09 UTC
+
+The initial Node was admitted only after fresh disk/host/guest checks. The single
+LVMCluster consumed only its new 10-GiB disk. Its original PVC/PV/StorageClass,
+CSI handle and node affinity were captured for later comparison. The initial
+external setup observer completed once: 30/30 requests acknowledged, with all
+bytes verified through the separate read-only reader. This is preparation; the
+main 10,800-second clock has not started and LVMS-01/02/03 remain **Not run**.
+
+The first independent reader exposed an XFS/CSI sharing constraint. Its PVC
+publish request now uses the normal read-write default while the container's
+data mount remains read-only. Actual mount flags proved the writer read-write,
+the reader read-only, and both on the same filesystem. Failed Pod events, the
+original renderer and a refused default-field comparison are preserved. Seven
+renderer checks cover the corrected sharing behavior.
+
+The public-host-key capture was qualified in the existing machine-config
+administration namespace without changing admission, SCC, RBAC or namespace
+labels. The nonprivileged helper reads only the public key file through a
+read-only mount, with no token or private key. Its initial result exactly matched
+the independently trusted key. The completed helper was deleted by bound UID and
+spec; evidence remains private. This is administration instrumentation, separate
+from case results.
+
+The initial SNO shut down gracefully; all six guests stayed off. Checkpoint
+capture first refused an unprivileged protected-path metadata read, then a
+300-second full OS hash timed out. Neither attempt restarted a guest or changed
+permissions. Separate recovery allowed 600 seconds for that same full read-only
+hash. The completed checkpoint covers the full OS and data qcow2 files and all
+six NVRAM files, with unchanged XML, file metadata and mount mappings. It and the
+exact EBS serial/UUID/mount inventory were downloaded and verified privately.
+The same small cloud host was then stopped normally and confirmed stopped.
+The four-hour native safeguard was unchanged throughout.
+
+Next work is a guarded LVMS-specific resume and case controller. It must restore
+narrow, expiring connectivity before guest boot; verify retained disk hashes and
+volume identity; and freshly qualify platform, LVMS and independent data reads.
+The first 600 successful observation slots and live process binding must precede
+all added-node resources. Durations will be measured without timing verdicts.

@@ -8,6 +8,40 @@ import datetime as dt
 from pathlib import PurePosixPath
 
 
+def validate_addition_activity(plan, index, host):
+    """Check captured live prefix and protect disks already admitted to LVMS.
+
+    The caller collects these facts; this pure function never stops another
+    guest to make a blank-disk check pass.
+    """
+    def need(ok, message):
+        if not ok:
+            raise ValueError(message)
+    need(index in (1, 2) and len(plan['nodes']) == 3, 'Addition requires exact three-node plan')
+    expected = {n['name']: ('running' if i <= index else 'shut off')
+                for i, n in enumerate(plan['nodes'])}
+    expected.update({'ostest_master_' + str(i): 'shut off' for i in range(3)})
+    need(host.get('domain_states') == expected, 'Only the planned prefix may be running')
+    nodes = host.get('registered_nodes', [])
+    need(len(nodes) == index + 1 and {n['metadata']['name'] for n in nodes} ==
+         {n['hostname'] for n in plan['nodes'][:index + 1]}, 'Registered node prefix differs')
+    protected = {v['path'] for v in host['protected_backings']}
+    label = 'operator-lab/lvms-data-admitted'
+    for i, planned in enumerate(plan['nodes'][:index + 1]):
+        node = next(n for n in nodes if n['metadata']['name'] == planned['hostname'])
+        need(node['metadata'].get('uid') and node['status']['nodeInfo']['systemUUID'].lower() == planned['uuid'].lower(),
+             'Registered node UUID/UID differs')
+        need(any(c['type'] == 'Ready' and c['status'] == 'True' for c in node['status']['conditions']),
+             'Registered prefix is not Ready')
+        labels = node['metadata'].get('labels', {})
+        need(labels.get(label) == plan['run'] if i < index else label not in labels,
+             'Earlier nodes must be admitted and candidate must be unadmitted')
+        need(planned['disk_path'] in protected, 'Prefix OS backing is not protected')
+        if i < index:
+            data = str(PurePosixPath(plan['pool_root']) / ('master-' + str(i) + '-lvms-data.qcow2'))
+            need(data in protected, 'Previously admitted data backing is not protected')
+
+
 def compose(plan, index, attachment, guest, host, now, max_age_seconds=300):
     def require(ok, message):
         if not ok:
@@ -50,8 +84,11 @@ def compose(plan, index, attachment, guest, host, now, max_age_seconds=300):
             host['candidate_stat_before'] == host['candidate_stat_after'] ==
             {'inode': backing['inode'], 'device': backing['device']},
             'File identity changed during capture')
-    require(host['other_guests_off'] is True and host['all_domains_captured'] is True,
-            'Complete stopped-other-domain evidence required')
+    require(host['all_domains_captured'] is True, 'Complete domain evidence required')
+    if index == 0:
+        require(host['other_guests_off'] is True, 'Complete stopped-other-domain evidence required')
+    else:
+        validate_addition_activity(plan, index, host)
     views = host['candidate_attachments']
     require(len(views) == 2 and {v['view'] for v in views} == {'live', 'inactive'} and
             all(v['guest_uuid'].lower() == node['uuid'].lower() and v['serial'] == serial and

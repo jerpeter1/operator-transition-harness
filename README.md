@@ -133,7 +133,10 @@ release candidate and durable-data fixture. The first setup's unsigned-image
 failure is preserved. The user approved exactly197digest exceptions only on the
 three isolated LVMS guests. The clean successor's actual final-master boot policy
 is verified, and normal reboot behavior was restored before its installed OS
-started. Runtime policy-engine and platform qualification remain required. All three
+started. Runtime policy-engine checks and initial platform/operator qualification
+passed. The primary PVC passed 30/30 setup acknowledgements with independent
+read-only byte verification and unchanged volume identity. All six guests and
+the small cloud host are stopped with a full OS/data/NVRAM checkpoint. All three
 LVMS live cases remain **Not run**. The primary LVMS-01 contract uses an
 external fixed-clock 10,800-second observer against a restart-tolerant PVC HTTP
 service; finite writer probes are reserved for separate short post-case checks.

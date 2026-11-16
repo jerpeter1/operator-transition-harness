@@ -98,4 +98,40 @@ class DomainTests(unittest.TestCase):
             with self.assertRaises(ValueError):domain_disks(xml,'inactive',lambda p,v:'relative/path')
 
 
+
+class AdditionActivityTests(unittest.TestCase):
+    def setUp(self):
+        self.plan = {'run':'lvms-full-20261116-policy1','pool_root':'/pool','nodes':[
+            {'name':'gobase_master_'+str(i),'hostname':'master-'+str(i),'uuid':'uuid-'+str(i),'disk_path':'/pool/master-'+str(i)+'.qcow2'} for i in range(3)]}
+        self.host = {'domain_states':{n['name']:('running' if i<2 else 'shut off') for i,n in enumerate(self.plan['nodes'])},
+                     'registered_nodes':[], 'protected_backings':[]}
+        self.host['domain_states'].update({'ostest_master_'+str(i):'shut off' for i in range(3)})
+        for i,n in enumerate(self.plan['nodes'][:2]):
+            labels = {'operator-lab/lvms-data-admitted':self.plan['run']} if i==0 else {}
+            self.host['registered_nodes'].append({'metadata':{'name':n['hostname'],'uid':'uid-'+str(i),'labels':labels},
+                'status':{'nodeInfo':{'systemUUID':n['uuid']},'conditions':[{'type':'Ready','status':'True'}]}})
+            self.host['protected_backings'].append({'path':n['disk_path']})
+        self.host['protected_backings'].append({'path':'/pool/master-0-lvms-data.qcow2'})
+    def check(self):
+        from lvms_device_inventory import validate_addition_activity
+        validate_addition_activity(self.plan,1,self.host)
+    def test_running_admitted_prefix_is_accepted(self):
+        self.check()
+    def test_future_or_old_running_or_missing_prefix_refused(self):
+        for key,state in [('gobase_master_2','running'),('ostest_master_0','running'),('gobase_master_0','shut off')]:
+            original=copy.deepcopy(self.host)
+            self.host['domain_states'][key]=state
+            with self.assertRaises(ValueError):self.check()
+            self.host=original
+    def test_admitted_data_and_node_identity_must_remain_protected(self):
+        mutations=[lambda h:h['protected_backings'].pop(),
+                   lambda h:h['registered_nodes'][0]['metadata']['labels'].clear(),
+                   lambda h:h['registered_nodes'][1]['metadata']['labels'].update({'operator-lab/lvms-data-admitted':self.plan['run']}),
+                   lambda h:h['registered_nodes'][0]['status']['nodeInfo'].update(systemUUID='other'),
+                   lambda h:h['registered_nodes'][0]['status']['conditions'][0].update(status='False')]
+        for mutate in mutations:
+            original=copy.deepcopy(self.host);mutate(self.host)
+            with self.assertRaises(ValueError):self.check()
+            self.host=original
+
 if __name__ == '__main__':unittest.main()

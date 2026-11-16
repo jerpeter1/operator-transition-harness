@@ -74,8 +74,12 @@ def render(run_id, hostnames, device_paths, duration, source):
                   'volumes': [{'name': 'data', 'persistentVolumeClaim': {'claimName': 'continuity'}},
                               {'name': 'probe', 'configMap': {'name': 'lvms-probe-' + run_id}}]}}
     ]
-    # An independently running reader keeps a read-only mount available after
-    # the finite writer terminates. It never restarts or edits the writer file.
+    # A same-node second XFS PVC publish cannot ask CSI for a read-only
+    # filesystem mount while the writer already has that filesystem mounted
+    # read-write (TopoLVM fails with "already mounted" in that case). Keep the
+    # PVC volume source read-write so CSI reuses the shared filesystem mount;
+    # the reader's container mount remains a read-only bind mount. The reader
+    # never restarts or edits the writer file.
     reader = copy.deepcopy(items[-1])
     reader['metadata']['name'] = 'lvms-reader'
     reader['metadata']['labels']['app'] = 'lvms-reader'
@@ -83,7 +87,7 @@ def render(run_id, hostnames, device_paths, duration, source):
     container['name'] = 'reader'
     container['command'] = ['python3', '-u', '-c', 'import time; time.sleep(14400)']
     container['volumeMounts'][0]['readOnly'] = True
-    reader['spec']['volumes'][0]['persistentVolumeClaim']['readOnly'] = True
+    reader['spec']['volumes'][0]['persistentVolumeClaim']['readOnly'] = False
     items.append(reader)
     return {'apiVersion': 'v1', 'kind': 'List', 'items': items}
 

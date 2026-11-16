@@ -28,6 +28,26 @@ class PublicHostkeyTests(unittest.TestCase):
         result = bind(self.expected, self.node, self.node, self.pod, self.public)
         self.assertTrue(result['known_hosts_line'].startswith('lvms-full-20261116-master-0 ssh-ed25519 '))
 
+    def test_existing_admin_namespace_keeps_same_nonprivileged_public_reader(self):
+        namespace = 'openshift-machine-config-operator'
+        expected = dict(self.expected, namespace=namespace)
+        pod = render('master-0', self.expected['run'], namespace)
+        pod['metadata']['uid'] = 'reader-pod'
+        pod['status'] = copy.deepcopy(self.pod['status'])
+        spec = pod['spec']
+        self.assertEqual(pod['metadata']['namespace'], namespace)
+        self.assertEqual(spec['securityContext']['runAsUser'], 1001)
+        self.assertFalse(spec['containers'][0]['securityContext']['privileged'])
+        self.assertTrue(spec['containers'][0]['volumeMounts'][0]['readOnly'])
+        self.assertEqual(bind(expected, self.node, self.node, pod, self.public)['namespace'], namespace)
+
+    def test_unallowlisted_reader_namespace_is_refused(self):
+        with self.assertRaises(ValueError):
+            render('master-0', self.expected['run'], 'arbitrary-namespace')
+        expected = dict(self.expected, namespace='arbitrary-namespace')
+        with self.assertRaises(ValueError):
+            bind(expected, self.node, self.node, self.pod, self.public)
+
     def test_wrong_guest_boot_or_reader_node_is_refused(self):
         for field in ('systemUUID', 'bootID'):
             altered = copy.deepcopy(self.node)

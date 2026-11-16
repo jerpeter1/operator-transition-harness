@@ -39,7 +39,15 @@ class PrimaryFixtureTests(unittest.TestCase):
         reader = next(i['spec']['template']['spec'] for i in items
                       if i['kind'] == 'Deployment' and i['metadata']['name'] == 'lvms-reader')
         self.assertEqual(reader['volumes'][0]['persistentVolumeClaim']['claimName'], 'continuity')
-        self.assertTrue(reader['volumes'][0]['persistentVolumeClaim']['readOnly'])
+        self.assertFalse(reader['volumes'][0]['persistentVolumeClaim']['readOnly'])
+        self.assertTrue(reader['containers'][0]['volumeMounts'][0]['readOnly'])
+        writer = next(i['spec']['template']['spec'] for i in items
+                      if i['kind'] == 'Deployment' and i['metadata']['name'] == 'lvms-io')
+        self.assertNotIn('readOnly', writer['volumes'][0]['persistentVolumeClaim'])
+        self.assertNotIn('readOnly', writer['containers'][0]['volumeMounts'][0])
+        claim = next(i['spec'] for i in items if i['kind'] == 'PersistentVolumeClaim')
+        self.assertEqual(claim['storageClassName'], 'lvms-labvg')
+        self.assertEqual(claim['accessModes'], ['ReadWriteOnce'])
         archive_mount = next(m for m in reader['containers'][0]['volumeMounts']
                              if m['name'] == 'probe')
         self.assertEqual(archive_mount['mountPath'], '/probe')

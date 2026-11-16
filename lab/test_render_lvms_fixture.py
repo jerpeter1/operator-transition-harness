@@ -23,6 +23,7 @@ class FixtureTests(unittest.TestCase):
         self.assertTrue(container['securityContext']['readOnlyRootFilesystem'])
         self.assertEqual(container['securityContext']['capabilities']['drop'], ['ALL'])
         self.assertEqual(objects['PersistentVolumeClaim']['spec']['storageClassName'], 'lvms-labvg')
+        self.assertEqual(objects['PersistentVolumeClaim']['spec']['accessModes'], ['ReadWriteOnce'])
         device = objects['LVMCluster']['spec']['storage']['deviceClasses'][0]
         expressions = device['nodeSelector']['nodeSelectorTerms'][0]['matchExpressions']
         self.assertEqual(len(expressions), 2)
@@ -33,12 +34,18 @@ class FixtureTests(unittest.TestCase):
         self.assertNotIn('paths', device['deviceSelector'])
         self.assertTrue(objects['ConfigMap']['immutable'])
 
-    def test_independent_reader_mounts_same_claim_read_only_after_writer_exits(self):
+    def test_independent_reader_reuses_shared_filesystem_with_read_only_container_mount(self):
         fixture = self.render()
         reader = next(o['spec'] for o in fixture['items'] if o['metadata']['name'] == 'lvms-reader')
+        writer = next(o['spec'] for o in fixture['items'] if o['metadata']['name'] == 'lvms-writer')
         self.assertEqual(reader['volumes'][0]['persistentVolumeClaim']['claimName'], 'continuity')
-        self.assertTrue(reader['volumes'][0]['persistentVolumeClaim']['readOnly'])
+        self.assertFalse(reader['volumes'][0]['persistentVolumeClaim']['readOnly'])
         self.assertTrue(reader['containers'][0]['volumeMounts'][0]['readOnly'])
+        self.assertNotIn('readOnly', writer['volumes'][0]['persistentVolumeClaim'])
+        self.assertNotIn('readOnly', writer['containers'][0]['volumeMounts'][0])
+        claim = next(o['spec'] for o in fixture['items'] if o['kind'] == 'PersistentVolumeClaim')
+        self.assertEqual(claim['storageClassName'], 'lvms-labvg')
+        self.assertEqual(claim['accessModes'], ['ReadWriteOnce'])
         self.assertEqual(reader['nodeSelector'], {'kubernetes.io/hostname': 'master-0'})
         self.assertEqual(reader['restartPolicy'], 'Never')
 

@@ -16,6 +16,32 @@ import subprocess
 from types import SimpleNamespace
 
 DIGEST = 'sha256:7ff38a397758086946e04ec5805dfe1f975bb005bb5853aeed50821fca5a6f1c'
+DEFAULT_SNO_RECEIPT = 'sno-platform-qualified.json'
+RECEIPT_NAME = re.compile(r'[A-Za-z0-9][A-Za-z0-9._-]*\.json\Z')
+
+
+def validate_sno_receipt_name(name, *, custom, require_sno):
+    """Validate the SNO receipt option without touching state or running commands."""
+    if custom and not require_sno:
+        raise ValueError('--sno-receipt requires --require-sno')
+    if (not isinstance(name, str) or not name or name in ('.', '..') or
+            Path(name).is_absolute() or '/' in name or '\\' in name or
+            not RECEIPT_NAME.fullmatch(name)):
+        raise ValueError('SNO receipt must be a safe direct .json filename')
+    return name
+
+
+def validate_sno_receipt_target(base, name):
+    """Refuse receipt collisions or symlinks before the evidence collector runs."""
+    target = Path(base) / name
+    if target.is_symlink() or target.exists():
+        raise ValueError('SNO qualification receipt already exists or is a symlink; preserve it')
+    return target
+
+
+def prepare_sno_receipt_target(base, name, *, require_sno):
+    """Only reserve the target when this capture can emit an SNO receipt."""
+    return validate_sno_receipt_target(base, name) if require_sno else None
 
 
 def exact_etcd(members, health, nodes):
@@ -68,9 +94,19 @@ def main():
     parser.add_argument('--phase', required=True)
     parser.add_argument('--require-sno', action='store_true')
     parser.add_argument('--require-ha', action='store_true')
+    parser.add_argument('--sno-receipt', help='new direct filename for a successful SNO qualification receipt')
     args = parser.parse_args()
     if not re.fullmatch('[a-z0-9-]+', args.phase) or (args.require_sno and args.expected_nodes != 1):
         parser.error('Invalid phase or SNO node count')
+    receipt_name = (args.sno_receipt if args.sno_receipt is not None
+                    else DEFAULT_SNO_RECEIPT)
+    try:
+        validate_sno_receipt_name(receipt_name, custom=args.sno_receipt is not None,
+                                  require_sno=args.require_sno)
+        sno_receipt_path = prepare_sno_receipt_target(
+            args.state_dir, receipt_name, require_sno=args.require_sno)
+    except ValueError as exc:
+        parser.error(str(exc))
     os.umask(0o077)
     base = args.state_dir.resolve()
     plan = json.loads((base / 'plan.json').read_text())
@@ -145,7 +181,7 @@ def main():
               'scope': 'Read-only platform and exact etcd prerequisites only; no LVMS case verdict'}
     save(base / (label + '-qualification.json'), result)
     if args.require_sno and not failures:
-        save(base / 'sno-platform-qualified.json', result)
+        save(sno_receipt_path, result)
     print(json.dumps(result))
     return 0 if not failures else 2
 

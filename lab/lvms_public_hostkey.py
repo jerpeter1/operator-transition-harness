@@ -14,6 +14,10 @@ import struct
 
 from render_lvms_fixture import IMAGE
 
+DEFAULT_NAMESPACE = 'openshift-lvm-storage'
+ADMIN_NAMESPACE = 'openshift-machine-config-operator'
+ALLOWED_NAMESPACES = frozenset((DEFAULT_NAMESPACE, ADMIN_NAMESPACE))
+
 
 def bind_console(expected, scanned_public_key, trusted_fingerprint, console_sha256, captured_domain_uuid):
     """Compare an untrusted scan with a fingerprint read on the bound VM display.
@@ -44,12 +48,14 @@ def bind_console(expected, scanned_public_key, trusted_fingerprint, console_sha2
             'scope': 'New public trust pinned to independently observed hypervisor console; no TOFU or old trust rotation'}
 
 
-def render(node_name, run):
+def render(node_name, run, namespace=DEFAULT_NAMESPACE):
     if not re.fullmatch(r'master-[012]', node_name) or not re.fullmatch(r'lvms-full-[0-9]{8}(?:-[a-z0-9]+)?', run):
         raise ValueError('Explicit retained LVMS node/run required')
+    if namespace not in ALLOWED_NAMESPACES:
+        raise ValueError('Public host-key reader namespace is not allowlisted')
     return {'apiVersion': 'v1', 'kind': 'Pod',
             'metadata': {'name': 'public-hostkey-' + node_name,
-                         'namespace': 'openshift-lvm-storage',
+                         'namespace': namespace,
                          'labels': {'operator-lab/run': run}},
             'spec': {'nodeName': node_name, 'restartPolicy': 'Never',
                      'automountServiceAccountToken': False, 'enableServiceLinks': False,
@@ -72,6 +78,9 @@ def bind(expected, before, after, pod, public_log):
     """Return a new public trust line only after node/Pod/key binding checks."""
     node = expected['hostname']
     uuid = expected['uuid'].lower()
+    namespace = expected.get('namespace', DEFAULT_NAMESPACE)
+    if namespace not in ALLOWED_NAMESPACES:
+        raise ValueError('Public host-key reader namespace is not allowlisted')
     if before['metadata']['name'] != node or after['metadata']['name'] != node:
         raise ValueError('Unexpected Kubernetes node')
     if not before['metadata']['uid'] or before['metadata']['uid'] != after['metadata']['uid']:
@@ -83,12 +92,12 @@ def bind(expected, before, after, pod, public_log):
     if not boot or boot != after['status']['nodeInfo']['bootID']:
         raise ValueError('Node boot changed during key capture')
     if (pod['metadata']['name'] != 'public-hostkey-' + node or
-            pod['metadata']['namespace'] != 'openshift-lvm-storage' or
+            pod['metadata']['namespace'] != namespace or
             not pod['metadata']['uid'] or pod['spec']['nodeName'] != node or
             pod['status']['phase'] != 'Succeeded'):
         raise ValueError('Public-key reader did not complete on the pinned node')
     statuses = pod['status']['containerStatuses']
-    desired = render(node, expected['run'])['spec']
+    desired = render(node, expected['run'], namespace)['spec']
     container = pod['spec']['containers'][0]
     if (len(pod['spec']['containers']) != 1 or len(pod['spec']['volumes']) != 1 or
             pod['spec']['volumes'][0]['hostPath'] != desired['volumes'][0]['hostPath'] or
@@ -114,6 +123,7 @@ def bind(expected, before, after, pod, public_log):
     if not re.fullmatch(r'[a-z0-9-]+', alias):
         raise ValueError('Invalid new trust alias')
     return {'schema': 'lvms-public-hostkey-binding-v1', 'hostname': node,
+            'namespace': namespace,
             'guest_uuid': uuid, 'node_uid': before['metadata']['uid'], 'boot_id': boot,
             'reader_pod_uid': pod['metadata']['uid'], 'alias': alias,
             'known_hosts_line': alias + ' ssh-ed25519 ' + fields[1] + '\n',

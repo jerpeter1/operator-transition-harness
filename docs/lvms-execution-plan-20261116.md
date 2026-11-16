@@ -171,3 +171,16 @@ files and private keys were preserved. The API-bound read-only public-key reader
 is an unused alternative; it was not deployed. No custom public-SSH-key
 MachineConfig, trust-on-first-use, private-key export, or post-install
 observer-driven reboot was used. Normal data Pods remain restricted-v2.
+
+
+The setup is now parked with full OS/data/NVRAM hashes and a verified 30/30
+setup write/read check. All three live cases remain Not run.
+`lvms_primary_observation.py` prepares a single 10,800-second external clock,
+a separately captured read-only baseline archive and live process binding, and
+final natural-window evaluation. `lvms_boot_added.py` prepares serial, marker-bound
+creation of each retained join guest with distinct OS/data disks, old NVRAM
+preserved and no automatic CSR approval or LVMS admission. The inventory composer
+can protect an already admitted running prefix without pretending those guests
+are stopped. These new orchestration paths have focused offline checks; they
+have not been exercised in the lab. Fresh resume, joined-node identity/admission,
+topology, final data audit and reporting remain required.
