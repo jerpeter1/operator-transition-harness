@@ -153,3 +153,25 @@ narrow, expiring connectivity before guest boot; verify retained disk hashes and
 volume identity; and freshly qualify platform, LVMS and independent data reads.
 The first 600 successful observation slots and live process binding must precede
 all added-node resources. Durations will be measured without timing verdicts.
+
+
+## First resume window held before storage mounts — 21:50 UTC
+
+The same small host restarted with its original SSH trust and native stop timer.
+All six guests remained off. The read-only preview first required an existing
+host receipt to be staged, then exposed a reader bug that stripped XML trailing
+newlines before comparing raw hashes. The actual saved and current guest
+definitions matched byte-for-byte. A separate reader version fixed that bug and
+passed the preview; failed previews and both exact source versions are retained.
+
+The one-shot apply then refused unprivileged directory iteration on the protected
+empty pool mountpoint. An independent check proved all three pools unmounted and
+all six guests off. No guest boot, storage mount, case observation or topology
+mutation occurred. The original intent and logs were preserved, and the idle host
+was stopped normally. Recovery will use a privileged read-only directory probe
+with unchanged permissions and a separately bound recovery intent; it has not
+been run. All three LVMS cases remain Not run.
+
+The initial build cache received an additional independent check in this window:
+its ISO hash exactly matched the pinned installer's CoreOS stream metadata.
+This created no join media or guest resources.

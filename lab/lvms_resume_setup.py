@@ -60,20 +60,153 @@ def validate_one_shot_marker(base):
     return marker
 
 
-def validate_preresume_markers(base):
-    validate_one_shot_marker(base)
+def validate_preresume_markers(base, allow_prior_resume_intent=False):
+    if not allow_prior_resume_intent:
+        validate_one_shot_marker(base)
     for name in ('first-mutation.json', 'http-start-receipt.json', 'http-process.json',
                  'http-continuous.jsonl', 'primary-http-start-receipt.json',
                  'primary-http-process.json', 'primary-http-continuous.jsonl',
                  'main-observation.json', 'main-observation-start.json',
                  'primary-observation.json', 'primary-observation.jsonl',
-                 'primary-observer-launch-intent.json', 'primary-observation-contract.json',
+                 'primary-observer-launch-intent.json', 'primary-observation-launch-intent.json',
+                 'primary-observation-contract.json',
                  'main-observation.jsonl', 'case-start.json',
                  'baseline-observer-binding.json', 'lvms-observation.jsonl'):
         path = Path(base) / name
         require(not path.exists() and not path.is_symlink(),
                 'A case or first-mutation artifact already exists; do not resume setup')
     return True
+
+
+def validate_pool_target_probe(probe):
+    require(isinstance(probe, dict) and probe.get('is_directory') is True and
+            probe.get('is_symlink') is False and probe.get('empty') is True,
+            'Unmounted pool target must be an empty nonsymlink directory')
+    return True
+
+
+def inspect_pool_target(path):
+    script = ('import json,os,stat,sys; p=sys.argv[1]; s=os.lstat(p); '
+              'd=stat.S_ISDIR(s.st_mode); l=stat.S_ISLNK(s.st_mode); '
+              'e=d and not l and next(os.scandir(p),None) is None; '
+              'print(json.dumps({"is_directory":d,"is_symlink":l,"empty":e}))')
+    result = subprocess.run(['sudo', 'python3', '-c', script, str(path)],
+                            capture_output=True, text=True, timeout=20)
+    require(result.returncode == 0, 'Privileged pool target inspection failed')
+    probe = json.loads(result.stdout)
+    validate_pool_target_probe(probe)
+    return probe
+
+
+def validate_recovery_marker_absent(base):
+    marker = Path(base) / 'lvms-resume-mount-recovery-intent.json'
+    require(not os.path.lexists(marker),
+            'Recovery intent already exists; never replay this recovery')
+    return marker
+
+
+def validate_recovery_evidence(global_intent, global_raw, prior_intent,
+                               prior_raw, diagnostic, command_result_raw,
+                               stderr_raw, snapshot_sha, pool_specs):
+    """Authorize only recovery from the one recorded pre-mount EACCES refusal."""
+    require(global_intent.get('window_id') == 'case-window-01' and
+            global_intent.get('snapshot_sha256') == snapshot_sha and
+            global_intent.get('intent_sha256') == digest(prior_raw),
+            'Prior global intent does not bind the exact case-window-01 attempt')
+    prior_sha = digest(prior_raw)
+    command_sha = digest(command_result_raw)
+    result = json.loads(command_result_raw)
+    require(diagnostic.get('resume_intent_sha256') == digest(global_raw) and
+            diagnostic.get('apply_result_sha256') == command_sha and
+            diagnostic.get('apply_stderr_sha256') == digest(stderr_raw) and
+            global_intent.get('snapshot_sha256') == snapshot_sha and
+            prior_intent.get('snapshot_sha256') == snapshot_sha,
+            'Early-refusal diagnostic does not bind the original resume inputs/results')
+    require(isinstance(result, dict) and result.get('exit') == 2 and
+            isinstance(result.get('command'), list),
+            'Prior resume result is not the recorded exit-2 refusal')
+    error = json.loads(stderr_raw)
+    expected_error = f"[Errno 13] Permission denied: '{pool_specs[0]['mountpoint']}'"
+    require(error == {'assessment': 'Blocked', 'reason': expected_error},
+            'Prior resume refusal was not the exact owned-pool permission error')
+    require(diagnostic.get('reason') ==
+            'Unprivileged pre-mount directory iteration refused; no pool mounted and no guest booted. Preserve permissions and original intent; use read-only privileged metadata recovery.' and
+            diagnostic.get('all_guests_off') is True and
+            diagnostic.get('guest_states') == {name: 'shut off' for name in DOMAINS} and
+            diagnostic.get('all_three_pools_unmounted') is True and
+            diagnostic.get('pool_mounts') == {spec['mountpoint']: [] for spec in pool_specs},
+            'Early-refusal diagnostic does not prove the safe pre-mount state')
+    command = result['command']
+    require('case-window-01/window.json' in ' '.join(command) and '--apply' in command and
+            'lvms_resume_setup.py' in ' '.join(command),
+            'Recorded command is not the original case-window-01 apply')
+    require(all(isinstance(row, dict) and row.get('directory') is True and
+                row.get('symlink') is False for row in diagnostic.get('directory_metadata', [])) and
+            {row.get('path') for row in diagnostic.get('directory_metadata', [])} ==
+                {spec['mountpoint'] for spec in pool_specs} and
+            len(diagnostic.get('directory_metadata', [])) == 3,
+            'Diagnostic does not bind all three protected pool directory metadata records')
+    return {'prior_window_id': 'case-window-01',
+            'global_intent_sha256': digest(global_raw),
+            'window_intent_sha256': prior_sha,
+            'command_result_sha256': command_sha,
+            'stderr_sha256': digest(stderr_raw),
+            'snapshot_sha256': snapshot_sha,
+            'all_six_guests_off': True, 'all_three_pools_unmounted': True}
+
+
+def load_prior_window_recovery(base, snapshot_sha, specs):
+    global_path = base / 'lvms-resume-setup-intent.json'
+    global_raw = park.read_plain_bytes(global_path, 'Original global resume intent')
+    global_intent = json.loads(global_raw)
+    old = base / 'case-window-01'
+    diagnostic_path = old / 'resume-early-refusal-diagnostic.json'
+    result_path = old / 'resume-apply-command-result.json'
+    stderr_path = old / 'resume-apply.stderr'
+    diagnostic_raw = park.read_plain_bytes(diagnostic_path, 'Early refusal diagnostic')
+    result_raw = park.read_plain_bytes(result_path, 'Original apply command result')
+    stderr_raw = park.read_plain_bytes(stderr_path, 'Original apply stderr')
+    matches = []
+    for candidate in old.glob('resume-setup-*/resume-setup-intent.json'):
+        raw = park.read_plain_bytes(candidate, 'Prior window resume intent')
+        if digest(raw) == global_intent.get('intent_sha256'):
+            matches.append((candidate, raw, json.loads(raw)))
+    require(len(matches) == 1, 'Original global intent does not resolve to one prior-window intent')
+    prior_path, prior_raw, prior = matches[0]
+    proof = validate_recovery_evidence(global_intent, global_raw, prior, prior_raw,
+        json.loads(diagnostic_raw), result_raw, stderr_raw, snapshot_sha, specs)
+    result = json.loads(result_raw)
+    argv = result['command']
+    require(all(flag in argv and argv[argv.index(flag) + 1] == value for flag, value in (
+                ('--state-dir', str(base)),
+                ('--window', str(old / 'window.json')),
+                ('--snapshot-sha256', snapshot_sha))),
+            'Recorded apply command arguments do not bind the retained state/window/snapshot')
+    attempt_dirs = list(old.glob('resume-setup-*'))
+    require(result.get('exit') == 2 and
+            not (old / 'resume-setup-receipt.json').exists() and
+            not any(old.glob('resume-setup-*/resume-setup-receipt.json')) and
+            not any((attempt / marker).exists() for attempt in attempt_dirs
+                    for marker in ('mounts-qualified.json', 'network-qualified.json')),
+            'Prior resume attempt has a completion receipt or unexpected result')
+    prior_source = Path(argv[1])
+    require(prior_source == base / 'case-resume-v2/lvms_resume_setup.py',
+            'Recovery must bind the exact refused source version')
+    manifest_path = prior_source.parent / 'source-manifest.json'
+    manifest_raw = park.read_plain_bytes(manifest_path, 'Refused source manifest')
+    manifest = json.loads(manifest_raw)
+    expected_sources = {
+        'lvms_resume_setup.py': '206e953cfad6631563fa214ed7f68b3faeeeab72ac7b998189b9dcc67f30d77d',
+        'lvms_park_setup.py': '8d27b8648855479ef6476fab825fd21d5871daf3759034513211286ac6d9e605'}
+    require(manifest == expected_sources and all(
+        digest(park.read_plain_bytes(prior_source.parent / name, 'Refused source ' + name)) == value
+        for name, value in expected_sources.items()),
+        'Refused source bytes or manifest differ from the inspected attempt')
+    proof.update(diagnostic_sha256=digest(diagnostic_raw),
+                 prior_source_manifest_sha256=digest(manifest_raw),
+                 prior_source_sha256=expected_sources,
+                 prior_window_intent_filename=str(prior_path.relative_to(base)))
+    return proof
 
 
 def read_json(path, label):
@@ -421,7 +554,11 @@ def read_live_xml(names):
         match = re.search(r'^Autostart:\s*(\S+)\s*$', info, re.MULTILINE)
         require(match and match.group(1) == 'disable',
                 'Retained guest autostart must remain disabled: ' + name)
-        output[name] = command(['sudo', 'virsh', 'dumpxml', name, '--inactive'])
+        captured = subprocess.run(['sudo', 'virsh', 'dumpxml', name, '--inactive'],
+                                  capture_output=True, text=True, timeout=30)
+        require(captured.returncode == 0, 'Inactive domain XML capture failed: ' + name)
+        # The parked receipt hashes raw stdout, including its trailing newlines.
+        output[name] = captured.stdout
     return output
 
 
@@ -516,12 +653,10 @@ def mounted_at(path):
 
 def mount_pool(pool, devices):
     path = Path(pool['mountpoint'])
-    require(path.is_absolute() and not path.is_symlink() and path.is_dir(),
-            'Expected existing nonsymlink pool mountpoint directory')
+    require(path.is_absolute(), 'Pool mountpoint must be absolute')
     current = mounted_at(str(path))
     if current is None:
-        require(not any(path.iterdir()),
-                'Unmounted pool target is not empty; refusing to hide its contents')
+        inspect_pool_target(path)
         flags = ['ro', 'norecovery'] if pool['mode'] == 'ro' else ['rw']
         command(['sudo', 'mount', '-t', 'xfs', '-o', ','.join(flags),
                  pool['device']['path'], str(path)], timeout=60)
@@ -543,15 +678,16 @@ def mount_pool(pool, devices):
 
 
 def validate_future_paths(plan):
-    for node in plan['nodes'][1:]:
-        for key in ('disk_path', 'nvram_path', 'media_path', 'serial_log'):
-            path = node.get(key)
+    for index, node in enumerate(plan['nodes'][1:], start=1):
+        paths = [node.get(key) for key in ('disk_path', 'nvram_path', 'media_path', 'serial_log')]
+        paths.append(str(Path(plan['pool_root']) / f'master-{index}-lvms-data.qcow2'))
+        for path in paths:
             require(isinstance(path, str) and Path(path).is_absolute(),
                     'Future-node path is malformed')
             result = subprocess.run(['sudo', 'test', '-e', path], capture_output=True)
             symlink = subprocess.run(['sudo', 'test', '-L', path], capture_output=True)
             require(result.returncode == 1 and symlink.returncode == 1,
-                    'Future-node artifact already exists: ' + key)
+                    'Future-node artifact already exists: ' + path)
 
 
 def verify_files_and_disks(snapshot):
@@ -642,7 +778,10 @@ def restore_network(plan, timeout_seconds, permanent_before):
 def run(args):
     base = args.state_dir.resolve()
     require(not args.state_dir.is_symlink(), 'Run state directory cannot be a symlink')
-    validate_preresume_markers(base)
+    recovery = args.recover_prior_window is not None
+    require(not recovery or (args.apply and args.recover_prior_window == 'case-window-01'),
+            '--recover-prior-window only accepts case-window-01 with --apply')
+    validate_preresume_markers(base, allow_prior_resume_intent=recovery)
     plan = read_json(base / 'plan.json', 'LVMS plan')
     snapshot_path = args.snapshot or base / 'lvms-setup-parked-snapshot.json'
     inventory_path = args.mount_inventory or base / 'resume-mount-inventory.json'
@@ -651,6 +790,12 @@ def run(args):
             window_path.parent.parent.resolve() == base and
             not window_path.parent.is_symlink(),
             'Fresh case-window input must be a direct child of the retained run directory')
+    require(not recovery or window_path.parent.name == 'case-window-02',
+            'Prior-window recovery must use the fresh case-window-02')
+    if recovery:
+        validate_recovery_marker_absent(base)
+        require(not any(window_path.parent.glob('resume-setup-*')),
+                'Fresh recovery window already contains a resume attempt; never replay')
     window_raw = park.read_plain_bytes(window_path, 'Fresh case window')
     window = json.loads(window_raw)
     snapshot_raw = park.read_plain_bytes(snapshot_path, 'Parked snapshot')
@@ -658,6 +803,7 @@ def run(args):
     refs = validate_plan_and_snapshot(base, plan, snapshot, snapshot_raw, args.snapshot_sha256)
     inventory = read_json(inventory_path, 'Resume mount inventory')
     specs = pool_specs(base, plan, snapshot)
+    recovery_proof = load_prior_window_recovery(base, refs['snapshot_sha256'], specs) if recovery else None
     inventory_summary = validate_mount_inventory(snapshot, inventory, specs)
     now = dt.datetime.now(dt.timezone.utc)
     boot_id = Path('/proc/sys/kernel/random/boot_id').read_text().strip()
@@ -676,6 +822,14 @@ def run(args):
     validate_future_paths(plan)
     live_devices, live_pools = validate_live_inventory(inventory, specs, load_module(
         base / 'safe_storage.py', 'lvms_resume_safe_storage'))
+    if recovery:
+        require(not os.path.lexists(base / 'lvms-resume-mount-recovery-intent.json'),
+                'Recovery intent already exists; never replay this recovery')
+        require(all(mounted_at(spec['mountpoint']) is None for spec in specs),
+                'Recovery requires all three pool mountpoints to remain unmounted')
+        require(not (base / 'case-window-01' / 'resume-setup-receipt.json').exists() and
+                not any((base / 'case-window-01').glob('resume-setup-*/resume-setup-receipt.json')),
+                'Prior window has a boot/resume receipt; recovery is not authorized')
     root_before = json_command(['sudo', 'findmnt', '--json', '--mountpoint', '/',
                                 '--output', 'SOURCE,TARGET,FSTYPE,UUID,OPTIONS'])['filesystems']
     validate_host_root(snapshot, root_before)
@@ -702,6 +856,7 @@ def run(args):
                          for p in live_pools],
                'inventory': inventory_summary, 'fresh_timer': timer_summary,
                'permanent_firewall_unchanged': True,
+               'prior_window_recovery': recovery_proof,
                'apply': bool(args.apply)}
     if not args.apply:
         print(json.dumps(preview, sort_keys=True))
@@ -725,9 +880,15 @@ def run(args):
                   connectivity_timeout_seconds=ttl,
                   intent='One-shot resume of the exact parked LVMS SNO/PVC; failures require inspection, never replay')
     exclusive_json(window_dir / 'resume-setup-intent.json', intent)
-    exclusive_json(base / 'lvms-resume-setup-intent.json',
-                   {'window_id': window_id, 'intent_sha256': digest((window_dir / 'resume-setup-intent.json').read_bytes()),
-                    'snapshot_sha256': refs['snapshot_sha256'], 'created_utc': now.isoformat()})
+    if recovery:
+        exclusive_json(base / 'lvms-resume-mount-recovery-intent.json',
+            {'window_id': window_id, 'recovered_prior_window': args.recover_prior_window,
+             'intent_sha256': digest((window_dir / 'resume-setup-intent.json').read_bytes()),
+             'prior_evidence': recovery_proof, 'created_utc': now.isoformat()})
+    else:
+        exclusive_json(base / 'lvms-resume-setup-intent.json',
+            {'window_id': window_id, 'intent_sha256': digest((window_dir / 'resume-setup-intent.json').read_bytes()),
+             'snapshot_sha256': refs['snapshot_sha256'], 'created_utc': now.isoformat()})
 
     mounted = [mount_pool(pool, live_devices) for pool in live_pools]
     root_after_mount = json_command(['sudo', 'findmnt', '--json', '--mountpoint', '/',
@@ -797,6 +958,7 @@ def main(argv=None):
     parser.add_argument('--mount-inventory', type=Path)
     parser.add_argument('--window', type=Path, required=True)
     parser.add_argument('--snapshot-sha256', required=True)
+    parser.add_argument('--recover-prior-window')
     parser.add_argument('--apply', action='store_true')
     args = parser.parse_args(argv)
     os.umask(0o077)

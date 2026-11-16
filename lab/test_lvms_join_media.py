@@ -21,7 +21,7 @@ def plan():
             'nvram_path': '/var/lib/libvirt/images/lvms-full-20261116-policy1/master-' + str(index) + '-VARS.fd',
             'media_path': '/var/lib/libvirt/images/lvms-full-20261116-policy1/master-' + str(index) + '.iso',
             'serial_log': '/var/lib/libvirt/images/lvms-full-20261116-policy1/master-' + str(index) + '-serial0.log'})
-    return {'run': 'lvms-full-20261116-policy1', 'cluster': 'gobase',
+    return {'run': 'lvms-full-20261116-policy1', 'pool_root':'/var/lib/libvirt/images/lvms-full-20261116-policy1', 'cluster': 'gobase',
         'base_domain': 'test.example', 'machine_cidr': '192.168.112.0/24',
         'gateway': '192.168.112.1', 'nodes': nodes}
 
@@ -206,6 +206,11 @@ class JoinMediaTests(unittest.TestCase):
             return subprocess.CompletedProcess(args, 0,
                 stdout=json.dumps({path: Path(path).exists() for path in paths}), stderr='')
         media.validate_marker_output_absence(self.base, path_runner)
+        def data_present(args, **kwargs):
+            paths=json.loads(args[-1])
+            return subprocess.CompletedProcess(args,0,stdout=json.dumps({path:path.endswith('master-1-lvms-data.qcow2') for path in paths}),stderr='')
+        with self.assertRaisesRegex(ValueError, 'added-node disk/NVRAM'):
+            media.validate_marker_output_absence(self.base, data_present)
         future = self.base / 'future.nvram'
         self.p['nodes'][1]['nvram_path'] = str(future)
         future.write_text('')

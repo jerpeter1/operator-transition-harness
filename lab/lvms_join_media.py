@@ -570,6 +570,7 @@ def validate_marker_output_absence(base, runner=subprocess.run):
     for node in plan['nodes'][1:]:
         for key in ('disk_path', 'nvram_path', 'media_path', 'serial_log'):
             paths.append(node[key])
+    paths += [plan['pool_root'] + '/master-' + str(i) + '-lvms-data.qcow2' for i in (1,2)]
     code = 'import json,os,sys;print(json.dumps({p:os.path.lexists(p) for p in json.loads(sys.argv[1])}))'
     result = runner(['sudo', 'python3', '-c', code, json.dumps(paths)], capture_output=True,
                     text=True, timeout=30, check=True)

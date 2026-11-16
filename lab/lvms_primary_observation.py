@@ -104,6 +104,7 @@ def main():
         live = park.revalidate_live_identity(base, plan, summary, identity)
         future = [node[key] for node in plan['nodes'][1:]
                   for key in ('disk_path', 'nvram_path', 'media_path', 'serial_log')]
+        future += [plan['pool_root'] + '/master-' + str(i) + '-lvms-data.qcow2' for i in (1,2)]
         probe = 'import json,os,sys;print(json.dumps({p:os.path.lexists(p) for p in json.loads(sys.argv[1])}))'
         absence = park.json_command(['sudo','python3','-c',probe,json.dumps(future)])
         park.require(set(absence) == set(future) and not any(absence.values()),

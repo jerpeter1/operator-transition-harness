@@ -24,6 +24,7 @@
     "capture-primary-state.py": "bcdeee3d7c4ad3572e6431712fc1a34d5ea54b4c3dfbbb4fa6b34cc2ee0d1d76",
     "capture-resumed-sno.py": "5ba916678e1462f8c13e3e1c82e95aba0ca675209593273e30b12817830a59ff",
     "capture-rhcos-cache-binding.py": "3c4fcea08c79c24caf6f14389627c88f6f797fca366b25594b62a6672f9aa9bf",
+    "capture-rhcos-stream-binding.py": "b25fd008b83ef16234598e983a9daa588081d7781d3870604ee10f12fd0d5373",
     "check-actual-image-policy.py": "346e97f6f5f006043e376a64e4a1c6b2e6cbf68afc85aed37281365f708789d1",
     "classify-recorded-image-policy.py": "95d88a040f66053aad004790685580315dd419e54521f84d2e4bcde04423298c",
     "cleanup-public-key-reader.py": "b9c03f43ad3bc0497f54dd33bdeacebc3edc1836efbaa44b38af10bea5384255",
@@ -45,6 +46,8 @@
     "lvms_operator_runtime_v1.py": "d2e86768059a4229e663e6d62f3949426ed615fca50e1f2c5174146bf6cdf551",
     "lvms_park_setup_v1.py": "566855aa666f631e0c0926d5de0f2046f1aa1c8ce3dba4ccc5d08162ee5f8eb4",
     "lvms_policy_artifact_v1.py": "fe977b0ba354ec7d3c9566aa8a192839f1048c33d1cd264fdac22cd697ef4b79",
+    "lvms_resume_setup_v1.py": "09764dfc51dfb5ec9cbf3acd2e01e181781ff4e54b9f288401985dd9b1e1c00d",
+    "lvms_resume_setup_v2.py": "206e953cfad6631563fa214ed7f68b3faeeeab72ac7b998189b9dcc67f30d77d",
     "park-qualified-setup.py": "ea2d372306b084ab5fed5801effd51c2b23e7fccfee3c4141e1dd207afba0fb1",
     "prepare-primary-lvms-previous.py": "6b6884bd0dace1f7851ef163c403a0bcbc37b705444eab57af9ac53a08f41923",
     "prepare-primary-lvms-v1.py": "ccddf7ba9122f99754b100d60c0db4977113ced92de01a135df6125c7b62f3da",
@@ -59,10 +62,12 @@
     "remote.py": "460a704f49c994b218f930cfde4ccfc3869768f46b4d199ce21126fe38ec0f3a",
     "restore-bounded-connectivity.py": "9483d434e3e671733e69d14ee36b6f0b623bf5245ea85146709dc8893793d883",
     "stage-and-build-policy.py": "bf9213dcaa878dc937ae7f7fff0aecd00616da6c9c85ccee4d59272458464585",
-    "stage-case-control.py": "70f4a21d63fcf5266424131050c76355c5e7ac2ea48c65ea7ad951ccfadc25ac",
+    "stage-case-control-v1.py": "70f4a21d63fcf5266424131050c76355c5e7ac2ea48c65ea7ad951ccfadc25ac",
+    "stage-case-control.py": "3a8b83eace925e19d93b0a41eb4867639847c6a1795a9adb8993209cdba692a3",
     "stage-verifier-v2.py": "bdd4703706ad9ff0f280dbf775f59195c5d86723cc902c03c4f2b0fbfc09d2a1",
     "start-and-inspect.py": "4c95132ab634c77458ff0e71e10e4bcdfe046c87f911226417e51c226c18b64a",
-    "start-case-window.py": "b744100f8396870ccdb58184e4f69505c77a51b32f432e0f55034d3958effd63",
+    "start-case-window-v1.py": "b744100f8396870ccdb58184e4f69505c77a51b32f432e0f55034d3958effd63",
+    "start-case-window.py": "c5be993c2d5100f687fb5d7a4d935bc84d0d0b5c36478d11e4c7bc7099be9f54",
     "start-verified-final-os.py": "9730d186f44c93d25fcf33cd48e857449d9c2b589a313422de1050d77bb6ccb2",
     "watch-lvms-plan.py": "3b7798e0590b72e6d6e956f835fb5337158024a9ade5e7b41a081de5c173c71b",
     "watch-natural-halt.py": "2f4e89a83503b2edfdf699af9865df25eed28ac7312d327f64b85bf31c310939"
@@ -83,12 +88,12 @@
     "lvms_public_hostkey.py": "f4af48b847744fe521b6fc82877180a6c07aee1d6b6216bee24a3f8e5f43164d",
     "lvms_public_hostkey_capture.py": "d7c8ad62c2fda99f2e3a047d62e951c01dbd3ce867ddc27c51006e0657cdf9e6",
     "render_lvms_fixture.py": "20a2bc014279fa0d2969bf9e782f3976e554bc3aa45a5946ff5017c182f66dd0",
-    "lvms_primary_observation.py": "0695ddbfcc227d15f8e319a6c3579272cebe255c56c1608e4d3802d3ffdc22c1",
+    "lvms_primary_observation.py": "62491fb37fc625bb5a90896471ff240ce680661ac92c55c41f25c2ba85dc3862",
     "lvms_boot_added.py": "cb2a6425c8a5668082afaa2cc7aaef7322438b28c5585a734a7988d59d05676b",
-    "lvms_resume_setup.py": "09764dfc51dfb5ec9cbf3acd2e01e181781ff4e54b9f288401985dd9b1e1c00d",
+    "lvms_resume_setup.py": "71a9b73fee898c3644732ee3aa4c12cafbe930350acb043332d4eaf50c8854bd",
     "lvms_added_admission.py": "6b8bf99f59e09594b1dad9194e1ee72a1ec7bb96dc150701bdd647e645f37274",
     "lvms_native_enrollment.py": "89e49e0f73d63e4a07abf0e54c8f9d2fe6a21c558d946c5d25528786da322474",
     "lvms_topology_control.py": "d200ac2753ac888ac615a88a7572bdfe3c325b3f258fe46a5838cdab70ee70b0",
-    "lvms_join_media.py": "808add971b8595674a7bd5af35dd41a1d971869cf1ecbb3227d7ada55e9a0238"
+    "lvms_join_media.py": "a54f696ccef8311966a0cf916ea760f039f9f15b3dd42dd15d5fd1e9247c5853"
   }
 }

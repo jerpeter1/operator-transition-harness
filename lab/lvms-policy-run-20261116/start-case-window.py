@@ -1,4 +1,6 @@
 """Start the same stopped small host once; keep SSH key and alias pins unchanged."""
+import argparse
+import re
 import datetime as dt
 import hashlib
 import ipaddress
@@ -24,7 +26,9 @@ snapshot_raw = (BASE/'lvms-setup-parked-snapshot.json').read_bytes()
 assert hashlib.sha256(snapshot_raw).hexdigest() == 'feea7f5157ca03f60214299aed10cdf56969653c89eb68e396bb5b996faae0ba'
 snapshot = json.loads(snapshot_raw)
 assert snapshot['all_guests_off'] and all(s=='shut off' for s in snapshot['guest_states'].values())
-windowdir = BASE/'case-window-01'
+parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--window-name',required=True);options=parser.parse_args()
+assert re.fullmatch(r'case-window-[0-9]{2}',options.window_name),'Explicit direct case-window-NN name required'
+windowdir = BASE/options.window_name
 assert not windowdir.exists(), 'Window action already exists; inspect, never blindly restart'
 x = aws(['describe-instances','--instance-ids',IID])['Reservations'][0]['Instances'][0]
 assert x['InstanceId']==IID and x['InstanceType']=='r7i.2xlarge' and x['State']['Name']=='stopped'
@@ -53,10 +57,10 @@ for _ in range(60):
         assert json.loads(binding_path.read_bytes())==binding
         for name,digest in pins.items():assert hashlib.sha256(Path(binding[name]).read_bytes()).hexdigest()==digest
         updated=dict(binding,host=x['PublicIpAddress'])
-        temporary=BASE/'ssh-binding.case-window-01.tmp'
+        temporary=BASE/('ssh-binding.'+options.window_name+'.tmp')
         save(temporary,updated);os.replace(temporary,binding_path)
         save(windowdir/'ssh-address-refreshed.json',{'at':dt.datetime.now(dt.timezone.utc).isoformat(),'host_address_only_changed':True,'pins_unchanged':pins,'host_key_alias':binding['host_key_alias']})
-        print(json.dumps({'instance_id':IID,'state':'running','type':x['InstanceType'],'window':'case-window-01/window.json','ssh_pins_preserved':True}))
+        print(json.dumps({'instance_id':IID,'state':'running','type':x['InstanceType'],'window':options.window_name+'/window.json','ssh_pins_preserved':True}))
         break
     time.sleep(5)
 else:raise RuntimeError('Startup not confirmed; inspect existing intent before continuing')

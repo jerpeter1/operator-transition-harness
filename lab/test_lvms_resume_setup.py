@@ -9,10 +9,18 @@ from lvms_resume_setup import (DOMAINS, MIN_WINDOW_SECONDS, compare_file_metadat
     validate_existing_runtime_rules, validate_firewall_scope, validate_fresh_window,
     validate_mount_inventory, validate_one_shot_marker, validate_qemu_geometry,
     validate_preresume_markers, validate_resume_window, validate_snapshot_digest,
-    validate_timer, validate_xml)
+    validate_timer, validate_xml, read_live_xml, validate_pool_target_probe,
+    validate_recovery_evidence, validate_recovery_marker_absent, inspect_pool_target)
 
 
 class SnapshotAndFileIdentityTests(unittest.TestCase):
+    def test_xml_capture_preserves_the_same_raw_bytes_as_park(self):
+        from unittest.mock import patch
+        from types import SimpleNamespace
+        raw='<domain><name>guest</name></domain>\n\n'
+        with patch('lvms_resume_setup.command',side_effect=['shut off','Autostart: disable']),patch('lvms_resume_setup.subprocess.run',return_value=SimpleNamespace(returncode=0,stdout=raw)):
+            self.assertEqual(read_live_xml(['guest'])['guest'],raw)
+
     def test_exact_snapshot_hash_is_required(self):
         raw = b'{"parked":true}\n'
         sha = hashlib.sha256(raw).hexdigest()
@@ -170,9 +178,109 @@ class StorageAndWindowGuardTests(unittest.TestCase):
     def test_case_artifact_prevents_setup_resume(self):
         with tempfile.TemporaryDirectory() as directory:
             base = Path(directory)
-            (base / 'primary-observation.jsonl').write_text('')
-            with self.assertRaisesRegex(ValueError, 'case or first-mutation'):
+            for name in ('primary-observation.jsonl','primary-observation-launch-intent.json'):
+                path=base/name;path.write_text('')
+                with self.assertRaisesRegex(ValueError, 'case or first-mutation'):
+                    validate_preresume_markers(base)
+                path.unlink()
+
+    def test_prior_global_intent_requires_explicit_one_shot_recovery(self):
+        with tempfile.TemporaryDirectory() as directory:
+            base = Path(directory)
+            marker = base / 'lvms-resume-setup-intent.json'
+            marker.write_text('{}')
+            with self.assertRaisesRegex(ValueError, 'already exists'):
                 validate_preresume_markers(base)
+            self.assertTrue(validate_preresume_markers(base, allow_prior_resume_intent=True))
+            recovery = validate_recovery_marker_absent(base)
+            recovery.write_text('{}')
+            with self.assertRaisesRegex(ValueError, 'never replay'):
+                validate_recovery_marker_absent(base)
+
+    def test_recovery_evidence_is_bound_to_exact_refusal_and_unmounted_state(self):
+        import json
+        pool_specs = [{'mountpoint': '/owned/pool'}, {'mountpoint': '/old/gitops'},
+                      {'mountpoint': '/old/failed'}]
+        snapshot_sha = 'a' * 64
+        prior_raw = json.dumps({'snapshot_sha256': snapshot_sha}).encode()
+        global_intent = {'window_id': 'case-window-01',
+            'intent_sha256': hashlib.sha256(prior_raw).hexdigest(),
+            'snapshot_sha256': snapshot_sha}
+        global_raw = json.dumps(global_intent).encode()
+        stderr_raw = (json.dumps({'assessment': 'Blocked',
+            'reason': "[Errno 13] Permission denied: '/owned/pool'"}) + '\n').encode()
+        result = {'exit': 2, 'command': ['python3',
+            '/home/ec2-user/lab/lvms_resume_setup.py', '--window',
+            '/home/ec2-user/lab/case-window-01/window.json', '--apply']}
+        result_raw = json.dumps(result).encode()
+        diag = {'resume_intent_sha256': hashlib.sha256(global_raw).hexdigest(),
+            'apply_result_sha256': hashlib.sha256(result_raw).hexdigest(),
+            'apply_stderr_sha256': hashlib.sha256(stderr_raw).hexdigest(),
+            'reason': 'Unprivileged pre-mount directory iteration refused; no pool mounted and no guest booted. Preserve permissions and original intent; use read-only privileged metadata recovery.',
+            'all_guests_off': True, 'guest_states': {name: 'shut off' for name in DOMAINS},
+            'pool_mounts': {spec['mountpoint']: [] for spec in pool_specs},
+            'all_three_pools_unmounted': True,
+            'directory_metadata': [{'path': spec['mountpoint'], 'directory': True,
+                'symlink': False, 'mode': 0o700, 'uid': 0, 'gid': 0} for spec in pool_specs]}
+
+        def check(changes=()):
+            changed = json.loads(json.dumps(diag))
+            for field, value in changes:
+                changed[field] = value
+            return validate_recovery_evidence(global_intent, global_raw,
+                json.loads(prior_raw), prior_raw, changed, result_raw, stderr_raw,
+                snapshot_sha, pool_specs)
+
+        self.assertTrue(check()['all_three_pools_unmounted'])
+        failures = [
+            (('apply_result_sha256', '0' * 64),),
+            (('apply_stderr_sha256', '0' * 64),),
+            (('pool_mounts', {'/owned/pool': ['/dev/nvme1n1'],
+                              '/old/gitops': [], '/old/failed': []}),),
+            (('all_guests_off', False),),
+            (('guest_states', {**diag['guest_states'], DOMAINS[0]: 'running'}),),
+        ]
+        for change in failures:
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                check(change)
+        wrong = b'{"assessment":"Blocked","reason":"another error"}\n'
+        wrong_diag=dict(diag,apply_stderr_sha256=hashlib.sha256(wrong).hexdigest())
+        with self.assertRaisesRegex(ValueError, 'exact owned-pool permission'):
+            validate_recovery_evidence(global_intent, global_raw, json.loads(prior_raw),
+                prior_raw, wrong_diag, result_raw, wrong, snapshot_sha, pool_specs)
+
+    def test_protected_pool_target_uses_privileged_metadata_probe(self):
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        answer = {'is_directory': True, 'is_symlink': False, 'empty': True}
+        with patch('lvms_resume_setup.subprocess.run', return_value=SimpleNamespace(
+                returncode=0, stdout=__import__('json').dumps(answer))) as mocked:
+            self.assertEqual(inspect_pool_target('/owned/protected'), answer)
+        command = mocked.call_args.args[0]
+        self.assertEqual(command[:3], ['sudo', 'python3', '-c'])
+        self.assertEqual(command[-1], '/owned/protected')
+        for invalid in ({'is_directory': False, 'is_symlink': False, 'empty': True},
+                        {'is_directory': True, 'is_symlink': True, 'empty': True},
+                        {'is_directory': True, 'is_symlink': False, 'empty': False}):
+            with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                validate_pool_target_probe(invalid)
+
+    def test_future_data_disk_paths_are_checked_with_other_new_node_paths(self):
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        from lvms_resume_setup import validate_future_paths
+        plan = {'pool_root': '/owned/pool', 'nodes': [
+            {'name': 'master-0'},
+            {'disk_path': '/owned/pool/master-1-root.qcow2', 'nvram_path': '/owned/pool/master-1.fd',
+             'media_path': '/owned/pool/master-1.iso', 'serial_log': '/owned/pool/master-1.log'},
+            {'disk_path': '/owned/pool/master-2-root.qcow2', 'nvram_path': '/owned/pool/master-2.fd',
+             'media_path': '/owned/pool/master-2.iso', 'serial_log': '/owned/pool/master-2.log'}]}
+        with patch('lvms_resume_setup.subprocess.run', return_value=SimpleNamespace(returncode=1)) as mocked:
+            validate_future_paths(plan)
+        tested = [call.args[0][-1] for call in mocked.call_args_list if call.args[0][1] == 'test']
+        self.assertIn('/owned/pool/master-1-lvms-data.qcow2', tested)
+        self.assertIn('/owned/pool/master-2-lvms-data.qcow2', tested)
+        self.assertEqual(len(tested), 20)
 
 
 class ConnectivityScopeTests(unittest.TestCase):
