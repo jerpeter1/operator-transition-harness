@@ -1,5 +1,9 @@
 # LVMS exploratory qualification execution plan
 
+Current setup is blocked by an unsigned nightly image. See the
+[exact-digest policy proposal](lvms-nightly-policy-blocker-20261116.md). No
+exception is authorized/applied; no LVMS operator or live case has run.
+
 The active user goal is to bring LVMS to the same exploratory qualification and
 testing completeness as GitOps. This requires actual LVMS-01 continuity across
 a fresh SNO-to-three-node transition, separately scoped LVMS-02 new-node

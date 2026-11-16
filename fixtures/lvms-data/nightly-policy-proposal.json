@@ -1,0 +1,1800 @@
+{
+  "schema": "lvms-exact-digest-policy-proposal-v1",
+  "authorized": false,
+  "applied": false,
+  "payload_digest": "sha256:7ff38a397758086946e04ec5805dfe1f975bb005bb5853aeed50821fca5a6f1c",
+  "payload_version": "5.1.0-0.nightly-2026-11-04-060553",
+  "image_count": 197,
+  "changed_scope_count": 197,
+  "changes": [
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:014e97d70c3ae8404f0be64866e47380ab58c9bb4d953c622bc31c10e8f2efd3",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:07d08ce932ebb5f3b1b4216f7b4e6f95316c27cc9df7f571e74adc6cba6f6e78",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:081b48b01d3b4dc06018a1e5316adf7c26b33fcbb95782fab935aff2e4e10667",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:0b15cb8013255ae025f9235d38e0cfd87e93a165724f8de689c5bb68eb19e6ac",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:0d32379f6fc035017fb9e42c4e655af0641ed385488796cd9f06c146aa31e4f0",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:0d38925ba8d61bfd457455f75697d23644358d0e54953d2e6a4e3fe8dcb91912",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:0dc0f340af7c1cf01f774fed21330420a02bed9364685df2b682bf1fcddba369",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:0f95069bf9d3564e090b9139e160baeadb8f420ccec0e19ae7e826b668f613e0",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:153b72e00d2b94da3d6671eabd345c273785d3331c8b9c7e316ab5adbeb6d976",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:178bf799af05e0c3017577e68eb43d919cfc99424f05a18db1ba3819c81fe3a4",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:18bb80146a54970f24855ebcadb71d7f6fe9c6c6fc2e99c6f8d1da1ae56fb1c3",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:18da5b2d5a56f3a565c556cc52372a57ab9c627c41f6bb749fa28f84dff1f4b9",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:1939567a3c43b5f73e89cbc8531c457a8899ff7ec01da43f66a0441e9fa25849",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:1945035a6224b9e77744ebdc5ff5b91d68287c601ecb8e1cd4bccb423a766ac4",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:1bb181b88e8b813b385af74af7e82ea9f2d4e14c0cd898231b592888bc94284f",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:1bfaeba534f6759f924fa565f75d4504ca4caf4a2967a5937c9fd36f222e6bd6",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:1c1904eb63233c46281f0402100fb5dac3ce1a97dcc469cfa64ceb35d3487b90",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:1c7ec136da01f78ac7e53d45458c3d30b5ea4fa79fecec0883950bbb5e9fab46",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:1e38879fa415eea5141cd3fd3ab07981315394ff9efd0c74264fa7087e6175dc",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:1e5b8ac84bc383d6c2c974ad146b8d8403da05eaf9084be4892f66c5cca9c11b",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:1f181abf1c9b312934d73ceff6c3c6ec61d7f7f42a7037aaf941a48305188e34",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:217113055c31b1dc2cd66f4e49e19705a837fbd169f4fae2fa15d52d9a4a5a78",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:221982341952666d76252609a06f8e215194c9846ce9a48f48b389926c5e70b2",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:224f36ab9af56adde1df8107181448f38cb6e7831194c03b075388d2e6918a09",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:278dcbbfb3177b6a8258245140f14ae88207e13a7f5d66fd8fed85b64af125a7",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:291780637c02f49636fef071a791ed6e810a1c7cfe25b492a9cc2adc6f6f9bf6",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:2aa5f86de924d7e96f85f8994e31a7f1d6ffa1007ec3e77db35eaf97907f52f2",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:2b1af8a2e69c3b2875d2af4edfa441ce4cb334cc0d1fd1289f1839786bc57660",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:2bb6bcd268f2e93e117806fa44ea25522f70924e87f98547668b12510a3ad138",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:2d2a52839902a837c2385ac6288f3c571fa7eb83f3fca6891fddd3c7f7248409",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:3068fb15d4500ff2be7d6ab0931f9b93f8537570c55c2f779d3ef9ca037aea13",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:31050c04cbad434b114841b1a7f776a043495c1611eb1514b27b11cf30b07775",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:317322474b974887cfad5e3bb258d6f2975370ac47ff0d563a3524fc99a650f4",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:31abd1761fdabceb2b2439031380ab41871e83de741f9af9cce2c84a8d6401b0",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:322e22ec684e08fbf714d97f22fe099c863b77f599c3c6de4b12d5d2583e6a48",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:32c9a069ba048989b42da3bb11df0b1fa869b4c1a2dfbbfd0d96d64a0816e815",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:3325f86a3fc8d23332b630be22d2fef3800edb656c406b00abe2c3f9b28fbd3f",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:33ee6c2c86a126779c671169cc12d501ffdac13360cbfb12e01ef65c0f4746ee",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:3422ec51b03e739967acbb6a08aff9b7fc3bc5be4bb5072b4949616f61953ceb",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:3512c039207579ac2ba9da6bb0d7f3d8131fe7ab3e214ac478239ce9a4815c90",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:376c4136f2e8db09bca4e59ae1affa17a12dd58bddae611a198f42124cb28ada",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:38ce0ef16b070e98169322de3e3f94cdc41c6f90db52bb2f1cac2e93bd2ebec7",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:3abd6fd09e177f1a1bd5d289eac689c2c4ec559d28fc2ad8a54c2735e1bac263",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:3b0d77e10ff6baf78404b63853a65b221881045effdd7cd909c28a039055313c",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:3b0eebd18e8760b8a794149629ef5f1af919897ac1bcfb6c1262eb515034afb9",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:3b33ade15a91af7998b87a5f63a037519f2ab89911661965b36985a40ccf30e2",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:3de33846c0aae36073f48a4ad9acc453953c8db8e26f8b684cd71aeefef1f57d",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:4334a8138517931aaf8c14a7cf79214aca64ee1cfa9a8560fb1b406e5de0ba24",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:43490effb8626d013a07533c63c471ed9864a8e134dc533983995b93c148224e",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:43d5c5e7fad1a625bf0fd1798621775b9b28f2a9d1df479ab4aff983b0a1cfec",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:449b1ba02c6844dc7092f9f76e2217fa68d32ca3fcff310cab0e1c4390f9d702",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:45717d3657af7d9c1d4d920b74d07cf62f7b45eb205ee53b853f0adc978cf24c",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:45dadc161efb79f00a9036678b5beea486d2c530ac7a1a476cd65b2b43e6fe12",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:4614cb89cad75209d1a17a42cf515ef284389eb40d7171776939a715f0af5500",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:46d4e2a7af9467b1478df3bfd5f39bb35b9007a8f0467609c00c063006c398d3",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:473ab3d320527549992b6fe8c9103afb4fa9171fcf481219716e93c32b3848ef",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:47e4d83093d4169c3ea84e3ddeae0af2867a8c26b2d45aa8c70ce1d896ee9a7b",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:4a707a722b1cdebd9d5a2f66c6f5beaed151f10da09016303dab1a8f0006baac",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:4a841fc95f0f66d3c197b2ad5a9e2ae6e3f49ea8c09de8f451ad787778ce38a2",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:4b9dc105710dd70c47d6c33c6ccbff02eb4297a407c8b2482c9841b89fa89d49",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:4bac316081ae8dab0d6f80611d917e60cebf9f857ee895307abbe423de554fb5",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:4baf6056844cb1da18456f6133dda7a23a5862d050bdd621b94cbb2fba996eb6",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:4be256152025060b67b196edd9ef3092b98d8c1c9cd264b62244303e8e0f5d39",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:4bf63a0d5aeaeb3dc362f77257b886db1c2d592864158c5805bf7af83dc6a613",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:4ed2458cbff03ea6651efc81302a3b9c3b6ad4c24d254fc3000726f4105a9d53",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:501629828ac1d3195aef8512f9a63d091b7cf012a426d9b927c5d6e2114392b0",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:501800c4f28674ca82a43e17e99aa3375cc2c769477c1133a8ce49235dbe1ddb",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:510869f997d6a4c84fc14c8c47f13510c3c515b8923777f7233d981d68e97b44",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:520a27259e9910cef65aad4ef831c68c0acdef27c240587dec9efc402ba7a1d5",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:5265308626976fc5b8c709d767526824ce8da93ba2af27481aceac45b44b985c",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:53b4ee84659380b9239ca194cb9b5dd9127b48774fbb9a17c911a2e0732a88d2",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:580e15a2ff0b1467495c0ef59d30a999dbc7fb39778c7b42cffc7cda40cda369",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:58648ff52aa4f487311bae0ad314615f56cfff3fe937493063c77d65b40766dc",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:58d43a117c1e6908483469d18dc16e253beefb88fd9f39855d558a5bd2d160db",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:58d6362f9f97ccd036afebfafe2d55c00b3c294756594decc83861f3b9c092f1",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:5a123aab365ecc3f248246be1023d12d64e380912d80bf32071a0fcb6b4d0c49",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:5bb0bde83255089385a88df87d8ce96a3a99854dcdfa2f2fa05b7c52c8a4244b",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:5ce37e3a6eb7d2f6e48763890a2c8028eb69b81640a24d147d81c36c1ba2e4d1",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:5d16f4ed852bae8a7bc05330a9f7a7052975aaead6647c7318545c89a66533e9",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:5e3eaf274db2c80eb5007a4159c3003bcb7cfaa2c87937b056f82154b734514c",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:5f96f659352e497da4842c9c9e17d2decd6acfc5f204023efdf2301ab0a7b0d3",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:61e2ebfbea97c7f00a8571ff78c230af460308549945871a5c3f4bf6c69c6519",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:61f44032736da85a3cac5cd63dba0a457d16d85383e53b1d7ec2524e3ec9139a",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:63a4a0217bacf182e6bc76dc81a30f62fa1fb4d72eccf760ab358cf220d011a4",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:68c7c294d9b1fd82c6e897802105ecba917b72cf3e60e9afa86974778d656e49",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:69ed805ceab360a639f44a6c77d47079838262894171baf6dac03c8ab9304b76",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:6a69972bf8cf505b7fa0ad17028bb60a235e3c5b25424bf1425c43524fe484e2",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:6a908d6ddb1387bc70093b2c5ba12bae20eb27e0d5b2427b44b2ae73211ca072",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:6b3acfb1236c02d2a34f9bdbd507ff4a6bcec5701681a762feb7e2da204af2fa",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:6c1f4dbf5d3f8ccaa7f8acb6854623c1058c5e018a39e3d161fdbe5fa5f70a0f",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:6d4d2f14d51945298d890a5dff3b9ccc1269904c8b690433de825efc698672c6",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:7169095c83a8673138393c9488f230da7de08af133ea2b112e3d78a38f059cc4",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:73c53aecece86f2dc44df42fdfc1558603b2d106e9b242a8732296141c9fa8f0",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:73f230d6182939e8f9fdd4188624c70ba6aecb387f6fa3c8178429256ac64095",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:74069bfe2e42bd18bb8eaf446dd89c07bc7009b5e6205c39c0a247fc8791547a",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:7513bbe2d89d415acc08524b1a2071a1b9533d3d914bacfa4ae1d7aa2e94da85",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:76e44d27ecdad5dc7ef245cfaf2f6cbec64828899a488a15997fc1ebfcaddd60",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:77438f21654575db98f49db3e50f085d8323ec96d2203b0680871d7013d77f14",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:78ea35496041d7c3366c0e4d16786fd466981d31a9d428b7c703bca6940a5d9f",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:790fb05b499ff1856d7aba2ee33643d2b66c2ce7f8a773b35f5cd38432e6c7cd",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:7933f9575a6f57bb2d05f450dc0ae31f42fc463c4a09a0e6e50a1bd4bea8aaf0",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:7a5cc1b68f61f3ef6f55259600a919a9f5ec0ee86a002ab871f6f11b109c1c33",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:7a8bfd36f25ff9cd295f2dd722807e1419dcd9f4b45ae2f4bb281bb8b7b6ba4b",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:7cdcac0f4cbf3497735fdc68cf5d703185c51ba1590abedbbc2ff85a0e76f9a6",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:7df8d469f61c67a4f14b8d8052aa774ae7ef42d2ec73b6d900e5ebbf20304e0b",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:7e39cc009ed484ae47046f5914aec687f322286fc318660ad53f098649a26aa6",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:7ecd08cdb1753799d394149dcf429e96ecbd68172edff1fb6757a1d755e5a64c",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:82956ff5806cac7f1bd56bbf46b3f330dd108a34149f2ee48b94a20698808555",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:84fafae7835b20c767553de51e151a4fa71fb0123af310d59d39f4a73c6995aa",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:853cfe3034deb2769e7e03834675a5cb35b834ab75e0750f91ad63ac5ec9100c",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:85c2a28231e347eb622d06c692d07b2ea03205b7f2524ee6dee5bfbf72eb8b33",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:87d9dd0a8ef0ad78ab1865491578d1e0bdaf49c66f8d5d3b4363d5c3ac1bc828",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:882e55861a104ba68950dd51b253eca88fc98f41a2cf8a2f6ea1d9a6d62a8bbe",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:889882f0cfb61c82ef4266d4e136c4b49ee27591a6d2cd94a1e2970efbc7de08",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:89a8e386921ce95f86dbef3a3dca7489616c966c0e89449cea1dc591647b021e",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:8b31b39bc93c0588a7ce90972e383ac0af307f8fa4dfdd442b3b450ef51ceb8b",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:8c97dc2513b3572d82e57de908f2021a7925e56476611270895e2e922b692d89",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:8d3b21f9f12184de2d338e2291e11aa963f7ccb7c32a8cf7feb43d24a3f4633a",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:908e1a7434d8e58e892ef129b90d851b7c779a815e3a01ff74339ceaeb27cee8",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:919a64fcda9a594c050d630347df0765c9a66c71037a1cb33b4ba4d0090845ea",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:9319377429ee490b22c3e072664254eb51f5d7ab81a5694a93a07013794eedda",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:95163b463e09f42381210d54a11a4f01b8352e50d8f7ebf1e8ac82976bb252de",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:9627290c2b80f34dd5d19a402e010b8414c7ec8c47b94b15a2a0f5d93a9fc1ce",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:972b22f6fa7c01d90b533a291a4cefbeca05ba8ed577ccab81b13a2beb130608",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:991b28dd474f6ba0e8c801f4f991f4e37891545bd51c1380779afff01b95ff39",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:9c13044dd6a6d7f9706370dc24552084529a2d0ba77eef948d20cc2ebe699954",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:9c9bfea11d005cd593edbb0a53caeaf219a183951e0a477e8db277f2d60c3180",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:9cb8f2d86731f4cb24b9a23fa205c6060b9734854fdaa99c8773925405044f02",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:9cfc282b983b4f73297f616428471aa62026381798dadd913dc026c6be567482",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:9e57d7152e3ef1994b7d3bfbf98a3c9b7d5dfa6518a46cbfe251d1a6ae195c6b",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:9f619b0aa301c1542f220139a86ac6c606566df483704fc3387920588c94700e",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:9f91c3662df2b578fbcd2f5c04f16746cca3a396a196a10260dc006452dc8c3e",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:a027d8fb0013b76cf812e0979cc94c9016b2235aaa278e96272f4e6e44559def",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:a044492aa8e2c9a421ff154bda34e04cc705db2405b079756296893e443ac3d1",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:a04bea042e4fc13323938f7278efb0760ece94d282567ea261c0c930a97ab07d",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:a12f0a9125179a18777e4d2bfadef480fcaa3f3ff4807fbe9d45bc69a89704d9",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:a1de36a4bf9adb18a4b96c3083a54fedc243166b20e5526b014d1d43a77cf2e8",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:a2218300f227af40badb8c546e50a433926d48fe0b11c1bd126fa34bd4844b97",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:a2e7e0026df0206c1b8f31f6afecb2742dc6dfb02de6314314c84957e8fd70ac",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:a4146f50cd59f74ad86d7f37f799df29ab85ab4ad30e23f6ee01ff9334833dac",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:a4c3fc24450ddb0fe63c20a42b4167e09119346873f16e0736e9490a2c47a6ed",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:a4ed8e87df43925176adb84c8a3b716afeabbf80179424e0fb45d6ca2bdfdb48",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:a9f2ac22ca5e0a981e58fe1719aeb2421895d6a8e8d69912e84ec773b8016e45",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:a9f6aee728fe373f1c8bcaa071bffeaac98ae5408235b97cf714a8edd3600ffc",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:ad9970af590a7bec0408c87a3b8362613fc66bb6511c4adc620922c6d95f15ea",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:ae33e15c18f63766cb4b2949aae4e4b4cada572fb63609adcae022b269f4f2b0",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:b1260dbd6c570a1a3961e231d913cc3bb3dbd3f223d55d42e168441b03607c34",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:b3837f587ab74be464bb6b95cafade1e30dde3a52be4f393bcd1af73fe45fa51",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:b49f7f649a41b6a0a21260b2c6c079fd1e00e23777145cbfc33bf4eb8199ec25",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:b4f3f38e1b8d9a53b952e0551af67799fbdf5399c15c2b72fd15458f39fe2f20",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:b64c7341b5edf2e9d85233bfa6f8e38d1a1632dd583b0a5c9da8fa968a71b123",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:b847d26fd91d838e185d7fd01ed7f5baeded16dd456cffdf9088e21a721b05bc",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:ba6ba903bae53432d77cba50b66d5d1fee198419bb38c79461a46b4cdf1f84ca",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:bb9aa3ecbecec5812fee0bcdbf2ab5e30422c5c048c15c0a5608e1dd4ea3707c",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:c1742c0b0610082a82484e84a773c205e0eecf9019bda9c1567765fd0f1bc4bc",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:c19fb9c442a3d39084691e87ebbef5e133c510b94b00b0c7f61ce51517a458d0",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:c1e844b957079536f1af0cc1693d06b771c8a6d2e15ba100c83ccc24b431577e",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:c2a2a80eb84fca3864fe54bdf71a50a6fc852e2a0519bfd90fcb1827e2b6d587",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:c484b943f95e3491d96089b595625f9687ecc63d0396493e76538ef70449e0f8",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:c5ad69830bd6143e4141f3ad6e5f704b2e2156665befbceb1c237dcf48054e2e",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:c69b9cfa504df40ad55ca451312a521021d75be405f65d6ddc9511ac89557ebc",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:c8ca0a85a57924c0b2010a5d39b1f2ae33f33ffd208598ca9f19f5fc364da318",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:cb2dc17b6180736863304b1922ad3c141e1565582a2d9b17470b7bb6cd9562c1",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:cb7bcb45b07a1be591c7ba6eee0cd9f2ffa4581ecca70aaa8ab63c43f1283491",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:d03e3eb381fd0d6d34a344c3cb6c89b43925764d6e099a6cb23a74c35fc80137",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:d3a500a357aed7ab58c5e04d9e818bad3b601ae6d59ac2978bf07c4c31d111de",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:d404adbcfb1e19585d30291ad375865df2f90d7c11d3ff021bba02ec10a27a8d",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:d5d0a3013b989acf67986ddbc9fbca401302a74becdee622098ed27766ef9ca4",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:d8865b62286596f9e6772243591bf0d207854df871929bd14e5526dac1f6dc7f",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:dafb0b2ef1878ad52d48c2785eac7100e9302bfd7cff5b84644ec13c0dcab07b",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:dca9b6aded763dba603ae99544e822e986a96504dc303b4f5f62967d3fed5e3c",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:df620b863f28ce36be2c65529b2e1ea216d35dcb30f024f8f136fe243acc47d2",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:e06db7d8be18d323fded2c4642962b9955f7fa3b793703688870ddefddc92a02",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:e277e77f5632d6b0597b4af764645fdf764dcdeb83adf3f2e8061f108f2afd27",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:e3dedccf7088999dd62684cbedc902eb112f1dd77aa15b437d7fab4e83d2ed33",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:e429dc951362dc09a5d26c4f2f67e8cad62fea57a6d0787fe119962d666d5032",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:e511dc98733ae5ba289214644b31f48c77167aa95fc060a2685debabd62a33f8",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:e522f108cbe7ef53d68e3a405420f48e8c9c5ad79e88b0ccd7c54ad4eb59feb4",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:e5e301d912d42a785133c6529c3c350b605cb0222fc0d6e42e8c0eceb6f751c7",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:ed970437f367514dd209a1776c3073a2c09f8cd518df2edb07092ce302bb2ecb",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:eda2f4afed7001fd3334260430f3e08a20d75141cad45dccdf54df90ba3967c1",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:ef11a80b1f9605d66be57707a1094be6bbb8b7e2483bfb4552074c93bff4a136",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:ef6eb05821f56703498e85760943b558bc0fa42fe2768c9141e6387ca3f51c60",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:f002e960acb99291ac5ef4ab5a4df571ba0007d3e1be1e17f50e4a08ee43a821",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:f16a885a9357ddf036b1ceb73a395477c297a7421375228164c330d2a33e8919",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:f1f46e1137d66754bbf5f8d0b9dcecef9f0aec5bdac0b1ab208c32d95dc1037e",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:f56e2e7e3f1da4ecf5f7408bb3e9da027b3c1730b8262530848bc25b4cea6533",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:f5dd5079b5bc25b451b11b012b175cd6ba8b15b7712593a95e9755fef784e857",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:f6594082eb17e12bc8a6f20b6150cd06f21b9e9025dfcfd72dcd024ef989ebc4",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:f68bcfd6762f6e61d1f712c6df6040a1b129d31f8444bed73d82edfd6a88e4bb",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:fa7e919c00517e5a2133633e5d5d30e852ae31ca9e5e7ebed4e8f402f2c90568",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:fa9033981607d205609999843e679160ece58109de7313004fc70fc7ca2db798",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:fc2d47135a6c67797b92f4a744eaf507e78fc00bea6ddfe938cea092356e6498",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:fc920626c7511ffddef847f7effac548a3e64d2ba76e838459e8489b5c600044",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:fca529f989678393468ce6c8edd727a8497f8ef877dab1d8d9ba4cc9c2660cbd",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:ff4cff5b6d5c3775125ac4c2f6541a51d9ec6bbfc658f49f049fb4fea7dc9d73",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    },
+    {
+      "scope": "quay.io/openshift-release-dev/ocp-v5.0-art-dev@sha256:ff95711a76b5ef887d7588b37faf96477bcfe6c0d7f0adc53dd6f3b188c6bfe5",
+      "before": null,
+      "after": [
+        {
+          "type": "insecureAcceptAnything"
+        }
+      ]
+    }
+  ],
+  "base_policy_sha256": "9421ffb2745d070fd694c6e76b1538780e92ebe6208dff5fa6ada05df93974d9",
+  "proposed_policy_sha256": "ff6c1d618a2f5cef9b5e3b41ebff031391e8ded762f4631ca313c659d537234f",
+  "preserved": [
+    "default",
+    "atomic scopes",
+    "general Docker scopes",
+    "signature public keys and identity rules",
+    "all unrelated policy entries"
+  ],
+  "required_before_boot": [
+    "Explicit user approval",
+    "Exact policy in rendered OUTER OS/SNO Ignition",
+    "Identical policy in persistent rendered master MachineConfig",
+    "Actual policy-engine allowed/unlisted-digest checks",
+    "Fresh resource/admission and source/hash gates"
+  ]
+}
