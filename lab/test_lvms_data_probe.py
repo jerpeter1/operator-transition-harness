@@ -114,6 +114,13 @@ class DurableProbeTests(unittest.TestCase):
         self.assertTrue(result["witness_torn_tail"])
         self.assertFalse(result["witness_complete"])
 
+    def test_unterminated_valid_witness_record_is_still_incomplete_capture(self):
+        self.dataset(data_sequences=(1,), ack_sequences=(1,))
+        self.witness.write_bytes(self.witness.read_bytes().rstrip(b"\n"))
+        result = probe.verify(self.data, self.witness, self.run, high_water=1)
+        self.assertEqual(result["assessment"], "Blocked")
+        self.assertTrue(result["witness_torn_tail"])
+
     def test_newline_terminated_malformed_data_never_passes(self):
         self.dataset(data_sequences=(1, 2), ack_sequences=(1, 2))
         with self.data.open("ab") as stream:
