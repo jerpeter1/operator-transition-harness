@@ -44,7 +44,7 @@ class FixtureTests(unittest.TestCase):
 
     def test_ambiguous_disk_names_or_nodes_are_rejected(self):
         for kwargs in ({'device_paths': ['/dev/sda'] * 3},
-                       {'hostnames': ['master-0'] * 3}, {'run_id': '../old-run'},
+                       {'hostnames': ['master-0'] * 3}, {'run_id': '../old-run'}, {'run_id': 'invalid-'},
                        {'duration': 0}, {'duration': 14400}):
             with self.subTest(kwargs=kwargs), self.assertRaises(ValueError):
                 self.render(**kwargs)

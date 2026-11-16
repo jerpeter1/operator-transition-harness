@@ -43,8 +43,9 @@ class NodeAdmissionPreviewTests(unittest.TestCase):
             node['metadata'][key] = ''
             with self.subTest(key=key), self.assertRaises(ValueError):
                 render(node, 'lvms-full-20261116', 'master-1')
-        with self.assertRaises(ValueError):
-            render(self.node, '../old', 'master-1')
+        for run in ('../old', 'invalid-', 'a' * 64):
+            with self.subTest(run=run), self.assertRaises(ValueError):
+                render(self.node, run, 'master-1')
 
 
 if __name__ == '__main__':

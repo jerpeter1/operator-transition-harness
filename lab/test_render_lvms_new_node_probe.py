@@ -29,7 +29,7 @@ class AddedNodeProbeTests(unittest.TestCase):
 
     def test_non_added_nodes_unsafe_identity_and_implicit_duration_are_rejected(self):
         for run, node, duration in (('case', 'master-0', 30), ('../old', 'master-1', 30),
-                                    ('case', 'master-1', 0), ('case', 'master-1', True),
+                                    ('invalid-', 'master-1', 30), ('case', 'master-1', 0), ('case', 'master-1', True),
                                     ('case', 'master-1', 601)):
             with self.subTest(node=node, duration=duration), self.assertRaises(ValueError):
                 render(run, node, duration, 'bound source')

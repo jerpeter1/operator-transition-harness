@@ -17,7 +17,7 @@ from render_lvms_fixture import ADMISSION_LABEL
 
 
 def render(node, run_id, expected_hostname):
-    if not isinstance(run_id, str) or not re.fullmatch('[a-z0-9][a-z0-9-]{0,62}', run_id):
+    if not isinstance(run_id, str) or not re.fullmatch('[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?', run_id):
         raise ValueError('Explicit DNS-safe run ID required')
     if not isinstance(expected_hostname, str) or not re.fullmatch('[a-z0-9][a-z0-9.-]*', expected_hostname):
         raise ValueError('Explicit plan-bound node hostname required')

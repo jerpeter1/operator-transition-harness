@@ -14,7 +14,7 @@ IMAGE = ('registry.access.redhat.com/ubi9/python-312@sha256:'
 
 
 def render(run_id, hostnames, device_paths, duration, source):
-    if not re.fullmatch(r'[a-z0-9][a-z0-9-]{0,62}', run_id):
+    if not re.fullmatch(r'[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?', run_id):
         raise ValueError('Use a unique DNS-safe run ID')
     if (len(hostnames) != 3 or len(set(hostnames)) != 3 or
             not all(re.fullmatch(r'[a-z0-9][a-z0-9.-]*', n) for n in hostnames)):
