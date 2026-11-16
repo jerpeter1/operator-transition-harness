@@ -22,6 +22,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
+import lvms_data_probe
 from lvms_data_probe import canonical, record_for, write_all
 
 
@@ -122,10 +123,11 @@ def observe(url, run_id, output, duration, interval=1, timeout=5, max_in_flight=
 
     wall_started = utc()
     beginning = time.monotonic()
-    process = {'pid': os.getpid(), 'proc_start_ticks': None, 'cmdline_sha256': None}
+    process = {'pid': os.getpid(), 'proc_start_ticks': None, 'cmdline_sha256': None, 'boot_id': None}
     proc = Path('/proc/self')
     if proc.exists():
-        process['proc_start_ticks'] = (proc / 'stat').read_text().split()[21]
+        process['proc_start_ticks'] = (proc / 'stat').read_text().rsplit(')', 1)[1].split()[19]
+        process['boot_id'] = Path('/proc/sys/kernel/random/boot_id').read_text().strip()
         process['cmdline_sha256'] = hashlib.sha256((proc / 'cmdline').read_bytes()).hexdigest()
     header = {'kind': 'start', 'schema': 'lvms-io-observation-v1', 'run_id': run_id,
               'started_at': wall_started, 'url': url.rstrip('/'), 'duration_seconds': duration,
@@ -133,6 +135,9 @@ def observe(url, run_id, output, duration, interval=1, timeout=5, max_in_flight=
               'max_in_flight': max_in_flight, 'sequence_offset': sequence_offset,
               'expected_slots': slots, 'process': process,
               'source_sha256': hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
+              'source_files_sha256': {
+                  'lvms_io_observer.py': hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
+                  'lvms_data_probe.py': hashlib.sha256(Path(lvms_data_probe.__file__).read_bytes()).hexdigest()},
               'scope': 'Durable operation observation only; availability and convergence timing are not graded'}
     executor = ThreadPoolExecutor(max_workers=max_in_flight)
     pending = {}

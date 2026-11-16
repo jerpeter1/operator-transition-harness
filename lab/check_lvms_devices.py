@@ -26,8 +26,9 @@ def evaluate(inventory, now, max_age_seconds, stage='three-node'):
                 'Evidence and evaluation times must include timezones')
         age = (now - captured).total_seconds()
         require(0 <= age <= max_age_seconds, 'Inventory is future-dated or stale')
-        require(stage in ('sno', 'three-node'), 'Unknown inventory stage')
-        expected_nodes = 1 if stage == 'sno' else 3
+        require(stage in ('sno', 'addition', 'three-node'), 'Unknown inventory stage')
+        expected_nodes = 3 if stage == 'three-node' else 1
+        expected_initial = 0 if stage == 'addition' else 1
         nodes = inventory['nodes']
         protected_backings = inventory['protected_backing_ids']
         require(type(protected_backings) is list and bool(protected_backings) and
@@ -77,8 +78,8 @@ def evaluate(inventory, now, max_age_seconds, stage='three-node'):
                 device_ids.add(canonical)
                 paths.add(path)
                 backing_ids.add(backing)
-        require(sum(n['role'] == 'initial' for n in nodes) == 1 and
-                sum(n['role'] == 'addition' for n in nodes) == expected_nodes - 1,
+        require(sum(n['role'] == 'initial' for n in nodes) == expected_initial and
+                sum(n['role'] == 'addition' for n in nodes) == expected_nodes - expected_initial,
                 'Inventory roles differ from the explicit stage')
     except (KeyError, TypeError, ValueError, AttributeError):
         problems.append('Inventory is malformed or required evidence is missing')
@@ -95,8 +96,8 @@ def evaluate(inventory, now, max_age_seconds, stage='three-node'):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('inventory')
-    parser.add_argument('--stage', choices=('sno', 'three-node'), default='three-node',
-                        help='A SNO snapshot cannot qualify the added-node disks')
+    parser.add_argument('--stage', choices=('sno', 'addition', 'three-node'), default='three-node',
+                        help='Blank-device snapshots only; qualify each addition before its admission label, not after LVMS consumes it')
     parser.add_argument('--max-age-seconds', required=True, type=int,
                         help='Explicit capture freshness bound, not an acceptance SLA')
     args = parser.parse_args()

@@ -8,6 +8,7 @@ create, modify, repair or delete any PVC file. A complete archive is not a case 
 """
 import argparse
 import base64
+import datetime as dt
 import hashlib
 import json
 import os
@@ -25,7 +26,7 @@ def archive(directory, run_id, output, through_sequence=None):
         output.write(json.dumps(row, sort_keys=True, separators=(',', ':')) + '\n')
         output.flush()
     emit({'kind': 'archive_start', 'schema': 'lvms-record-archive-v1', 'run_id': run_id,
-          'through_sequence': through_sequence})
+          'through_sequence': through_sequence, 'captured_at': dt.datetime.now(dt.timezone.utc).isoformat()})
     count, errors = 0, 0
     def selected_names():
         names = sorted(os.listdir(directory))
@@ -73,7 +74,8 @@ def archive(directory, run_id, output, through_sequence=None):
         errors += 1
         emit({'kind': 'archive_error', 'error': str(exc)})
     emit({'kind': 'archive_finish', 'run_id': run_id, 'files': count,
-          'errors': errors, 'complete': errors == 0, 'through_sequence': through_sequence})
+          'errors': errors, 'complete': errors == 0, 'through_sequence': through_sequence,
+          'finished_at': dt.datetime.now(dt.timezone.utc).isoformat()})
     return 0 if errors == 0 else 2
 
 

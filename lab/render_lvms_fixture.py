@@ -7,6 +7,8 @@ import json
 from pathlib import Path
 import re
 
+ADMISSION_LABEL = 'operator-lab/lvms-data-admitted'
+
 IMAGE = ('registry.access.redhat.com/ubi9/python-312@sha256:'
          'b93a97b7a4728f6cf2df2e760837a429290ba77f3d41cb495f5f3f7090a0ea7b')
 
@@ -27,7 +29,8 @@ def render(run_id, hostnames, device_paths, duration, source):
         raise ValueError('Workload source is missing')
     ns = 'operator-lab-lvms'
     selector = {'nodeSelectorTerms': [{'matchExpressions': [
-        {'key': 'kubernetes.io/hostname', 'operator': 'In', 'values': hostnames}]}]}
+        {'key': 'kubernetes.io/hostname', 'operator': 'In', 'values': hostnames},
+        {'key': ADMISSION_LABEL, 'operator': 'In', 'values': [run_id]}]}]}
     items = [
         {'apiVersion': 'v1', 'kind': 'Namespace', 'metadata': {'name': ns}},
         {'apiVersion': 'lvm.topolvm.io/v1alpha1', 'kind': 'LVMCluster',

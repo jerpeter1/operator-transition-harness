@@ -24,6 +24,10 @@ class FixtureTests(unittest.TestCase):
         self.assertEqual(container['securityContext']['capabilities']['drop'], ['ALL'])
         self.assertEqual(objects['PersistentVolumeClaim']['spec']['storageClassName'], 'lvms-labvg')
         device = objects['LVMCluster']['spec']['storage']['deviceClasses'][0]
+        expressions = device['nodeSelector']['nodeSelectorTerms'][0]['matchExpressions']
+        self.assertEqual(len(expressions), 2)
+        self.assertEqual(expressions[1], {'key': 'operator-lab/lvms-data-admitted',
+            'operator': 'In', 'values': ['lvms-01-unique']})
         self.assertFalse(device['default'])
         self.assertFalse(device['deviceSelector']['forceWipeDevicesAndDestroyAllData'])
         self.assertNotIn('paths', device['deviceSelector'])

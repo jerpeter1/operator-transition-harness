@@ -55,3 +55,26 @@ the AWS host, old guests, credentials and unrelated settings are outside scope.
 No waiting process, timeout or source test constitutes a completed installation.
 The active LVMS goal remains incomplete. The first failed setup and eventual
 successor must remain separately identifiable.
+
+## Pinned bootstrap-path evidence
+
+The payload metadata pins MCO to `e7ff4302a433956ae22365aa73aa683d3707fb5c`.
+At that revision, the [bootstrap server](https://github.com/openshift/machine-config-operator/blob/e7ff4302a433956ae22365aa73aa683d3707fb5c/pkg/server/bootstrap_server.go#L100)
+parses the master MachineConfig's Ignition into the returned outer configuration.
+The [encapsulation appender](https://github.com/openshift/machine-config-operator/blob/e7ff4302a433956ae22365aa73aa683d3707fb5c/pkg/server/server.go#L133)
+empties only the copy embedded for firstboot MCD. This confirms the normal MCO
+serialization behavior at the payload's exact revision.
+
+The same payload pins assisted-service to
+`e600c61b3bae4ac873fa3d1ac6632dfd5a3b6ab4`. Its
+[single-control-plane branch](https://github.com/openshift/assisted-service/blob/e600c61b3bae4ac873fa3d1ac6632dfd5a3b6ab4/internal/ignition/installmanifests.go#L297)
+uses `create single-node-ignition-config`, then
+[renames the BIP bootstrap artifact and writes version-only master/worker files](https://github.com/openshift/assisted-service/blob/e600c61b3bae4ac873fa3d1ac6632dfd5a3b6ab4/internal/ignition/installmanifests.go#L545).
+This is a distinct generation route. Normal MCO behavior alone cannot prove that
+the Agent SNO installed-OS Ignition receives the proposed policy.
+
+The actual BIP/host artifacts and installed-OS outer Ignition must therefore be
+inspected before any successor boot. Extra-manifest presence is insufficient.
+Approval of the exact-digest scope would permit pursuing that narrow mechanism;
+it would not establish that the mechanism already works. No exception has been
+authorized or applied, and no approved artifact or successful live case exists.

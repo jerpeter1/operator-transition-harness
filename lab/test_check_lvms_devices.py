@@ -70,6 +70,21 @@ class DeviceEvidenceTests(unittest.TestCase):
         for age in (None, 0, -1, True):
             self.assertEqual(evaluate(self.inventory, self.now, age)['assessment'], 'Blocked')
 
+    def test_each_added_node_is_qualified_blank_before_label_admission(self):
+        inventory = copy.deepcopy(self.inventory)
+        inventory['nodes'] = inventory['nodes'][1:2]
+        self.assertEqual(evaluate(inventory, self.now, 60, stage='addition')['assessment'], 'Eligible snapshot')
+        self.assertEqual(evaluate(inventory, self.now, 60, stage='sno')['assessment'], 'Blocked')
+        inventory['nodes'][0]['devices'][0]['signatures'] = ['LVM2_member']
+        self.assertEqual(evaluate(inventory, self.now, 60, stage='addition')['assessment'], 'Blocked')
+
+    def test_added_node_cannot_alias_an_already_admitted_backing(self):
+        inventory = copy.deepcopy(self.inventory)
+        inventory['nodes'] = inventory['nodes'][1:2]
+        inventory['protected_backing_ids'] += ['backing-0']
+        inventory['nodes'][0]['devices'][0]['backing_id'] = 'backing-0'
+        self.assertEqual(evaluate(inventory, self.now, 60, stage='addition')['assessment'], 'Blocked')
+
     def test_sno_stage_is_explicit_and_cannot_qualify_three_node_devices(self):
         self.inventory['nodes'] = self.inventory['nodes'][:1]
         result = evaluate(self.inventory, self.now, 60, stage='sno')

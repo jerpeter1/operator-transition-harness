@@ -3,8 +3,8 @@
 The immutable [release candidate](release-candidate.json) and
 [execution plan](../../docs/lvms-execution-plan-20261116.md) bind the next
 exploratory fixture. Setup is stopped at the unsigned-image signature gate; the
-exact-197-digest exception is pending approval, no application is authorized,
-and all LVMS cases remain **Not run**. The user selected duration measurement
+exact-197-digest exception is pending explicit approval and remains unapplied.
+All LVMS cases remain **Not run**. The user selected duration measurement
 without a timing verdict.
 
 `lab/lvms_data_probe.py` is a Python standard-library-only, bounded workload
@@ -28,6 +28,31 @@ only then acknowledges the request. Preserve every scheduled slot, response,
 failure, and restart interval. There is no timing verdict: measure durations,
 while data corruption, changed volume identity, incorrect placement, or
 unintended disk use fail regardless of duration.
+
+The original `labvg` class includes two ANDed selector requirements from the
+start: the three planned hostname values and
+`operator-lab/lvms-data-admitted: RUN_ID`. The label is deliberately absent on
+newly joining nodes. The pinned VG manager skips nodes that do not match, so it
+cannot consume their candidate disk before the read-only blankness/identity
+capture. Label the initial node only after its `--stage sno` inventory qualifies.
+For each addition, capture guest UUID/boot/by-id/serial plus the independent host
+backing map while the label is still absent, then qualify that single blank-node
+inventory with `lab/check_lvms_devices.py --stage addition`. Include OS, retained,
+LSO and every other already admitted LVMS backing identity in the protected map.
+`--stage three-node` means three still-blank snapshots; it is not a post-allocation
+health check and cannot establish blankness retroactively.
+
+`lab/lvms_node_admission.py` previews the narrow label JSON Patch from an actual
+Node capture and plan index. It tests Node UID, resourceVersion and the complete
+existing label map, adds only the run-bound admission key, and never applies or
+overwrites a label. It does not independently qualify a disk or a transition
+stage. Initial labeling is setup; added-node labeling is a declared transition
+step after the first-mutation marker and fresh disk qualification. Keep the
+LVMCluster selector unchanged: the pinned update webhook makes existing class
+selectors immutable. This planned admission step is not a repair or a hidden
+operator pause. Preserve the patch and its actual API result in the live record.
+See the [pinned VG-manager selector check](https://github.com/openshift/lvm-operator/blob/4db2e53f9857b96a3d0289eff0da60d978b6abd9/internal/controllers/vgmanager/controller.go#L131)
+and [immutable selector validation](https://github.com/openshift/lvm-operator/blob/4db2e53f9857b96a3d0289eff0da60d978b6abd9/api/v1alpha1/lvmcluster_webhook.go#L281).
 
 Before the first topology mutation, require all of the first 600 scheduled slots
 to be healthy acknowledged baseline records and independently read back and
@@ -53,6 +78,8 @@ contract = {
     'sequence_offset': 0,
     'observer_source_sha256': hashlib.sha256(
         Path('lab/lvms_io_observer.py').read_bytes()).hexdigest(),
+    'source_files_sha256': {name: hashlib.sha256(Path('lab', name).read_bytes()).hexdigest()
+        for name in ('lvms_io_observer.py', 'lvms_data_probe.py')},
 }
 path = directory / 'lvms-contract.json'
 fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
@@ -97,8 +124,42 @@ The checker requires an unfinished original observation, all first 600
 acknowledgements, and independently read-back deterministic bytes for those
 sequences. Retain its result as the baseline marker before mutation. The
 baseline result does not establish that the observer process, PID or source
-remained unchanged, or that mutation ordering was correct; preserve those as
-separate controller evidence. A prefix snapshot is baseline evidence only and
+remained unchanged, or that mutation ordering was correct. On the Linux lab host,
+run the separate process-binding gate against the actual live observation file:
+
+```sh
+python3 lab/lvms_observer_binding.py \
+  --contract /host-witness/lvms-contract.json \
+  --observation /host-witness/lvms-observation.jsonl \
+  --archive /host-witness/lvms-baseline-prefix.jsonl \
+  --source-dir /absolute/staged/lab \
+  --receipt /host-witness/baseline-observer-binding.json
+```
+
+Use absolute paths from the actual host command. Start the observer directly as
+`python3 -u /absolute/staged/lab/lvms_io_observer.py` with exactly one explicit
+instance of each option: `--url`, `--run-id`, `--output`, `--duration 10800`,
+`--interval 1`, `--timeout 5`, `--max-in-flight 6`, `--sequence-offset 0`.
+The gate reads `/proc` itself twice, checks PID/start ticks, host boot, exact
+command, observer/dependency bytes and a writable descriptor for the original
+observation inode. It re-evaluates the raw first-600 prefix and independent
+readback, requires the scheduling interval to have elapsed and readback to be
+at most 300 seconds old, then fsyncs an exclusive mode-0600 receipt. A changed or
+torn history refuses that attempt; inspect the same process without resetting it.
+The 300-second freshness guard is evidence hygiene, not a timing verdict.
+
+Call the same command with `--revalidate` against the existing receipt immediately
+before the earliest mutation. It rechecks the actual process and source graph,
+requires the original history prefix and archive to match their saved hashes,
+and recomputes the raw baseline; it never overwrites the binding. The receipt
+must be no more than 300 seconds old.
+
+This binding is only a prerequisite. The earliest mutation guard must still
+revalidate this same observer/history, fresh platform/etcd/device/volume evidence,
+resource floors, timer and untouched added-node paths before acting. Process
+binding tests use synthetic Linux `/proc` fixtures; actual Linux-host qualification
+is still required. No binding receipt or green component result alone authorizes
+an added-node mutation. A prefix snapshot is baseline evidence only and
 cannot replace the final full-window archive.
 
 After the observer finishes naturally and in-flight requests have drained,
@@ -134,11 +195,20 @@ convergence timing grade. The separately scoped finite writer below uses
 
 ## Finite writer for separate post-case probes
 
-`lab/render_lvms_fixture.py` and the `write` command below are a separate,
-finite workload for short provisioning probes after the primary observation.
-Each invocation has an explicit duration and unique run ID and paths. It is not
-the LVMS-01 continuous observer workload, and its restart behavior cannot be
-used to fill gaps in that primary observation.
+Use `lab/render_lvms_new_node_probe.py` for separately scoped LVMS-02 probes,
+once on each admitted added node, with distinct run IDs and explicit 1..600-second
+finite durations. It emits only uniquely named ConfigMap/PVC/writer/reader Pods
+on the existing `lvms-labvg` class. It omits the LVMCluster, StorageClass, Namespace
+and Node objects, so applying the probe cannot change the original immutable
+selector or the primary `continuity` claim. Keep WFFC scheduling and capture the
+actual per-node PVC/PV/CSI identity and raw finite-writer/readback evidence for
+`check_lvms_new_node_provisioning.py`.
+
+`lab/render_lvms_fixture.py` remains the underlying full setup template; do not
+apply its LVMCluster/PVC objects over an existing primary fixture for a post-case
+probe. The `write` command below is the finite workload reused by the new-node
+renderer. Each invocation needs a unique run ID and paths. It cannot replace or
+fill gaps in LVMS-01's original continuous observation.
 
 Use a unique run ID and new paths for each invocation. `--data` must be on the
 PVC. The writer creates it exclusively, fsyncs its parent directory, appends a

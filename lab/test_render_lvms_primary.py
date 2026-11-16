@@ -12,6 +12,10 @@ class PrimaryFixtureTests(unittest.TestCase):
     def test_primary_clock_is_external_and_deployment_can_recover_naturally(self):
         items = self.fixture()['items']
         self.assertFalse(any(item['kind'] == 'Pod' for item in items))
+        cluster = next(item for item in items if item['kind'] == 'LVMCluster')
+        expressions = cluster['spec']['storage']['deviceClasses'][0]['nodeSelector']['nodeSelectorTerms'][0]['matchExpressions']
+        self.assertIn({'key': 'operator-lab/lvms-data-admitted', 'operator': 'In',
+                       'values': ['lvms-full-20261116']}, expressions)
         deployment = next(i for i in items if i['kind'] == 'Deployment' and i['metadata']['name'] == 'lvms-io')
         spec = deployment['spec']['template']['spec']
         self.assertEqual(spec['restartPolicy'], 'Always')

@@ -69,7 +69,10 @@ separate-case fixtures.
 2. **LVMS setup:** attach only a new, explicitly owned blank SNO data disk. Verify
    real guest by-id resolution, whole-device signature/holder/mount inventory,
    and separation from OS/retained/LSO devices. Install the pinned operator, apply
-   the explicit node/device-selected LVMCluster and qualify CSI/VG status. Verify
+   the explicit node/device-selected LVMCluster and qualify CSI/VG status. Its
+   immutable selector must include the run-bound data-admission label from the
+   start. Label only the initial node after its blank disk qualifies; keep future
+   nodes unlabeled until their own fresh guest/host inventory qualifies. Verify
    storage class, WFFC-compatible scheduling, bound PVC identity and restricted
    image/UID/mount permissions with a separate setup probe. Capture immutable
    baseline identities. A setup-only park/resume before the main observation is
@@ -84,11 +87,21 @@ separate-case fixtures.
    require all of the first 600 scheduled slots to be healthy acknowledged
    baseline records, independently archive those records through the read-only
    reader, and require `lab/check_lvms_io_observation.py --baseline-slots 600`
-   to return `Observed`. Preserve the baseline result before creating/staging
-   the first added resource. The gate also requires separate evidence that the
-   original observer process/source and mutation ordering remained valid.
+   to return `Observed`. Run `lab/lvms_observer_binding.py` on the actual Linux
+   host to bind that raw baseline to the original PID/start ticks, host boot,
+   command, observer/dependency bytes and writable evidence inode. Preserve its
+   exclusive receipt, then use `--revalidate` immediately before the earliest
+   mutation. This prerequisite does not replace fresh platform/etcd/device/
+   volume/capacity, timer and untouched-added-path checks. The complete mutation
+   ordering and Linux-host qualification still require live proof.
    Monitor resource floors and
-   storage/probe state throughout. Every added node must enroll with fresh
+   storage/probe state throughout. Each newly booted node remains outside the
+   original class selector until fresh blank disk/guest/backing identity checks
+   pass (`check_lvms_devices.py --stage addition`). Preview the exact Node UID/
+   resourceVersion-bound label patch with `lvms_node_admission.py`, then record
+   its actual application as a declared transition step. Do not alter the class's
+   immutable selector or accept post-consumption evidence as prior blankness.
+   Every added node must enroll with fresh
    identity/CSR proof, and exact 1→2→3 etcd voters/healthy
    endpoints must be checked independently. No broad CSR approvals, operator
    repair, forced drain/uncordon or topology status patch. Invoke only the
@@ -100,7 +113,9 @@ separate-case fixtures.
    original observer finish naturally; interruptions and lost samples remain
    visible and cannot be relabeled continuous or restart the clock.
 4. **LVMS-02:** after baseline convergence evidence is fixed, create separately
-   named PVCs and constrained consumers on each eligible added node. Keep WFFC
+   named PVCs and constrained consumers on each eligible added node using
+   `render_lvms_new_node_probe.py`. Its output omits the original LVMCluster,
+   class selector and primary claim. Keep WFFC
    scheduling; never set pod `nodeName`. Verify real read/write, per-node device
    and VG/CSI capacity, unique PV/CSI handles and correct affinity. Preserve the
    original LVMS-01 volume/data. Use bounded read-only polling; a timeout is an
@@ -110,9 +125,12 @@ separate-case fixtures.
    the same HA cluster in a separate post-transition window is permitted for
    LVMS-02/03, after fresh platform/database and original-volume data checks.
    This cannot fill any gap or reset a clock in LVMS-01.
-5. **LVMS-03:** prepare an explicitly separate excluded-node or unavailable-device
-   fixture after healthy baseline. Pin selectors and exact expected target-version
-   status before mutation. Verify no excluded/protected disk is consumed and no
+5. **LVMS-03:** after LVMS-02 is frozen, use the separately named missing-path
+   DeviceClass preview described in [the pinned negative-fixture plan](lvms-negative-fixture-20261116.md).
+   The pinned operator supports one LVMCluster; never create a second instance.
+   Preserve the original class/selector/PVC. Independently prove the fixed path
+   absent before mutation, pin the target node and expected Failed VG/aggregate
+   status, and record the exact guarded update result. Verify no excluded/protected disk is consumed and no
    false usable capacity appears, while original volume contents/identity persist.
    Do not force-wipe disks, delete/recreate the baseline PVC, or conflate this
    deliberate adverse configuration with the natural baseline.

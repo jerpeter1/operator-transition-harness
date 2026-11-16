@@ -132,10 +132,18 @@ documents the disk-isolation gates and durable workload contract. Its offline
 release candidate and durable-data fixture. The fresh-SNO setup is stopped
 before Kubernetes bootstrap because the pinned machine-config image lacked a
 required signature. The proposed exception for exactly 197 image digests is
-pending approval, is not applied, and no application is authorized. All three
+pending explicit approval and remains unapplied. All three
 LVMS live cases remain **Not run**. The primary LVMS-01 contract uses an
 external fixed-clock 10,800-second observer against a restart-tolerant PVC HTTP
 service; finite writer probes are reserved for separate short post-case checks.
 Durations are measured without a timing verdict. Data corruption, changed
 volume identity, incorrect placement, and unintended disk consumption fail
 regardless of duration.
+
+The fixture predeclares a run-bound Node admission label so added disks can be
+qualified blank before LVMS can consume them. `lvms_observer_binding.py` binds
+and rechecks the original live observer; the added-node probe renderer creates
+separate claims without changing the original class selector. The
+[LVMS-03 preview](docs/lvms-negative-fixture-20261116.md) adds a missing-path class
+to the existing singleton. These are preparation components requiring live
+qualification, not completed case results.
