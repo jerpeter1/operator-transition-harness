@@ -187,8 +187,11 @@ later platform comparison asked for a digest-field key. The used source, result 
 outcome remain immutable. No cleanup apply intent or removal patch occurred, and no
 post-removal proof is claimed. A separately versioned v2 corrects the one lookup;
 a focused regression reproduces the old failure and reaches the next live-cluster
-boundary with v2. That regression does not cover the complete preview path. A full
-recorded-evidence preview regression is required before another startup.
+boundary with v2. A separate test validates the exact Window06 producer receipt and
+loads the real guarded context with isolated source bindings and filesystem/clock
+adapters. All 26 focused checks pass in separate processes, preserving each frozen
+source copy’s import origin. These checks do not cover the complete preview path.
+A full recorded-evidence preview regression is required before another startup.
 
 All six guests stopped gracefully; the host was verified stopped at
 06:44:43.995166 UTC, before the fixed 07:04:18.815616 deadline. All five EBS disks
