@@ -1,10 +1,13 @@
 # LVMS exploratory qualification — November 16–17, 2026
 
-At **01:44 UTC November 17**, the original LVMS-01 observation and its final audit
-are **Observed**. The first added-node probe is also Observed; LVMS-02 is
-**Incomplete** because its second probe has not run, and LVMS-03 is **Not run**.
-All six guests and the cloud host are stopped. A separate HA continuation is
-being prepared for the remaining cases; the original observation stays frozen.
+At **03:06:40 UTC November 17**, all six guests and the cloud host are stopped,
+before the fixed 03:14 deadline. LVMS-01 and LVMS-02 are **Observed**. LVMS-03's
+original evaluator remains **Blocked** because the response omitted a separate
+`status.ready` field. A distinct, source-bound offline supplemental audit has now
+verified every negative-case check using the declared predicate “explicit failure
+corroborated; `ready` absent.” It preserves the original Blocked result. Cleanup
+and the original resource-sampling-gap decision remain outstanding; overall
+completion is not claimed.
 
 The user chose **measure durations without a timing verdict**. No convergence,
 recovery or availability SLA is asserted. Corruption, changed volume identity,
@@ -19,10 +22,10 @@ partial, and acceptance of that limitation remains pending.
 | Full original data | The single full independent kernel-read-only archive verified 10,554 canonical records: 10,524 acknowledged main-run records plus 30 separately numbered setup records. Zero missing or altered acknowledged records. |
 | Final LVMS-01 audit | Raw observation/archive, original PVC/PV/CSI identity and placement, pinned runtime images, three-node HA, exact three healthy etcd voters, all guest/host disk maps and immutable sampled-resource evidence re-evaluated successfully. The saved assessment also passed its own raw-input revalidation. |
 | Baseline provenance | Exact original first-600 prefix and read-only archive re-evaluated; original launch/process/source/file binding, first-mutation marker and both added-node boots agree. No live-process requirement was fabricated after the observer exited. |
-| First added-node probe | Actual Running/Ready writer, natural thirty-second completion, independent Ready read-only reader, durable witness and data verification on the first added node. Its raw capture re-evaluated successfully before parking. |
-| Remaining cases | Second added-node server preview passed, but no apply began because its full operational reserve no longer fit. No negative class or LVMS-03 intent was created. This cutoff is not a timing verdict. |
-| Final parking data check | All 10,524 original acknowledged records independently read again after the first added-node probe; zero missing or altered records. This separate parking check did not replace the original final archive. |
-| Parking | All six guests gracefully off; cloud host independently observed stopped at 01:44:05.911762 UTC, before the fixed 01:47:56 deadline. Small host and native four-hour timer configuration preserved. |
+| Added-node probes (LVMS-02) | Both actual writers were Running/Ready, naturally completed thirty seconds, and had independent Ready read-only readers and verified durable witnesses/data. The aggregate re-evaluated Observed at 02:41:59 UTC. Their PVC/PV/CSI identities are distinct from each other and the original volume. |
+| Missing mandatory device (LVMS-03) | Exactly one owned, non-default missing-path class was added to the existing singleton on master-2. Target status is Failed with the exact missing-path reason; aggregate state is Failed with VolumeGroupsReady=False/VGsFailed. The separate ready key is absent. The original evaluator reports Blocked before its later checks. A separate supplemental audit verifies all checks without claiming the absent field is boolean false; the original result stays unchanged. Cleanup is pending. |
+| Post-negative data integrity | At 02:55 UTC all 10,524 original acknowledged records and both added-node thirty-record files were independently read again through kernel-read-only, non-root readers. Zero missing or altered records; original and added PVC/PV/CSI identities remain preserved. This does not replace the original final archive or complete the other negative-case checks. |
+| Parking | Window03 all six guests gracefully off; cloud host independently observed stopped at 03:06:40.903813 UTC, before 03:14:05.278140. All five attached EBS volumes, smaller host type and native four-hour timer configuration are preserved. The negative-class desired state remains retained for guarded cleanup. |
 
 The failed-request group covers slots 5,844–6,119. Its first request began at
 23:58:32.793318 UTC and its last finished at 00:03:07.801386 UTC. Adjacent successful
@@ -56,26 +59,63 @@ precheck and issued no power commands. The original graceful requests completed
 later; all-six-off metadata and an explicit recovery receipt were then captured.
 No destroy or forced shutdown was used.
 
-A closed private copy of 525 evidence files was independently hash-verified
-locally before cloud stop. VM disks, join media and installation secrets were
+The earlier Window02 copy preserved 525 files. The closed Window03 copy preserved
+2,704 files (564,137,098 uncompressed bytes), with every file hash independently
+verified locally before cloud stop and again during safe extraction for offline review. VM disks, join media and installation secrets were
 excluded. Raw evidence and credentials remain private; source and this report are
 in [draft PR #4](https://github.com/jerpeter1/operator-transition-harness/pull/4).
 The [dashboard](https://operator-lab-progress.red-hat-ente-1378.chatgpt.site) retains
 GitOps results and reports LVMS separately. New live results have not been posted
 to Jira; the earlier authorized readiness comment remains separate.
 
+## Separate HA continuation and declared guard corrections
+
+Window03 resumed only the same retained three guests. Before boot, the guard
+verified all six domain identities, nineteen backing-file identities, the root
+filesystem and three retained pool EBS/filesystem bindings. Prior pools remained
+read-only; the current pool remained writable. A new resource stream began before
+these boots and is separate from the original gap. Exact three-node HA and three
+healthy etcd voters qualified at 02:36:04 UTC. Fresh policies, operator/workload
+images, host/guest disk maps and original volume identity also qualified.
+
+The host restart changed the current pool's Linux device number. The guard
+accepted it only through the same EBS volume, filesystem UUID and retained file
+inodes. No old receipt was refreshed to hide a mismatch. The first probe's finite
+reader ended during shutdown, so one supplemental restricted read-only Pod read
+the same existing volume; the original writer, failed reader and capture remain
+preserved. The first writer was never replayed.
+
+Read-only guards exposed and preserved several implementation refusals: a trailing
+newline convention in a firewall comparison; an earlier-stage rule expecting no
+added-node thin volumes; fresh verifier timestamps in an otherwise identical
+saved-result comparison; and an omitted audit-binding field in a preaction start
+intent. Each successor is separate, tested and bounded. Preaction intent migration
+occurred only after proving no class/apply intent/resources existed. Original
+LVMS-01, LVMS-02 captures and clocks remain unchanged.
+
+The stop guard also encountered ctime changes on the three read-only ISO paths.
+All other immutable metadata matched, and all three complete ISO hashes matched
+their original boot/join receipts. It accepts only that declared metadata variation,
+with hashes rechecked around stop. It does not make a whole-OS bit-for-bit claim.
+
 ## Remaining work
 
-Resume only the same retained HA cluster in a distinct bounded window, verify
-current storage/guest identities, runtime/policy, HA and original acknowledged
-data, then run the second added-node probe and missing-mandatory-device case.
-Preserve the first probe's evidence and never rerun its writer to recreate it.
-Remove only the exact owned negative class after independent proof, finish the
-case audit/report, and cleanly stop idle compute again. No new three-hour clock
-can replace or fill gaps in LVMS-01.
+The separately versioned offline evaluator has now verified the complete saved
+negative-case capture: exact expected failure, unchanged original three-node class,
+unchanged protected disk and raw LVM reports, no negative-class LogicalVolume/PVC/PV,
+and three published CSIStorageCapacity rows explicitly reporting zero capacity.
+It validates frozen source/helper paths and hashes, the original Blocked/raw/intent/
+apply chain, and the intent-pinned preview and Node identity. Its distinct result is
+`SupplementalObserved`; it never substitutes absent `ready` for a proven false value
+or rewrites the original result. Five focused tests pass, including rejection of
+null/true/string/numeric values and duplicate readiness conditions.
 
-All guests share one hypervisor. These are bounded exploratory observations,
-not host-failure HA, stress-capacity or production-support qualification. No
-whole-OS-image bit-for-bit continuity claim is made for the planned HA resume;
-its guard must bind actual offline file/storage identity and require fresh live
-and independently read data proof before continuation.
+A cleanup-only successor still needs fresh boot/platform, ownership, original
+volume, protected disk/LVM and no-consumer checks plus an exact guarded preview/
+removal. Preserve the frozen original module and all original receipts. Do not
+monkeypatch it or fabricate an original-format Observed result to unlock cleanup.
+
+Resolve the original resource-sampling-gap decision before claiming overall
+completion. No new three-hour clock can replace or fill LVMS-01's missing series.
+All guests share one hypervisor. These are exploratory observations, not host-failure
+HA, stress-capacity or production-support qualification.
