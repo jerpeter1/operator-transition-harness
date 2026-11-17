@@ -1469,11 +1469,23 @@ def _capture_current_guest(ctx, node, node_api, expected_boot_id):
     script = o.guest_script(node, plan)
     encoded = base64.b64encode(script.encode()).decode()
     remote = ['sudo', 'python3', '-c', 'import base64;exec(base64.b64decode(' + repr(encoded) + '))']
-    raw = json.loads(o.park.command(ssh + [shlex.join(remote)], timeout=90))
+    command = o.run_capture(ssh + [shlex.join(remote)], timeout=90)
+    stamp = dt.datetime.now(dt.timezone.utc).strftime('%Y%m%dT%H%M%S%fZ')
+    stamp += '-' + os.urandom(8).hex()
+    command_path = ctx['window_dir'] / ('cleanup07-guest-ssh-' + stamp + '.json')
+    o.park.save_exclusive(command_path, {'schema': 'lvms07-cleanup-guest-ssh-raw-v1',
+        'observed_utc': dt.datetime.now(dt.timezone.utc).isoformat(),
+        'node': node['hostname'], 'expected_node_boot_id': expected_boot_id, **command})
+    require(command.get('exit') == 0, 'Current guest SSH failed; raw response retained')
+    raw = json.loads(command['stdout'])
     capture = {'captured_utc': dt.datetime.now(dt.timezone.utc).isoformat(), 'domain_xml': xml,
         'host_candidate': candidate, 'guest': raw, 'guest_ssh_exit': 0,
         'resume_device_rebind': rebind, 'host_backing_receipt_sha256': _file_sha(base / receipt_name),
         'admission_receipt_sha256': _file_sha(base / f'added-master-{index}-admitted.json')}
+    capture['guest_ssh_raw_filename'] = command_path.name
+    capture['guest_ssh_raw_sha256'] = _file_sha(command_path)
+    capture_path = ctx['window_dir'] / ('cleanup07-guest-capture-' + stamp + '.json')
+    o.park.save_exclusive(capture_path, capture)
     state = o.semantic_guest(capture, plan, index)
     require(state.get('boot_id') == expected_boot_id and
             node_api.get('status', {}).get('nodeInfo', {}).get('bootID') == expected_boot_id,

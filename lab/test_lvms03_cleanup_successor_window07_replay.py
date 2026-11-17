@@ -119,6 +119,12 @@ class Window07BoundaryReplay(unittest.TestCase):
     def test_window07_atomic_race_preserves_intent(self):
         self.replay(fixtures.LAB/'lvms03_cleanup_successor_window07.py',None,None,apply_mode='rv_race')
 
+    def test_failed_ssh_keeps_full_raw_response(self):
+        self.replay(fixtures.LAB/'lvms03_cleanup_successor_window07.py',ValueError,'Current guest SSH failed',apply_mode='ssh_failure')
+
+    def test_malformed_ssh_keeps_unparsed_response(self):
+        self.replay(fixtures.LAB/'lvms03_cleanup_successor_window07.py',json.JSONDecodeError,'Expecting value',apply_mode='ssh_malformed')
+
     def replay(self, successor_source, expected_exception, expected_message, apply_mode=None):
         source_module = load_module(successor_source)
         provenance = json.loads(COPY_RECEIPT.read_text())
@@ -394,6 +400,11 @@ class Window07BoundaryReplay(unittest.TestCase):
                             '/lvms02-master-1-data.jsonl')
                         self.assertEqual(mapped_data_path, base / 'lvms02-master-1-data.jsonl')
                     def unmapped_raw_command(args, **kwargs):
+                        if args[0]=='ssh':
+                            stdout=unmapped_host_command(args,**kwargs)
+                            if apply_mode=='ssh_failure':return {'argv':args,'exit':23,'stdout':'partial raw stdout','stderr':'full raw failure'}
+                            if apply_mode=='ssh_malformed':return {'argv':args,'exit':0,'stdout':'unparsed malformed raw','stderr':'diagnostic stderr'}
+                            return {'argv':args,'exit':0,'stdout':stdout,'stderr':''}
                         if 'patch' in args:
                             dry_run='--dry-run=server' in args
                             self.assertTrue(dry_run or server['allow_apply'],'Only an explicitly enabled fake apply sink may accept mutation')
@@ -520,6 +531,14 @@ class Window07BoundaryReplay(unittest.TestCase):
                 self.assertTrue(preview_path.is_file())
             else:
                 self.assertFalse(any('cleanup-successor07-preview' in p.name for p in window_dir.iterdir()))
+                if apply_mode in ('ssh_failure','ssh_malformed'):
+                    journals=list(window_dir.glob('cleanup07-guest-ssh-*.json'))
+                    self.assertEqual(len(journals),1)
+                    journal=json.loads(journals[0].read_bytes())
+                    self.assertEqual(journal['exit'],23 if apply_mode=='ssh_failure' else 0)
+                    self.assertEqual(journal['stdout'],'partial raw stdout' if apply_mode=='ssh_failure' else 'unparsed malformed raw')
+                    self.assertEqual(journal['stderr'],'full raw failure' if apply_mode=='ssh_failure' else 'diagnostic stderr')
+                    self.assertFalse((window_dir/'lvms03-cleanup-successor07-apply-intent.json').exists())
 
 
 if __name__ == '__main__':

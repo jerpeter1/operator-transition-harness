@@ -255,8 +255,11 @@ image and volume observations against that host epoch; seven focused checks pass
 Historical evaluation uses the saved clock and retains its before-cleanup scope.
 
 The Window07 controller composes those facts with the unchanged Window04/05 guest
-validators and a fresh current-window proof. Three complete offline regressions
-pass for preview, modeled apply and an atomic race. Current Window07 I/O in these
+validators and a fresh current-window proof. Five complete offline regressions
+pass for preview, modeled apply, an atomic race, failed guest SSH and malformed
+guest output. Full raw guest responses are saved before parsing or validation.
+Seven further integration checks reject tampered history and disconnected joins
+through the actual Window07 consumer. Current Window07 I/O in these
 tests is explicitly synthetic, derived from recorded observations; historical
 Window03–06 bytes remain unchanged. No Window07 guest start or live cleanup result
 is claimed. The next live attempt must still recheck HA, every volume identity,
