@@ -55,3 +55,45 @@ The 40 GiB floor stays in force. This proposal deletes no retained data, replace
 no disk, formats nothing and resizes no guest virtual disk. Cleanup and the
 original resource-coverage decision remain outstanding. No original observer or
 writer will be replayed.
+
+## Offline preparation while approval is pending
+
+A separate `lab/lvms_retained_pool_geometry.py` checker now validates only the
+proposed retained-pool geometry and receipt links. Twelve offline checks pass,
+using the exact original binding and explicitly synthetic future growth facts.
+It requires the exact proposed volume, original binding hash, growth receipt and
+authorization hash, unchanged filesystem identity, 240 GiB whole-disk geometry,
+gp3 performance and attachment, and bounded before/after filesystem sizes. It
+rejects root ancestry, partitions, unexpected mounts, malformed identifiers and
+changed receipt links. The existing blank-disk guard's source hash is unchanged
+and still rejects a 240 GiB blank disk. No current controller calls this new
+checker, and it is not evidence of authorization or a live growth operation.
+
+The next bounded attempt should use one host boot with two separately sealed
+phases. The first phase keeps all six guests off and performs only the approved
+capacity change and filesystem extension. A failure or insufficient remaining
+readiness time closes the window. Guest continuation requires a verified growth
+receipt, fresh resource sample and the separately tested geometry-aware start
+and shutdown paths. The second phase performs the required fresh HA, policy,
+volume and all-three-data checks before and after the exact cleanup operation.
+
+Window07 must remain a closed, unqualified guest epoch in this history. Its
+physical identity and resource-hold records can connect the prior host evidence,
+but cannot supply the missing HA/runtime/data proof or uninterrupted content
+continuity since Window06. Fresh checks establish the next window's state; they
+do not retroactively qualify Window07 or fill the original resource-sampling gap.
+
+The separate `lab/lvms_closed_unqualified_epoch07.py` adapter and its pinned input
+inventory now reproduce Window07's physical closure from the actual retained
+records. Seven focused tests pass. The adapter rechecks all 190 manifested files,
+joins the validated 03–06 history and both retrieval boots, and preserves explicit
+`runtime_qualified=false`, `new_data_proof=false` and `cleanup_applied=false`
+outputs. The compressed archive remains a pinned owner-verified handoff reference;
+the adapter explicitly reports that it rechecks the uncompressed files rather
+than re-reading the compressed archive. It changes no historical validator and
+has no current live controller caller.
+
+The stopped capacity inventory records allocated guest OS images of approximately
+56.46, 51.37 and 47.64 GiB. The separate diagnostic backup occupies 5.75 GiB;
+relocating that backup alone would leave about 40.47 GiB free before another
+cold start, providing insufficient headroom above the retained 40 GiB floor.

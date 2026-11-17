@@ -1,0 +1,141 @@
+{
+  "archive_reference": {
+    "origin": "owner_client_workspace",
+    "path": "case-window07-evidence-20261117T090928720174Z.tar.gz",
+    "sha256": "29223f86b5c657483533150a1000a19a8359224bb8b5e47b585c867ee22f70c3"
+  },
+  "inputs": {
+    "archive_manifest": {
+      "origin": "owner_client_workspace",
+      "path": "closed-window07-evidence/evidence-manifest.json",
+      "sha256": "cff34b7f530bbd4d0add7527305e0df9f08a0675110d29f8b92ea3927f8b0ca2"
+    },
+    "boot_intent": {
+      "origin": "combined_archive",
+      "path": "case-window-07/ha-resume-boot-intent.json",
+      "sha256": "2a7c69a626fb9adc1c552ab78b8a3374e22bd030ab45cdfaef7229d0f9c61930"
+    },
+    "boot_preview": {
+      "origin": "combined_archive",
+      "path": "case-window-07/ha-resume-boot-preview-20261117T085844696392Z.json",
+      "sha256": "83ef7239f24353b2392ff2992c7bdca596b0fbc6ff8a8fdbb1772e650a057fe7"
+    },
+    "boot_result": {
+      "origin": "combined_archive",
+      "path": "case-window-07/ha-resume-boot-result.json",
+      "sha256": "796c9daa82e4fd869c4804b5041f2acee59fd6bd111063ad66d066f2a4ad01aa"
+    },
+    "cleanup_source_manifest": {
+      "origin": "combined_archive",
+      "path": "case-window-07/cleanup-source-v1/source-manifest.json",
+      "sha256": "e054c6d282651ca8950d04ebf83b0bccba17d3b88f429cd8ebe33ad85f4b16f8"
+    },
+    "cloud_binding": {
+      "origin": "combined_archive",
+      "path": "case-window-07/cloud-binding.json",
+      "sha256": "f7d787ddf705e2854f345e49e8f866e6fd31aefd34da5bee1746666a35fc86c1"
+    },
+    "cloud_stop": {
+      "origin": "owner_client_workspace",
+      "path": "case-window-07/cloud-stopped.json",
+      "sha256": "fec6cbae21744028111bfb5220b6b145cffd1ecd5be6ad996264d9db98fb378d"
+    },
+    "coordinator_result": {
+      "origin": "combined_archive",
+      "path": "case-window-07/cleanup07-execution/result.json",
+      "sha256": "6c0558bfe9c66886e000b280571eabb14e2af3bd0d4f6eb8acc942257f632a43"
+    },
+    "copy_receipt": {
+      "origin": "owner_client_workspace",
+      "path": "case-window07-evidence-20261117T090928720174Z.tar.receipt.json",
+      "sha256": "c6b95070e0ee79a3e1a980b5f584076e6f0dc724ca4db8db2eb2b9f362980831"
+    },
+    "ha_source_manifest": {
+      "origin": "combined_archive",
+      "path": "case-window-07/ha-source-v1/source-manifest.json",
+      "sha256": "5925251dca3d85e398f0d0412cb3585b0b8083eda049ee2e8e5a10fca0294d27"
+    },
+    "identity_gate_result": {
+      "origin": "combined_archive",
+      "path": "case-window-07/identity-stability-v1/result.json",
+      "sha256": "09394a6e20deaaf5c4bc97506be8290c2565a2a93bc55e932c207406a6378e87"
+    },
+    "outcome": {
+      "origin": "combined_archive",
+      "path": "lvms03-window07-outcome.json",
+      "sha256": "2307de555cbb94b7bdd69616863e14da8f15e961e4dfc0ef4ad2fdef40405a69"
+    },
+    "past_guest_raw": {
+      "origin": "combined_archive",
+      "path": "case-window-06/final-ha-offline-host-raw-v3.json",
+      "sha256": "091abfd536b062dfd1a984ae799742e436df2aa460e818dc68ae8a63311d1618"
+    },
+    "past_guest_stop": {
+      "origin": "combined_archive",
+      "path": "case-window-06/lvms-final-ha-stop-window06-v3-result.json",
+      "sha256": "873a25c0fa5cf147c8b7ee1d8bdfb946a518f5f6ba53668fa28feb43a879d982"
+    },
+    "plan": {
+      "origin": "combined_archive",
+      "path": "plan.json",
+      "sha256": "738915b56d05d31afd24cdcb75ec6767a054dcdce3bf3e7b1019ceb9d934392d"
+    },
+    "prestart": {
+      "origin": "combined_archive",
+      "path": "case-window-07/ha-resume-boot-prestart-capture.json",
+      "sha256": "5f718b76216ebf74f617a23bf06c9f490ebda48c5a4a09b5fc610d622f92bd38"
+    },
+    "recovery_result": {
+      "origin": "combined_archive",
+      "path": "case-window-07/await-resumed-ha/result.json",
+      "sha256": "17996347a59425a4ade77ac5a6d2eaebe9b683f7fcddec5c33ed7fd6f0487e11"
+    },
+    "resource_breach": {
+      "origin": "combined_archive",
+      "path": "case-window-07/resource-observer-20261117T085835854253Z/resource-floor-breach.json",
+      "sha256": "2b3d4b930f29266248dc93d3b6fda3665d195850ef8d5a952afc9bd3a75bb912"
+    },
+    "resource_finished": {
+      "origin": "combined_archive",
+      "path": "case-window-07/resource-observer-20261117T085835854253Z/resource-monitor-finished.json",
+      "sha256": "d598dd422139a66f8b4b916a06a13fd9de65ba395daeea400e12cd3606c67401"
+    },
+    "resource_stream": {
+      "origin": "combined_archive",
+      "path": "case-window-07/resource-observer-20261117T085835854253Z/resource-observations.jsonl",
+      "sha256": "1d819d82e22e65efde31869d0512a1fcfaeded4bacf0e0265415cb11769f31d5"
+    },
+    "source_review": {
+      "origin": "combined_archive",
+      "path": "case-window-07/source-review.json",
+      "sha256": "ed029f381ea8d5a9cdb69d936702aed72b05759a8c81b4c89930e09faee73ebb"
+    },
+    "stop_intent": {
+      "origin": "combined_archive",
+      "path": "case-window-07/lvms-final-ha-stop-window07-v3-intent.json",
+      "sha256": "c810aef4f765c92fc77e06ab353dd11a59913cc43753b58982b50b2bd87f01b4"
+    },
+    "stop_preview": {
+      "origin": "combined_archive",
+      "path": "case-window-07/lvms-final-ha-stop-window07-v3-preview-20261117T090603820506Z.json",
+      "sha256": "425eac6071b6000f272472ff11c9f71aeacaf0bb33c9f73c2a4d41100f70c355"
+    },
+    "stop_raw": {
+      "origin": "combined_archive",
+      "path": "case-window-07/final-ha-offline-host-raw-v3.json",
+      "sha256": "49e44c39e7bbc4fc387f38dd9a593b00214be108338ba066916e19c4617a43f7"
+    },
+    "stop_result": {
+      "origin": "combined_archive",
+      "path": "case-window-07/lvms-final-ha-stop-window07-v3-result.json",
+      "sha256": "066e9226dd8b7fc721d5f37aed8c77338e8c91c79e37093783f2296c9ada2065"
+    },
+    "window": {
+      "origin": "combined_archive",
+      "path": "case-window-07/window.json",
+      "sha256": "fe9f95824df1644a7aba26081f85f38c2ff2e0f08f0c311c19dd47a4e848ea11"
+    }
+  },
+  "run": "lvms-full-20261116-policy1",
+  "schema": "lvms-closed-unqualified-epoch07-inputs-v1"
+}

@@ -321,3 +321,15 @@ Resolve the original resource-sampling-gap decision before claiming overall
 completion. No new three-hour clock can replace or fill LVMS-01's missing series.
 All guests share one hypervisor. These are exploratory observations, not host-failure
 HA, stress-capacity or production-support qualification.
+
+## Subsequent offline preparation
+
+While storage approval remains pending, a separate retained-pool geometry checker
+passed twelve offline checks using synthetic future growth facts and the exact
+original binding. The frozen blank-disk admission guard is unchanged. A separate
+Window07 closure adapter passed seven checks over the actual records, including
+all 190 manifested file hashes and the preceding host-history joins. Its outputs
+explicitly retain Window07's unqualified runtime/data scope and no-cleanup state.
+Neither component is connected to a live controller or represents approval,
+growth, a new qualification, or a correction to an original result. The lab
+remains stopped; the capacity proposal remains unapplied.
