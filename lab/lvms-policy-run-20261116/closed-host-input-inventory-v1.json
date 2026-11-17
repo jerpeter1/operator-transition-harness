@@ -1,0 +1,280 @@
+{
+  "epochs": [
+    {
+      "host_boot_id": "cc30f599-3708-4a4d-86c7-8ccf9aca245d",
+      "inputs": {
+        "boot_intent": {
+          "origin": "combined_archive",
+          "path": "case-window-03/ha-resume-boot-v2-intent.json",
+          "sha256": "370006c353516ebc044304367f124db46f0de84a4ac307668936764477bb9daf"
+        },
+        "boot_result": {
+          "origin": "combined_archive",
+          "path": "case-window-03/ha-resume-boot-v2-result.json",
+          "sha256": "870e26d8e80c559f787e50539aecaa96d4f24a72d75b31a07ce3822d03dd23f8"
+        },
+        "cloud_binding": {
+          "origin": "combined_archive",
+          "path": "case-window-03/cloud-binding.json",
+          "sha256": "224c6fd2ae090c2ec1b46f0f2ec64bfe9b6d896a6278b999299a639c3d30f088"
+        },
+        "predecessor_raw": {
+          "origin": "combined_archive",
+          "path": "lvms-final-ha-host-raw.json",
+          "sha256": "a90fd9341ac023734b6f2ab910f647583bbfb484a8862481aef8955809edd92f"
+        },
+        "predecessor_stop": {
+          "origin": "combined_archive",
+          "path": "lvms-final-ha-stop-result.json",
+          "sha256": "a925a4a47be84f1f52006abcb307246b3df7763100f64722e8cc192088c06068"
+        },
+        "prestart": {
+          "origin": "combined_archive",
+          "path": "case-window-03/ha-resume-boot-v2-prestart-capture.json",
+          "sha256": "fc350e3e73651610138dda207e440ca3566a57d07a544ef0de5dd44d1ef4fec7"
+        },
+        "stop_intent": {
+          "origin": "combined_archive",
+          "path": "case-window-03/lvms-final-ha-stop-window03-v3-intent.json",
+          "sha256": "c672fbf4021893d1006e42702aac3d5495a1d64d9d9189fb6e91d6f8793425c9"
+        },
+        "stop_raw": {
+          "origin": "combined_archive",
+          "path": "case-window-03/final-ha-offline-host-raw.json",
+          "sha256": "2487344448d235007344930772b392fd3e6eb41bb415e0419545b45cf19ee978"
+        },
+        "stop_result": {
+          "origin": "combined_archive",
+          "path": "case-window-03/lvms-final-ha-stop-window03-v3-result.json",
+          "sha256": "c7a0e9ec218bf3e27bb98e0a17c73992957188c99d8114e24486c746eaeadf40"
+        },
+        "window": {
+          "origin": "combined_archive",
+          "path": "case-window-03/window.json",
+          "sha256": "9cd3e37004f225e7d5f637a12f94e6789cecddd3199577dcaa2afb6bba527c8c"
+        }
+      },
+      "previous_host_boot_id": "b4af0789-94dc-4053-9907-e1420f41958b",
+      "window_id": "case-window-03"
+    },
+    {
+      "host_boot_id": "10901453-9c71-4f06-a1d7-f1c64bcbd088",
+      "inputs": {
+        "boot_intent": {
+          "origin": "combined_archive",
+          "path": "case-window-04/ha-resume-boot-intent.json",
+          "sha256": "3710e025dab71db6327249d8b25d177cb6a6d8d4e0e58034802b249f9c3a3440"
+        },
+        "boot_result": {
+          "origin": "combined_archive",
+          "path": "case-window-04/ha-resume-boot-result.json",
+          "sha256": "d0a1fb1387e60f765bbad0c6f86933427ad49e4bda451b87937d56e7582bcea2"
+        },
+        "cleanup_source_manifest": {
+          "origin": "combined_archive",
+          "path": "cleanup-source-v1/source-manifest.json",
+          "sha256": "ee35be464da8e8fad6c422c45c5bf4a66da10c54cbc1fb592a1cd4fae09c7e46"
+        },
+        "cloud_binding": {
+          "origin": "combined_archive",
+          "path": "case-window-04/cloud-binding.json",
+          "sha256": "010b142e0cfc636c0de3927c47940038c87f9f0506399fda4df20dca17753a24"
+        },
+        "ha_source_manifest": {
+          "origin": "combined_archive",
+          "path": "ha-cleanup-source-v1/source-manifest.json",
+          "sha256": "acfd6762c80ecc0e59624845b07d66d6392158245dbf3562026343d2a3833582"
+        },
+        "predecessor_raw": {
+          "origin": "combined_archive",
+          "path": "lvms-window03-offline-host-raw.json",
+          "sha256": "2487344448d235007344930772b392fd3e6eb41bb415e0419545b45cf19ee978"
+        },
+        "predecessor_stop": {
+          "origin": "combined_archive",
+          "path": "lvms-window03-stop-v3-result.json",
+          "sha256": "c7a0e9ec218bf3e27bb98e0a17c73992957188c99d8114e24486c746eaeadf40"
+        },
+        "prestart": {
+          "origin": "combined_archive",
+          "path": "case-window-04/ha-resume-boot-prestart-capture.json",
+          "sha256": "1caeedf1de16632c0c65c69774801a33c0b5a93c4f6234abec0071dbb306a097"
+        },
+        "source_review": {
+          "origin": "owner_client_workspace",
+          "path": "cleanup04-source-review.json",
+          "sha256": "07088c77a4fb59c0af7688a8bd5fe665a0bca17a3b3f96697931c9eff0468ac3"
+        },
+        "stop_intent": {
+          "origin": "combined_archive",
+          "path": "case-window-04/lvms-final-ha-stop-window04-v3-intent.json",
+          "sha256": "1681a6479b1aec6ea4ab400ff4d5191cf07fa5dcad91fa6f65be33b5d758f6ba"
+        },
+        "stop_raw": {
+          "origin": "combined_archive",
+          "path": "case-window-04/final-ha-offline-host-raw-v3.json",
+          "sha256": "13b7b5cc39c568b4d37bfd7d298c397966c0cdb75a7e57946de20822042b552e"
+        },
+        "stop_result": {
+          "origin": "combined_archive",
+          "path": "case-window-04/lvms-final-ha-stop-window04-v3-result.json",
+          "sha256": "fd82e5de648f6ab5bd8c2f448c609b6f315978bf5bb2a5bee6ee59a2b22fc327"
+        },
+        "window": {
+          "origin": "combined_archive",
+          "path": "case-window-04/window.json",
+          "sha256": "8b4c83b32403331b3aeec8e5567a9b561e643eab37d584686154dc002fe31ccf"
+        }
+      },
+      "previous_host_boot_id": "cc30f599-3708-4a4d-86c7-8ccf9aca245d",
+      "window_id": "case-window-04"
+    },
+    {
+      "host_boot_id": "270d3a88-8b6c-4fd9-8742-19487e4f7558",
+      "inputs": {
+        "boot_intent": {
+          "origin": "combined_archive",
+          "path": "case-window-05/ha-resume-boot-intent.json",
+          "sha256": "9b0ca9e88f8cf9b7495797238268310f514e59c356403711145de6cfbfb64c91"
+        },
+        "boot_result": {
+          "origin": "combined_archive",
+          "path": "case-window-05/ha-resume-boot-result.json",
+          "sha256": "2c77a96dbd2be72a4915ca291e2a5e46c2cdd469c9874c19dfcc806860589ed0"
+        },
+        "cleanup_source_manifest": {
+          "origin": "combined_archive",
+          "path": "case-window-05/cleanup-source-v1/source-manifest.json",
+          "sha256": "4ff8661dd3ea5192264b24748f62ab6a5ab38efd20af491f635df75ae44a3bee"
+        },
+        "cloud_binding": {
+          "origin": "combined_archive",
+          "path": "case-window-05/cloud-binding.json",
+          "sha256": "f6e4a62ebdd3a377fa206ed891d9cec72ce457c09c5ec4399dc9bc6c55a0db74"
+        },
+        "ha_source_manifest": {
+          "origin": "combined_archive",
+          "path": "case-window-05/ha-source-v1/source-manifest.json",
+          "sha256": "dae6ed70939d763bc05d5b163e0ca9dfa74851a7e13583f5a902cc49793eea85"
+        },
+        "predecessor_raw": {
+          "origin": "combined_archive",
+          "path": "lvms-window04-offline-host-raw-v3.json",
+          "sha256": "13b7b5cc39c568b4d37bfd7d298c397966c0cdb75a7e57946de20822042b552e"
+        },
+        "predecessor_stop": {
+          "origin": "combined_archive",
+          "path": "lvms-window04-stop-v3-result.json",
+          "sha256": "fd82e5de648f6ab5bd8c2f448c609b6f315978bf5bb2a5bee6ee59a2b22fc327"
+        },
+        "prestart": {
+          "origin": "combined_archive",
+          "path": "case-window-05/ha-resume-boot-prestart-capture.json",
+          "sha256": "aaaf7bc2100795c50d09863481c5aa53116b053adae6c300dffddffe18849f62"
+        },
+        "source_review": {
+          "origin": "combined_archive",
+          "path": "case-window-05/source-review.json",
+          "sha256": "de604dd6d55d9ad5c0defa54d7a49ea7af5f93918fddfa74f51f1fe43d06c9ba"
+        },
+        "stop_intent": {
+          "origin": "combined_archive",
+          "path": "case-window-05/lvms-final-ha-stop-window05-v3-intent.json",
+          "sha256": "42590f9e8c5a84d3a8c95c8e1d116d57d26ac175ea4b4e0786b95640455b5918"
+        },
+        "stop_raw": {
+          "origin": "combined_archive",
+          "path": "case-window-05/final-ha-offline-host-raw-v3.json",
+          "sha256": "49fcc28cb0d72eae8106e2536ebf828618348d820447c82f8f6dd0369336d784"
+        },
+        "stop_result": {
+          "origin": "combined_archive",
+          "path": "case-window-05/lvms-final-ha-stop-window05-v3-result.json",
+          "sha256": "fff4f6d4b0f680481f687929b3fa2fd50803bc7bd2520514868eba8cae9bb603"
+        },
+        "window": {
+          "origin": "combined_archive",
+          "path": "case-window-05/window.json",
+          "sha256": "d3a9573faa7d1c52fcdd3391420a4bf9efa552c2ec1b494844c25c37d84d0ad3"
+        }
+      },
+      "previous_host_boot_id": "10901453-9c71-4f06-a1d7-f1c64bcbd088",
+      "window_id": "case-window-05"
+    },
+    {
+      "host_boot_id": "43a0c4e1-f4f5-41b3-ae58-1059497ab387",
+      "inputs": {
+        "boot_intent": {
+          "origin": "combined_archive",
+          "path": "case-window-06/ha-resume-boot-intent.json",
+          "sha256": "687468f90877ee4ea4d4340421d08eb0d4d27103ad4f0720ec69d999af80b37c"
+        },
+        "boot_result": {
+          "origin": "combined_archive",
+          "path": "case-window-06/ha-resume-boot-result.json",
+          "sha256": "2c5946c973725af37511f8ced98df9c4040d4366f7a3dc5528fe12d8538f936c"
+        },
+        "cleanup_source_manifest": {
+          "origin": "combined_archive",
+          "path": "case-window-06/cleanup-source-v1/source-manifest.json",
+          "sha256": "30ebaa1b294d6f007241c41a2b1a548b9c573c36f9906ae77f51db1728bd854b"
+        },
+        "cloud_binding": {
+          "origin": "combined_archive",
+          "path": "case-window-06/cloud-binding.json",
+          "sha256": "3b443c3224598c69b603241440d02ba0621a181540fecb36fe68d4f4ac2002b3"
+        },
+        "ha_source_manifest": {
+          "origin": "combined_archive",
+          "path": "case-window-06/ha-source-v1/source-manifest.json",
+          "sha256": "2fb247787221874f128ecc09712e755d89d248d415a8228fcdfa079d7fb2b9ee"
+        },
+        "predecessor_raw": {
+          "origin": "combined_archive",
+          "path": "lvms-window05-offline-host-raw-v3.json",
+          "sha256": "49fcc28cb0d72eae8106e2536ebf828618348d820447c82f8f6dd0369336d784"
+        },
+        "predecessor_stop": {
+          "origin": "combined_archive",
+          "path": "lvms-window05-stop-v3-result.json",
+          "sha256": "fff4f6d4b0f680481f687929b3fa2fd50803bc7bd2520514868eba8cae9bb603"
+        },
+        "prestart": {
+          "origin": "combined_archive",
+          "path": "case-window-06/ha-resume-boot-prestart-capture.json",
+          "sha256": "967d406228022823040c7b54034e02adbb6c67bbd2e59748e636252452f5ca88"
+        },
+        "source_review": {
+          "origin": "combined_archive",
+          "path": "case-window-06/source-review.json",
+          "sha256": "1fe11a9d66606d6218b2bf128d2afaa12ceb3e57cf92f752155e2e6ce946d488"
+        },
+        "stop_intent": {
+          "origin": "combined_archive",
+          "path": "case-window-06/lvms-final-ha-stop-window06-v3-intent.json",
+          "sha256": "9b51a0f3eac840fb5e51d223404b446ccd6d716d394d45a0679e822b5f661620"
+        },
+        "stop_raw": {
+          "origin": "combined_archive",
+          "path": "case-window-06/final-ha-offline-host-raw-v3.json",
+          "sha256": "091abfd536b062dfd1a984ae799742e436df2aa460e818dc68ae8a63311d1618"
+        },
+        "stop_result": {
+          "origin": "combined_archive",
+          "path": "case-window-06/lvms-final-ha-stop-window06-v3-result.json",
+          "sha256": "873a25c0fa5cf147c8b7ee1d8bdfb946a518f5f6ba53668fa28feb43a879d982"
+        },
+        "window": {
+          "origin": "combined_archive",
+          "path": "case-window-06/window.json",
+          "sha256": "edf0bb8f8cc22035ba7aa1a41939f813f9d20f2a8c045979050bf0bcecce5e32"
+        }
+      },
+      "previous_host_boot_id": "270d3a88-8b6c-4fd9-8742-19487e4f7558",
+      "window_id": "case-window-06"
+    }
+  ],
+  "run": "lvms-full-20261116-policy1",
+  "schema": "lvms-ordered-epoch-input-inventory-v1",
+  "scope": "Offline extraction only; not identity validation or qualification; client-only Window04 source review is explicitly identified, not grafted into archive"
+}

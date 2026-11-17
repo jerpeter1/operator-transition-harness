@@ -1,0 +1,98 @@
+{
+  "events": [
+    {
+      "event_id": "source-retrieval-20261117-v1",
+      "inputs": {
+        "after_guard": {
+          "origin": "owner_client_workspace",
+          "path": "source-retrieval-20261117-v1/held-final-extended-guard.json",
+          "sha256": "fbe6ce2b494beab486512b399183ff32a15032ec097485bdf1c31059df3136d3"
+        },
+        "closure": {
+          "origin": "owner_client_workspace",
+          "path": "source-retrieval-v1-closure.json",
+          "sha256": "052f6840f3eb6ab2c95f74b8645c79da20bb10ba90e7d5763626bf265e6332dc"
+        },
+        "cloud_stop": {
+          "origin": "owner_client_workspace",
+          "path": "source-retrieval-20261117-v1/cloud-stopped.json",
+          "sha256": "63988ec0f91a1df510ec6d661e99a38824e937cf46bfe0e00ae68e52886cd60d"
+        },
+        "finalizer_program": {
+          "origin": "owner_client_workspace",
+          "path": "stop-failed-host-only-retrieval.py",
+          "sha256": "71dbc70b94d6d4e4ecd0fbf495f63c8a83245adfe24dbd8ada978a99765c7d38"
+        },
+        "held_outcome": {
+          "origin": "owner_client_workspace",
+          "path": "source-retrieval-20261117-v1/held-outcome.json",
+          "sha256": "fb4bef11b5c0a0c3b48ecfc15193451e5c8a8b0177fce41b6cc9ff8f33eca71e"
+        },
+        "intent": {
+          "origin": "owner_client_workspace",
+          "path": "source-retrieval-20261117-v1/intent.json",
+          "sha256": "2f586a445712e2f07f8110142b3248b7f2f8502c10f5fb555be035fb5b9a7259"
+        },
+        "program": {
+          "origin": "owner_client_workspace",
+          "path": "retrieve-workload-inputs-host-only.py",
+          "sha256": "85454c0c0503ab978c630046542ea49080d98bd5c5167aebe9e1746e41bc57db"
+        },
+        "review": {
+          "origin": "owner_client_workspace",
+          "path": "host-only-retrieval-source-review.json",
+          "sha256": "4f3beb0e0b8fc02f93505fdd67f8323751ce818853e8f0696eb74d65ef7a7af0"
+        }
+      },
+      "kind": "HeldSourceRetrieval"
+    },
+    {
+      "event_id": "source-retrieval-20261117-v2",
+      "inputs": {
+        "after_guard": {
+          "origin": "owner_client_workspace",
+          "path": "source-retrieval-20261117-v2/host-after-retrieval.json",
+          "sha256": "af3b0b83a3bc756b4231d9e9bc2bd254e332207a8a85ba2cdd29b673b3ec5aa6"
+        },
+        "before_guard": {
+          "origin": "owner_client_workspace",
+          "path": "source-retrieval-20261117-v2/host-before-retrieval.json",
+          "sha256": "dc3c13072e1832f6ae991a68ca14b5f1d68a8abedcc0b50a0352c76679f0a23e"
+        },
+        "closure": {
+          "origin": "owner_client_workspace",
+          "path": "source-retrieval-v2-closure.json",
+          "sha256": "72144a82d47f10da4e6e220235765c7ceca06bdc1b6217fcf52492d7009d5666"
+        },
+        "cloud_stop": {
+          "origin": "owner_client_workspace",
+          "path": "source-retrieval-20261117-v2/cloud-stopped.json",
+          "sha256": "1d640f23176cacb64729b90e0d701860ce4e210aee83626949692aa35d3e99a4"
+        },
+        "intent": {
+          "origin": "owner_client_workspace",
+          "path": "source-retrieval-20261117-v2/intent.json",
+          "sha256": "6c3d6b142086afe05eadbc7dcbde6dcd444193dbd7012f0dbc2d3db872f61149"
+        },
+        "program": {
+          "origin": "owner_client_workspace",
+          "path": "retrieve-workload-inputs-host-only-v2.py",
+          "sha256": "b8e6f943e916fdc276dfa7075ed1bf7bd062a4c469d2da702fabe6f7e8cf0566"
+        },
+        "review": {
+          "origin": "owner_client_workspace",
+          "path": "host-only-retrieval-v2-source-review.json",
+          "sha256": "c76ef1398454992a2793cfd6cc4ee5a3d3405efb1bde05fcea2e7795a0a158c1"
+        }
+      },
+      "kind": "OriginalSourceRetrieved"
+    }
+  ],
+  "preceding_cloud_stop": {
+    "origin": "owner_client_workspace",
+    "path": "case-window-06/cloud-stopped.json",
+    "sha256": "dd8353c5dd76ee80eeed900837755b6d2741f8b95558aa58596aef490c4f0658"
+  },
+  "run": "lvms-full-20261116-policy1",
+  "schema": "lvms-host-only-event-inputs-v1"
+}

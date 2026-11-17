@@ -1,7 +1,7 @@
 # LVMS exploratory qualification — November 16–17, 2026
 
-At **06:44:43 UTC November 17**, all six guests and the cloud host are stopped,
-before Window06’s fixed 07:04:18 deadline. LVMS-01 and LVMS-02 are **Observed**. LVMS-03's
+The cloud host remains **stopped**, independently rechecked after the host-only
+retrieval interventions. All six guests were verified off before that stop. LVMS-01 and LVMS-02 are **Observed**. LVMS-03's
 original evaluator remains **Blocked** because the response omitted a separate
 `status.ready` field. A distinct, source-bound offline supplemental audit has now
 verified every negative-case check using the declared predicate “explicit failure
@@ -26,7 +26,7 @@ partial, and acceptance of that limitation remains pending.
 | Missing mandatory device (LVMS-03) | Exactly one owned, non-default missing-path class was added to the existing singleton on master-2. Target status is Failed with the exact missing-path reason; aggregate state is Failed with VolumeGroupsReady=False/VGsFailed. The separate ready key is absent. The original evaluator reports Blocked before its later checks. A separate supplemental audit verifies all checks without claiming the absent field is boolean false; the original result stays unchanged. Cleanup is pending. |
 | Post-negative data integrity | At 02:55 UTC all 10,524 original acknowledged records and both added-node thirty-record files were independently read again through kernel-read-only, non-root readers. Zero missing or altered records; original and added PVC/PV/CSI identities remain preserved. This does not replace the original final archive or complete the other negative-case checks. |
 | Latest read-only checks | Window06 passed seven stable identity/readiness samples over 123.537 seconds, fresh three-node HA, exact three healthy etcd voters, runtime policies/images and disk/volume checks. At 06:35:59/06:36:04, independent kernel-read-only checks verified all 10,524 original records and both thirty-record added files. No corruption or changed volume identity was observed. |
-| Cleanup | Window06 stopped at preview on a platform-receipt hash-key mismatch, after the earlier dependency issue was passed. No cleanup patch/apply intent occurred. The missing-path class remains present. A separate v2 fixes the lookup and passes a focused regression; complete offline preview coverage remains the next gate. |
+| Cleanup | Window06 stopped at preview on a platform-receipt hash-key mismatch, after the earlier dependency issue was passed. No cleanup patch/apply intent occurred. The missing-path class remains present. A separate v3 also corrects the distinction between expected owned configuration objects and allocated storage, and handles the known class defaults. Full offline guarded preview, modeled apply and replay-protection checks pass; live cleanup is still outstanding. |
 | Latest runtime | Window06 full runtime verifier passed at 06:35:33 UTC, including all three guest policies, images, host/guest disks and known CSI identities. Window05 did not re-read contents; Window06 now supplies the latest complete content proof. |
 | Parking | Window06 all six guests gracefully off; cloud host independently observed stopped at 06:44:43.995166 UTC, before 07:04:18.815616. All five attached EBS volumes, smaller host type and native four-hour timer configuration are preserved. |
 
@@ -190,8 +190,9 @@ a focused regression reproduces the old failure and reaches the next live-cluste
 boundary with v2. A separate test validates the exact Window06 producer receipt and
 loads the real guarded context with isolated source bindings and filesystem/clock
 adapters. All 26 focused checks pass in separate processes, preserving each frozen
-source copy’s import origin. These checks do not cover the complete preview path.
-A full recorded-evidence preview regression is required before another startup.
+source copy’s import origin. Those initial checks did not cover the complete preview path. The subsequent
+full hybrid regressions described below now cover that path without rewriting
+the frozen source or any original observation.
 
 All six guests stopped gracefully; the host was verified stopped at
 06:44:43.995166 UTC, before the fixed 07:04:18.815616 deadline. All five EBS disks
@@ -224,9 +225,42 @@ before the fixed 07:32:24.092004 deadline, retaining all five disks. This interv
 is separate from the LVMS cases and supplies no new data-integrity or qualification
 verdict. The previous source, failures and raw receipts remain preserved.
 
-A new retrieval version loads the pinned connection only after the address update
-and verifies that address before connecting. It remains a host-only file-copy task;
-full offline preview and guarded cleanup are still outstanding.
+The separately reviewed v2 loads the pinned connection only after the address
+update and verifies its address before connecting. After the old window expired,
+it copied all five literal originals; each matched its independently recorded
+hash. The host was verified stopped at 07:33:17.131776 UTC, before v2's fixed
+07:47:28.883319 deadline. All six guests remained off, all three pools unmounted,
+and all five disks and the native timer were preserved. Restored dependencies and
+copy provenance stay private and separate from the unchanged closed Window06
+archive. Live guarded cleanup remains outstanding.
+
+## Offline cleanup preparation after retrieval
+
+The new v3 preserves the existing context, freshness, disk, guest, volume and
+one-shot mutation guards. It admits the exact generated, owned LVMVolumeGroup
+configuration objects whose UIDs/specs match the saved case; these objects do not
+prove physical allocation. Six focused checks reject changed ownership, identity,
+namespace, spec, unexpected objects and invalid class defaults. Four full hybrid
+regressions exercise real guards, preview serialization, a modeled successful
+apply and an atomic resource-version race that retains the immutable apply intent.
+They combine recorded Window06 observations with explicitly historical Window03
+fields omitted by the collector, and are not live Window06 success evidence.
+
+A separate host adapter validates the closed Window03–06 physical identity chain
+and both intervening host-only retrieval events. Its 17 checks cover exact source,
+boot, stop, retained volume, filesystem and VM bindings plus tampering and omitted
+interventions. It grants no guest, data-content or current-health verdict. A narrow
+Window06 runtime binder re-evaluates pinned historical node, guest, CSI, operator,
+image and volume observations against that host epoch; seven focused checks pass.
+Historical evaluation uses the saved clock and retains its before-cleanup scope.
+
+The Window07 controller composes those facts with the unchanged Window04/05 guest
+validators and a fresh current-window proof. Three complete offline regressions
+pass for preview, modeled apply and an atomic race. Current Window07 I/O in these
+tests is explicitly synthetic, derived from recorded observations; historical
+Window03–06 bytes remain unchanged. No Window07 guest start or live cleanup result
+is claimed. The next live attempt must still recheck HA, every volume identity,
+all three data sets before and after exact removal, then park the lab.
 
 ## Remaining work
 
