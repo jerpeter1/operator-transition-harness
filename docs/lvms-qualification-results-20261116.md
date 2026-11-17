@@ -1,7 +1,8 @@
 # LVMS exploratory qualification — November 16–17, 2026
 
-The cloud host remains **stopped**, independently rechecked after the host-only
-retrieval interventions. All six guests were verified off before that stop. LVMS-01 and LVMS-02 are **Observed**. LVMS-03's
+The cloud host is **stopped**, independently verified at **09:11:30 UTC November
+17** after Window07. All six guests stopped gracefully. Window07 held on the
+unchanged storage-headroom floor before any cleanup preview or apply. LVMS-01 and LVMS-02 are **Observed**. LVMS-03's
 original evaluator remains **Blocked** because the response omitted a separate
 `status.ready` field. A distinct, source-bound offline supplemental audit has now
 verified every negative-case check using the declared predicate “explicit failure
@@ -264,6 +265,39 @@ tests is explicitly synthetic, derived from recorded observations; historical
 Window03–06 bytes remain unchanged. No Window07 guest start or live cleanup result
 is claimed. The next live attempt must still recheck HA, every volume identity,
 all three data sets before and after exact removal, then park the lab.
+
+## Window07 — resource-floor hold and closure
+
+The sealed source was delivered in private PR #4 at `614e0bb`. The same smaller
+host started at 08:54:30 UTC with a fixed 09:39:30 deadline. Exact source and five
+original metadata hashes verified, and both actual attachment JSON inputs were
+found. A resource sample preceded the three planned guest boots; no old guest
+started. The readiness worker began sampling the original identities, then saw
+API timeouts. It did not produce a qualified two-minute gate or full HA result.
+
+At 09:04:36 UTC, current-pool free space measured 39.135 GiB, below the unchanged
+40 GiB floor. Host available memory was 20,921.9 MiB, host-root free space was
+102.425 GiB, and sampled OOM delta was zero. Both workers ended with held/Blocked
+results. No cleanup preview, apply intent, patch or new data-read proof occurred.
+The missing-path class remains. Earlier Window06 remains the latest complete
+runtime and all-three-data proof; Window07 is not a qualification pass.
+
+All six guests stopped gracefully. The verified closed copy contains 190 files,
+2,514,259 uncompressed bytes; archive SHA256
+`29223f86b5c657483533150a1000a19a8359224bb8b5e47b585c867ee22f70c3`,
+manifest SHA256 `cff34b7f530bbd4d0add7527305e0df9f08a0675110d29f8b92ea3927f8b0ca2`.
+It includes full new captures, the closed-history sidecar, five restored originals
+and both actual attachment inputs. A separate after-stop read-only capacity
+receipt measured 34.724 GiB free on the same 200 GiB pool. The cloud host was
+independently verified stopped at 09:11:30.643272 UTC, retaining all five disks,
+smaller host type and native timer, before the fixed deadline. No disk growth,
+file deletion or floor relaxation occurred.
+
+A [concrete 200-to-240 GiB retained-pool proposal](lvms-pool-growth-proposal-20261117.md)
+is prepared with a read-only, live-checked preview and four passing guard tests.
+It requires explicit approval because it adds a recurring storage charge and EBS
+capacity cannot be reduced in place. Growth would be a separate intervention,
+with geometry-aware successor validation required before another guest start.
 
 ## Remaining work
 
