@@ -18,8 +18,8 @@ class GrowthPlanTests(unittest.TestCase):
     def plan(self):return subject.build_plan(self.instance,self.volume,self.stop,self.capacity)
 
     def test_exact_bounded_proposal(self):
-        v=self.plan();self.assertEqual(v['target_size_gib'],240);self.assertEqual(v['estimated_extra_storage_usd_per_month'],3.2)
-        self.assertEqual(v['cloud_command_after_approval'][-4:],['--volume-id',subject.VOLUME,'--size','240'])
+        v=self.plan();self.assertEqual(v['target_size_gib'],300);self.assertEqual(v['estimated_extra_storage_usd_per_month'],8.0)
+        self.assertEqual(v['cloud_command_after_approval'][-4:],['--volume-id',subject.VOLUME,'--size','300'])
         self.assertEqual(v['filesystem_uuid'],subject.FS_UUID);json.dumps(v)
 
     def test_running_host_or_missing_disk_refuses(self):

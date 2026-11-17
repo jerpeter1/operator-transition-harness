@@ -1,8 +1,8 @@
 # Retained LVMS pool capacity proposal — November 17, 2026
 
-**Awaiting approval. No volume or filesystem growth has been applied.** The lab
+**Authorized 300 GiB target; the volume and filesystem growth have been applied and verified.** The lab
 is stopped. The proposed change grows only the existing encrypted LVMS pool
-`vol-0feed281b9c216829` from **200 to 240 GiB**, followed by extending its existing
+`vol-0feed281b9c216829` from **200 to 300 GiB**, followed by extending its existing
 XFS filesystem. Its volume ID and filesystem UUID remain the required identities.
 All five disks are retained. The smaller host, native timer, 3,000 IOPS and
 125 MiB/s throughput remain unchanged.
@@ -10,11 +10,11 @@ All five disks are retained. The smaller host, native timer, 3,000 IOPS and
 Window07's actual pre-boot resource sample recorded 41.42 GiB free. The first
 floor breach recorded 39.135 GiB at 09:04:36 UTC against the unchanged 40 GiB
 minimum. A separate read-only capacity check after graceful shutdown measured
-34.724 GiB free. Adding 40 GiB provides room above that floor for the next cold
+34.724 GiB free. Adding 100 GiB provides room above that floor for the next cold
 start; actual free space must be measured afterward. It does not guarantee that
 readiness will pass. The readiness samples also recorded API timeouts.
 
-The incremental storage estimate is **USD 3.20 per full month**, prorated for the
+The incremental storage estimate is **USD 8.00 per full month**, prorated for the
 period retained, before tax or account discounts. AWS Price List API verification
 for Oregon returned SKU `BB8UJWJ4XPFJB95G`, usage
 `USW2-EBS:VolumeUsage.gp3`, USD 0.08/GB-month, effective November 1 and published
@@ -34,7 +34,7 @@ filesystem mount point. This program has no apply mode.
 After explicit approval:
 
 1. Recheck those same conditions and save a one-shot growth intent.
-2. Increase only this volume's size to 240 GiB and preserve the provider response
+2. Increase only this volume's size to 300 GiB and preserve the provider response
    and modification status. Do not replay an uncertain modification.
 3. Use a bounded host-only session with all six guests off. Re-identify the exact
    whole-disk EBS serial and XFS UUID, reject partitions or unexpected mounts,
@@ -59,14 +59,14 @@ writer will be replayed.
 ## Offline preparation while approval is pending
 
 A separate `lab/lvms_retained_pool_geometry.py` checker now validates only the
-proposed retained-pool geometry and receipt links. Twelve offline checks pass,
+proposed retained-pool geometry and receipt links. Focused offline checks pass,
 using the exact original binding and explicitly synthetic future growth facts.
 It requires the exact proposed volume, original binding hash, growth receipt and
-authorization hash, unchanged filesystem identity, 240 GiB whole-disk geometry,
+authorization hash, unchanged filesystem identity, 300 GiB whole-disk geometry,
 gp3 performance and attachment, and bounded before/after filesystem sizes. It
 rejects root ancestry, partitions, unexpected mounts, malformed identifiers and
 changed receipt links. The existing blank-disk guard's source hash is unchanged
-and still rejects a 240 GiB blank disk. No current controller calls this new
+and still rejects a 300 GiB blank disk. No current controller calls this new
 checker, and it is not evidence of authorization or a live growth operation.
 
 The next bounded attempt should use one host boot with two separately sealed

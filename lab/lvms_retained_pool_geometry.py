@@ -61,7 +61,7 @@ def device_rows(block):
 
 def validate_retained_pool_geometry(original_binding_bytes, lsblk, *, growth_receipt_bytes,
                                     growth_receipt_sha256, authorization_sha256):
-    """Check only the fixed 200→240 GiB retained-pool geometry and receipt links.
+    """Check only the fixed 200→300 GiB retained-pool geometry and receipt links.
 
     Both hash pins are mandatory caller inputs, sealed after actual approval and
     execution. No current source path calls this function or performs growth.
@@ -85,7 +85,7 @@ def validate_retained_pool_geometry(original_binding_bytes, lsblk, *, growth_rec
             receipt.get('proposal_sha256') == PROPOSAL_SHA and
             receipt.get('authorization_sha256') == authorization_sha256 and
             type(receipt.get('old_size_gib')) is int and receipt['old_size_gib'] == 200 and
-            type(receipt.get('new_size_gib')) is int and receipt['new_size_gib'] == 240 and
+            type(receipt.get('new_size_gib')) is int and receipt['new_size_gib'] == 300 and
             receipt.get('filesystem_uuid') == FILESYSTEM and receipt.get('pool_mountpoint') == POOL,
             'Growth receipt does not bind the exact proposed pool transition')
     cloud = receipt.get('cloud_volume_after', {})
@@ -93,7 +93,7 @@ def validate_retained_pool_geometry(original_binding_bytes, lsblk, *, growth_rec
     attachments = cloud.get('Attachments', [])
     require(isinstance(attachments, list) and all(isinstance(a, dict) for a in attachments),
             'Post-growth attachments must be an object list')
-    require(cloud.get('VolumeId') == VOLUME and type(cloud.get('Size')) is int and cloud['Size'] == 240 and
+    require(cloud.get('VolumeId') == VOLUME and type(cloud.get('Size')) is int and cloud['Size'] == 300 and
             cloud.get('VolumeType') == 'gp3' and type(cloud.get('Iops')) is int and cloud['Iops'] == 3000 and
             type(cloud.get('Throughput')) is int and cloud['Throughput'] == 125 and cloud.get('Encrypted') is True and
             len(attachments) == 1 and attachments[0].get('InstanceId') == INSTANCE and
@@ -103,7 +103,7 @@ def validate_retained_pool_geometry(original_binding_bytes, lsblk, *, growth_rec
     require(before.get('uuid') == after.get('uuid') == FILESYSTEM and
             type(before.get('total_bytes')) is int and type(after.get('total_bytes')) is int and
             199*GIB < before['total_bytes'] <= 200*GIB and
-            239*GIB < after['total_bytes'] <= 240*GIB,
+            299*GIB < after['total_bytes'] <= 300*GIB,
             'Filesystem growth/identity evidence is incomplete or outside exact bounds')
     rows = device_rows(lsblk)
     targets = [(row, parents) for row, parents in rows if serial(row.get('serial')) == serial(VOLUME)]
@@ -113,15 +113,15 @@ def validate_retained_pool_geometry(original_binding_bytes, lsblk, *, growth_rec
     require(target['name'] != root['name'] and target['path'] != root['path'] and
             not parents and not root_parents and not target.get('pkname') and not root.get('pkname') and
             root.get('type') == 'disk' and target.get('type') == 'disk' and
-            not target.get('children') and type(target.get('size')) is int and target['size'] == 240*GIB and
+            not target.get('children') and type(target.get('size')) is int and target['size'] == 300*GIB and
             target.get('fstype') == 'xfs' and target.get('uuid') == FILESYSTEM,
-            'Pool is not the exact distinct, unpartitioned, 240-GiB XFS disk')
+            'Pool is not the exact distinct, unpartitioned, 300-GiB XFS disk')
     mounts = target.get('mountpoints')
     require(mounts is None or (isinstance(mounts, list) and
             all(value in (None, '', POOL) for value in mounts) and mounts.count(POOL) <= 1),
             'Pool is mounted outside the exact expected location')
     return {'schema': 'lvms-retained-pool-geometry-facts-v1', 'volume_id': VOLUME,
-            'path': target['path'], 'serial': serial(VOLUME), 'size_bytes': 240*GIB,
+            'path': target['path'], 'serial': serial(VOLUME), 'size_bytes': 300*GIB,
             'filesystem_uuid': FILESYSTEM, 'pool_mountpoint': POOL,
             'growth_receipt_sha256': growth_receipt_sha256, 'authorization_sha256': authorization_sha256,
             'original_volume_binding_sha256': digest(original_binding_bytes),

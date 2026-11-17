@@ -1,4 +1,4 @@
-"""Offline tests for the separate retained-pool 200-to-240 GiB checker.
+"""Offline tests for the separate retained-pool 200-to-300 GiB checker.
 
 The original binding is read byte-for-byte from the closed Window07 evidence.
 All proposed growth receipts and post-growth host/cloud facts below are synthetic.
@@ -44,12 +44,12 @@ def receipt(binding=ORIGINAL_BINDING):
         'proposal_sha256': PROPOSAL_SHA,
         'authorization_sha256': AUTHORIZATION_SHA,
         'old_size_gib': 200,
-        'new_size_gib': 240,
+        'new_size_gib': 300,
         'filesystem_uuid': FILESYSTEM,
         'pool_mountpoint': POOL,
         'cloud_volume_after': {
             'VolumeId': VOLUME,
-            'Size': 240,
+            'Size': 300,
             'VolumeType': 'gp3',
             'Iops': 3000,
             'Throughput': 125,
@@ -57,14 +57,14 @@ def receipt(binding=ORIGINAL_BINDING):
             'Attachments': [{'InstanceId': INSTANCE, 'State': 'attached'}],
         },
         'filesystem_before': {'uuid': FILESYSTEM, 'total_bytes': 199 * GIB + GIB // 2},
-        'filesystem_after': {'uuid': FILESYSTEM, 'total_bytes': 239 * GIB + GIB // 2},
+        'filesystem_after': {'uuid': FILESYSTEM, 'total_bytes': 299 * GIB + GIB // 2},
     }
 
 
 def block(target_overrides=None):
     target = {
         'name': 'nvme1n1', 'path': '/dev/nvme1n1', 'serial': VOLUME.replace('-', ''),
-        'size': 240 * GIB, 'type': 'disk', 'fstype': 'xfs', 'uuid': FILESYSTEM,
+        'size': 300 * GIB, 'type': 'disk', 'fstype': 'xfs', 'uuid': FILESYSTEM,
         'mountpoints': [POOL], 'children': [],
     }
     target.update(target_overrides or {})
@@ -90,11 +90,11 @@ def invoke(receipt_value=None, *, binding=ORIGINAL_BINDING, lsblk=None,
 
 
 class RetainedPoolGeometryTest(unittest.TestCase):
-    def test_uses_exact_original_window07_binding_bytes_and_accepts_mounted_240g(self):
+    def test_uses_exact_original_window07_binding_bytes_and_accepts_mounted_300g(self):
         self.assertEqual(hashlib.sha256(ORIGINAL_BINDING).hexdigest(), ORIGINAL_BINDING_SHA)
         result = invoke()
         self.assertEqual(result['volume_id'], VOLUME)
-        self.assertEqual(result['size_bytes'], 240 * GIB)
+        self.assertEqual(result['size_bytes'], 300 * GIB)
         self.assertEqual(result['filesystem_uuid'], FILESYSTEM)
         self.assertEqual(result['pool_mountpoint'], POOL)
         self.assertEqual(result['original_volume_binding_sha256'], ORIGINAL_BINDING_SHA)
@@ -103,7 +103,7 @@ class RetainedPoolGeometryTest(unittest.TestCase):
 
     def test_accepts_unmounted_retained_pool(self):
         result = invoke(lsblk=block({'mountpoints': None}))
-        self.assertEqual(result['size_bytes'], 240 * GIB)
+        self.assertEqual(result['size_bytes'], 300 * GIB)
 
     def test_rejects_receipt_and_authorization_hash_pins(self):
         raw = json.dumps(receipt(), sort_keys=True).encode()
@@ -171,8 +171,8 @@ class RetainedPoolGeometryTest(unittest.TestCase):
                 ('filesystem_after', 'uuid', 'wrong-fs'),
                 ('filesystem_before', 'total_bytes', 199 * GIB),
                 ('filesystem_before', 'total_bytes', 201 * GIB),
-                ('filesystem_after', 'total_bytes', 239 * GIB),
-                ('filesystem_after', 'total_bytes', 241 * GIB),
+                ('filesystem_after', 'total_bytes', 299 * GIB),
+                ('filesystem_after', 'total_bytes', 301 * GIB),
                 ('filesystem_after', 'total_bytes', True)):
             altered = receipt()
             altered[section][key] = value
@@ -189,7 +189,7 @@ class RetainedPoolGeometryTest(unittest.TestCase):
                                                'serial': None, 'type': 'part', 'children': []}]}))
         bad_blocks.append(block({'pkname': 'nvme0n1'}))
         bad_blocks.append(block({'size': 200 * GIB}))
-        bad_blocks.append(block({'size': 241 * GIB}))
+        bad_blocks.append(block({'size': 301 * GIB}))
         bad_blocks.append(block({'size': True}))
         bad_blocks.append(block({'name': 'nvme0n1', 'path': '/dev/nvme0n1'}))
         for bad in bad_blocks:
@@ -238,7 +238,7 @@ class RetainedPoolGeometryTest(unittest.TestCase):
 
 
 class FrozenBlankDiskGuardTest(unittest.TestCase):
-    def test_original_safe_storage_source_pin_is_unchanged_and_blank_240g_is_rejected(self):
+    def test_original_safe_storage_source_pin_is_unchanged_and_blank_300g_is_rejected(self):
         # Import the existing guard as-is; no constant or behavior is patched.
         import sys
         sys.path.insert(0, str(REPO / 'lab/fresh-retained-run'))
@@ -253,7 +253,7 @@ class FrozenBlankDiskGuardTest(unittest.TestCase):
         root = {'name': 'nvme0n1', 'path': '/dev/nvme0n1', 'serial': ROOT_VOLUME.replace('-', ''),
                 'size': '100G', 'type': 'disk', 'children': []}
         target = {'name': 'nvme1n1', 'path': '/dev/nvme1n1', 'serial': VOLUME.replace('-', ''),
-                  'size': '240G', 'type': 'disk', 'children': []}
+                  'size': '300G', 'type': 'disk', 'children': []}
         with self.assertRaisesRegex(safe_storage.GuardError, 'exactly 200 GiB'):
             safe_storage.validate_new_ebs_device(VOLUME, {'blockdevices': [root, target]}, 'nvme0n1')
 
