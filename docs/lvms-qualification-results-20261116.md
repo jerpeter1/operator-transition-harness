@@ -1,7 +1,7 @@
 # LVMS exploratory qualification — November 16–17, 2026
 
-At **04:52:53 UTC November 17**, all six guests and the cloud host are stopped,
-before Window04’s fixed 05:02:44 deadline. LVMS-01 and LVMS-02 are **Observed**. LVMS-03's
+At **05:59:48 UTC November 17**, all six guests and the cloud host are stopped,
+before Window05’s fixed 06:03:27 deadline. LVMS-01 and LVMS-02 are **Observed**. LVMS-03's
 original evaluator remains **Blocked** because the response omitted a separate
 `status.ready` field. A distinct, source-bound offline supplemental audit has now
 verified every negative-case check using the declared predicate “explicit failure
@@ -27,7 +27,8 @@ partial, and acceptance of that limitation remains pending.
 | Post-negative data integrity | At 02:55 UTC all 10,524 original acknowledged records and both added-node thirty-record files were independently read again through kernel-read-only, non-root readers. Zero missing or altered records; original and added PVC/PV/CSI identities remain preserved. This does not replace the original final archive or complete the other negative-case checks. |
 | Latest read-only checks | Window04 fresh three-node HA, exact three healthy etcd voters, runtime policies/images and all disk/volume checks qualified. At 04:38:54/57, independent kernel-read-only checks verified all 10,524 acknowledged original records and both thirty-record added files again. No corruption or changed volume identity was observed. |
 | Cleanup | The separate Window04 parent stopped at cleanup preview on a missing Python dependency. No cleanup patch/apply intent occurred. The missing-path class remains present. The dependency fix has passed an isolated import regression test but has not yet been exercised live. |
-| Parking | Window04 all six guests gracefully off; cloud host independently observed stopped at 04:52:53.353672 UTC, before 05:02:44.591672. All five attached EBS volumes, smaller host type and native four-hour timer configuration are preserved. |
+| Latest runtime | Window05 fresh full HA and the unchanged runtime verifier passed at 05:46:10 UTC, including all three guest policies, images, host/guest disks and known CSI identities. Window05 did not re-read data contents; the latest complete content proof remains Window04. |
+| Parking | Window05 all six guests gracefully off; cloud host independently observed stopped at 05:59:48.738571 UTC, before 06:03:27.858429. All five attached EBS volumes, smaller host type and native four-hour timer configuration are preserved. |
 
 The failed-request group covers slots 5,844–6,119. Its first request began at
 23:58:32.793318 UTC and its last finished at 00:03:07.801386 UTC. Adjacent successful
@@ -136,6 +137,39 @@ is `de6d882e59812d6d48e4eb020a369111039d81de49c3027aac4180ad73f96b72`.
 It references the immutable closed Window03 archive. Independent local copies
 combine both sets for offline review; original archives and extractions remain
 unchanged. Native four-hour timer settings and all retained storage are preserved.
+
+## Window05 closure and readiness observations
+
+The initial Window05 parent held at the combined original-volume and consumer-
+readiness guard after a successful cluster snapshot. A first focused diagnostic
+was incomplete because API requests timed out. Its original failed capture is
+unavailable, so its cause remains unclassified. No new reader or cleanup mutation
+was made. A separate bounded read-only sampler later saved seven complete,
+consistent identity comparisons and naturally Ready original workloads over
+122.923 seconds. This is a sampled readiness gate, not proof of uninterrupted
+availability or a reconstruction of the earlier refusal.
+
+The separately reviewed continuation was not launched: its staging check refused
+an already-existing, byte-identical qualified summary before creating the worker
+directory. Partial source/manifest/review/binding artifacts and the refusal are
+preserved. No cleanup patch occurred. A final official HA capture and the unchanged
+full runtime verifier then passed at 05:46:10 UTC before graceful parking.
+
+**Window05 data contents were not re-read.** Runtime, volume identities and sampled
+readiness do not substitute for reading the acknowledged records. The latest full
+historical content proof is Window04's 10,524/30/30 checks. A future cleanup epoch
+must independently verify all three datasets before removal and again afterward.
+
+The closed Window05 delta contains 371 files and 70,632,655 uncompressed bytes.
+Every file hash was checked locally before cloud stop and after safe extraction.
+One 26,348,244-byte event snapshot exceeded the old individual-file copy limit;
+its size and the total were measured, then the individual cap increased from 25
+to 32 MiB with the total cap unchanged. The archive SHA256 is
+`8c690b8b37f429c99d66042ecd7f163bde5097273a482079b363754a01bfca6d`.
+An explicit closure record binds the latest retained negative-class spec, absent
+reader/cleanup intents, and absence of the supplemental worker; it does not claim
+that no background writes could have occurred. All guests and the host were stopped
+before the fixed deadline, with storage and the native timer preserved.
 
 ## Remaining work
 

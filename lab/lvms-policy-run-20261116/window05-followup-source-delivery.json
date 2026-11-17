@@ -1,0 +1,30 @@
+{
+  "schema": "lvms-window05-followup-source-delivery-v1",
+  "scope": "Source only; original private raw evidence retained locally",
+  "files": {
+    "cleanup-supplemental-parent5.py": {
+      "sha256": "8c3b82f58d385f6ea6fac7947285d20d754343089864a8078da54d68fe8208ec",
+      "use": "reviewed and staged; worker never executed"
+    },
+    "stage-and-launch-supplemental5.py": {
+      "sha256": "df2acea9587f871ed413dbec53bca7c1457b225236ec9d3e0cefed38db83d29f",
+      "use": "executed; refused before worker launch"
+    },
+    "cleanup05-identity-stability.py": {
+      "sha256": "991db0e57e7bfcf5ab88e6f2232e6e0bf5e81137f7e15bc74708a06d4fa80879",
+      "use": "executed; actual qualified read-only gate"
+    },
+    "diagnose-original-identity5-v2-remote.py": {
+      "sha256": "946b5c29e30e851631cf2e47a626ce92b2a628bc08b762a0d4c77d7bd39e321d",
+      "use": "executed; incomplete API evidence"
+    },
+    "collect-window05-evidence-v2.py": {
+      "sha256": "7fa4187023e5f1738d9d55735a60aacb4caec1289a69291286966c6a9bbf6b0a",
+      "use": "executed; per-file limit refused"
+    },
+    "collect-window05-evidence-v3.py": {
+      "sha256": "d48becb2b056b4c676b282688cd42405be4584c065cbf8f7ade1c5954787ffb3",
+      "use": "executed; complete verified copy"
+    }
+  }
+}
