@@ -606,7 +606,18 @@ def validate_resource_evidence(base, summary_filename, observation_raw, plan, re
     verified = resource_evidence.verify_bundle(summary_raw, snapshot_raw, launch_raw, observation_raw,
         host_boot_id, resume_binding['filesystem_uuid'], plan['pool_root'],
         [node['hostname'] for node in plan['nodes']])
+    require(verified.get('host_floor_status') == 'Clear',
+            'Sampled host resource floors are breached or unknown; preserve evidence before follow-on cases')
     return {'summary_filename': summary_name, **verified}
+
+
+def validate_original_volume_capture(base, capture, expected):
+    contract = park.read_json(base / 'primary-initial-volume-contract.json', 'Original volume contract')
+    initial = park.read_json(base / 'primary-initial-volume-identity.json', 'Original volume identity')
+    reevaluated = added.volume_identity.evaluate(contract, initial, capture)
+    require(reevaluated.get('verdict') == 'Observed' and reevaluated == expected,
+            'Frozen original PVC/PV/CSI/placement capture no longer reproduces the audit')
+    return reevaluated
 
 
 def validate_saved_assessment(base, plan, archive_name):
@@ -680,6 +691,8 @@ def validate_saved_assessment(base, plan, archive_name):
     raw = park.read_plain_bytes(raw_path, 'Final audit raw capture')
     require(digest(raw) == result.get('raw_capture_sha256'), 'Final audit raw capture changed')
     capture = json.loads(raw)
+    validate_original_volume_capture(base, capture.get('original_volume_capture'),
+                                     result.get('original_volume_identity'))
     require(capture.get('cluster', {}).get('metadata', {}).get('uid') == result.get('singleton_uid') and
             capture.get('host', {}).get('domains') == result.get('host_backings', {}).get('domain_xml') and
             capture.get('current_etcd') == result.get('etcd_current'),
@@ -911,6 +924,8 @@ def main(argv=None):
         archive_path.with_suffix('.binding.json').name, resource['summary_filename'],
         resource['snapshot_filename'], resource['sampler_launch_filename']]
     input_names += [f'added-master-{i}-admitted.json' for i in (1, 2)]
+    input_names += [f'added-master-{i}-boot-intent.json' for i in (1, 2)]
+    input_names += [f'added-master-{i}-booted.json' for i in (1, 2)]
     input_names += sorted(admission_device_receipt_names(receipts['admissions']))
     require(len(input_names) == len(set(input_names)), 'Duplicate retained input paths in final audit')
     for input_name in input_names:
@@ -949,7 +964,8 @@ def main(argv=None):
     raw_path = base / 'lvms01-final-audit-raw.json'
     park.save_exclusive(raw_path, {'captured_utc': evidence['observed_utc'], 'host': host,
         'resume_pool_binding': resume_pool_binding,
-        'nodes': nodes_raw, 'operator_capture': saved_operator_capture,
+        'nodes': nodes_raw, 'original_volume_capture': volume['capture'],
+        'operator_capture': saved_operator_capture,
         'live_operator_capture': live_operator_capture, 'cluster': cluster,
         'workload_pods': workload_pods, 'current_etcd': etcd})
     evidence['raw_capture_filename'] = raw_path.name

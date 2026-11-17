@@ -1,5 +1,7 @@
 # LVMS exploratory qualification execution plan
 
+> Progress update: see [the dated live results](lvms-qualification-results-20261116.md). The implementation checkpoints below retain their original preparation dates; the three-hour LVMS-01 observation is now active and native HA has qualified.
+
 The first unsigned-image-blocked setup is preserved. The user approved only the
 197 pinned-digest exceptions on the three isolated LVMS guests. The clean
 successor's Agent manifest and actual final-master boot policy are verified. Its

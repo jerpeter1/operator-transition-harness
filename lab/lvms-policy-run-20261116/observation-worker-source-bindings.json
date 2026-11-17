@@ -14,5 +14,21 @@
   "await-resumed-readiness.py": {
     "sha256": "b97fd00a5f3424a9c6bdd8f95798e9813540563570a533b5880bbe7a062c367d",
     "source": "Private owner-only run orchestration source; no raw evidence"
+  },
+  "resource-observer.py": {
+    "sha256": "5f07c24adcdb009dd8c775991fd9ba7e2d67b2f74853981422476cd6e8f1a320",
+    "source": "case-window-02/resource-observer-20261116T235118162352Z/worker.py"
+  },
+  "await-ha-convergence.py": {
+    "sha256": "c83b973778687054855152b6aedf767b07c46b99c159ad3e8e7e3d9c2e289bdd",
+    "source": "case-window-02/await-ha-continuation-20261117T000455416957Z/worker.py"
+  },
+  "await-final-audit.py": {
+    "sha256": "a28271e3978e6cb3c61cdb4cb39efbaecf048afb6464b0055192460179bf0fbb",
+    "source": "case-window-02/await-final-audit-v5-20261117T004943736618Z/worker.py"
+  },
+  "await-followon.py": {
+    "sha256": "e7f13d2144098d2e0bb62c1bab73d54fcc3bf2d16df5dd5d2006d61f4fdd2209",
+    "source": "case-window-02/await-followon-v5-20261117T005311365302Z/worker.py"
   }
 }

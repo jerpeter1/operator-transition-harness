@@ -439,6 +439,37 @@ class FinalAuditTests(unittest.TestCase):
             result = audit.validate_resource_evidence(base, 'summary.json', observation, p, binding)
             self.assertEqual(result['coverage'], 'Partial')
             self.assertEqual(result['recomputed']['leading_gap_seconds'], 5409.0)
+            for changed in ({'host_available_mib': 2048, 'host_floor_breached': True},
+                            {'host_available_mib': None, 'host_floor_breached': None}):
+                invalid = dict(samples, **changed)
+                invalid_raw = (json.dumps(invalid) + '\n').encode()
+                (base / 'samples.jsonl').write_bytes(invalid_raw)
+                invalid_bundle = audit.resource_evidence.make_bundle(invalid_raw, launch,
+                    observation, 'a' * 64, 'new-boot', 'owned-fs', p['pool_root'],
+                    'samples.jsonl', 'launch.json', [node['hostname'] for node in p['nodes']])
+                (base / 'summary.json').write_text(json.dumps(invalid_bundle))
+                with self.assertRaisesRegex(ValueError, 'resource floors are breached or unknown'):
+                    audit.validate_resource_evidence(base, 'summary.json', observation, p, binding)
+
+    def test_frozen_raw_original_volume_must_reproduce_identity_proof(self):
+        import json
+        from test_check_lvms_volume_identity import VolumeIdentityTests
+        from tempfile import TemporaryDirectory
+        from pathlib import Path
+        import copy
+        fixture = VolumeIdentityTests(); fixture.setUp()
+        with TemporaryDirectory() as temporary:
+            base = Path(temporary)
+            (base / 'primary-initial-volume-contract.json').write_text(json.dumps(fixture.contract))
+            (base / 'primary-initial-volume-identity.json').write_text(json.dumps(fixture.capture))
+            expected = fixture.result()
+            self.assertEqual(audit.validate_original_volume_capture(base, fixture.capture, expected), expected)
+            changed = copy.deepcopy(fixture.capture)
+            changed['pv']['spec']['csi']['volumeHandle'] = 'different-volume'
+            with self.assertRaisesRegex(ValueError, 'no longer reproduces'):
+                audit.validate_original_volume_capture(base, changed, expected)
+            with self.assertRaisesRegex(ValueError, 'no longer reproduces'):
+                audit.validate_original_volume_capture(base, None, expected)
 
     def test_native_receipt_checks_desired_spec_not_immediate_converged_status(self):
         before = {'metadata': {'generation': 9}, 'status': {
