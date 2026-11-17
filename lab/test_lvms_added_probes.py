@@ -11,6 +11,134 @@ import render_lvms_new_node_probe
 
 
 class AddedProbeControllerTests(unittest.TestCase):
+    def test_running_capture_uses_the_authored_claim_without_hidden_plan(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            base = Path(temporary)
+            resource = {'items': [
+                {'kind': 'Pod', 'metadata': {'name': 'writer-owned-p1'}},
+                {'kind': 'PersistentVolumeClaim', 'metadata': {'name': 'probe-owned-p1'}}]}
+            running = {'metadata': {'name': 'writer-owned-p1'},
+                       'spec': {'nodeName': 'master-1'},
+                       'status': {'phase': 'Running',
+                                  'conditions': [{'type': 'Ready', 'status': 'True'}],
+                                  'containerStatuses': [{'imageID': controller.IMAGE}]}}
+            pvc = {'metadata': {'name': 'probe-owned-p1'},
+                   'status': {'phase': 'Bound'}, 'spec': {'volumeName': 'pv-owned'}}
+            pv = {'metadata': {'name': 'pv-owned'}}
+            with patch.object(controller, 'oc_json', side_effect=[running, pvc, pv, {}]) as get, \
+                 patch.object(controller, 'workload_image_binding', return_value={
+                     'leaf_digest': 'sha256:' + 'a' * 64}):
+                captured = controller.save_applied(base, 1, {}, resource)
+            self.assertEqual(captured['contract']['pvc_name'], 'probe-owned-p1')
+            self.assertEqual(get.call_args_list[1].args[1][:3], ['get', 'pvc', 'probe-owned-p1'])
+            self.assertTrue((base / 'lvms02-master-1-running-capture.json').is_file())
+
+    def test_capture_retries_same_finished_writer_without_overwriting_partial_evidence(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            base = Path(temporary)
+            run_id = 'lvms-full-fixture-p1'
+            record = controller.lvms_data_probe.record_for(run_id, 1)
+            ack = {'schema': controller.lvms_data_probe.ACK_SCHEMA, 'run_id': run_id,
+                   'sequence': 1, 'checksum_sha256': record['checksum_sha256'],
+                   'acknowledged_at': '2026-11-16T12:00:01+00:00', 'restart_id': 'restart-1'}
+            original_logs = (controller.lvms_data_probe.canonical(ack) + b'\n' +
+                controller.lvms_data_probe.canonical({'event': 'writer_finished', 'run_id': run_id,
+                    'records': 1, 'finished_at': '2026-11-16T12:00:02+00:00'}) + b'\n')
+            changed_logs = original_logs.replace(b'restart-1', b'restart-2')
+            data = b'{"sequence":1}\n'
+            image_binding = {'leaf_digest': 'sha256:' + 'a' * 64}
+            running_pod = {'metadata': {'uid': 'writer-uid', 'labels': {'operator-lab/run': run_id}},
+                'spec': {'nodeName': 'master-1'},
+                'status': {'containerStatuses': [{'imageID': controller.IMAGE}]}}
+            running_capture = {'contract': {'pvc_namespace': controller.NAMESPACE,
+                    'pvc_name': 'probe-' + run_id, 'pv_name': 'pv-probe',
+                    'storage_class_name': 'lvms-labvg', 'initial_node': 'master-1'},
+                'capture': {'pod': running_pod, 'pvc': {'metadata': {'uid': 'pvc-uid'}},
+                    'pv': {'metadata': {'uid': 'pv-uid'}}, 'storage_class': {'metadata': {'uid': 'sc-uid'}}},
+                'raw_capture_times_utc': {'writer_pod_observed_utc': '2026-11-16T12:00:00Z'}}
+            (base / 'lvms02-master-1-running-capture.json').write_text(json.dumps(running_capture))
+            writer = {'metadata': {'uid': 'writer-uid', 'labels': {'operator-lab/run': run_id}},
+                'spec': {'nodeName': 'master-1'},
+                'status': {'phase': 'Succeeded', 'containerStatuses': [
+                    {'imageID': controller.IMAGE, 'state': {'terminated': {'exitCode': 0}}}]}}
+            reader = {'metadata': {'labels': {'operator-lab/run': run_id}},
+                'spec': {'nodeName': 'master-1',
+                    'nodeSelector': {'kubernetes.io/hostname': 'master-1'},
+                    'containers': [{'image': controller.IMAGE,
+                        'volumeMounts': [{'mountPath': '/data', 'readOnly': True}]}]},
+                'status': {'phase': 'Running', 'conditions': [{'type': 'Ready', 'status': 'True'}],
+                    'containerStatuses': [{'imageID': controller.IMAGE}]}}
+            not_ready_reader = json.loads(json.dumps(reader))
+            not_ready_reader['status']['phase'] = 'Pending'
+            not_ready_reader['status']['conditions'] = []
+            pvc = {'metadata': {'uid': 'pvc-uid'}, 'spec': {'volumeName': 'pv-probe'},
+                   'status': {'phase': 'Bound'}}
+            pv = {'metadata': {'uid': 'pv-uid'}}
+            sc = {'metadata': {'uid': 'sc-uid'}}
+            cluster_reads = [writer, not_ready_reader, writer, reader, pvc, pv, sc,
+                             writer, reader, pvc, pv, sc,
+                             writer, reader, pvc, pv, sc]
+
+            def get_json(_base, args):
+                value = cluster_reads.pop(0)
+                return value
+
+            stat_result = json.dumps({'ro': True, 'uid': 1000, 'dev': 1, 'ino': 2,
+                                      'size': len(data), 'mtime_ns': 3})
+            command_logs = [original_logs, original_logs, changed_logs]
+
+            def run_command(_base, args, timeout=90, binary=False):
+                if args[0] == 'logs':
+                    return command_logs[0]
+                if 'cat' in args:
+                    return data
+                return stat_result
+
+            observed_window = {'assessment': 'Observed', 'timing_verdict': 'Not graded', 'problems': []}
+            resources = {'items': [{'kind': 'Pod', 'metadata': {'name': 'writer-' + run_id},
+                                    'spec': {'containers': []}}]}
+            with patch.object(controller, 'check_start_intent'), \
+                 patch.object(controller, 'preflight', return_value={'workload_image_binding': image_binding,
+                     'platform': {'receipt_sha256': 'platform-hash'}}), \
+                 patch.object(controller, 'oc_json', side_effect=get_json), \
+                 patch.object(controller, 'command', side_effect=run_command), \
+                 patch.object(controller, 'verify_image_id', return_value=True), \
+                 patch.object(controller.volume_identity, 'evaluate', return_value={'verdict': 'Observed'}), \
+                 patch.object(controller.data_window, 'evaluate', side_effect=[
+                     ValueError('transient local verification failure'), observed_window, observed_window]):
+                with self.assertRaisesRegex(ValueError, 'Independent RO reader is not Ready'):
+                    controller.capture_index(base, {'run': 'lvms-full-fixture'}, 1,
+                                             'archive.jsonl', 'platform.json', Path(__file__).parent)
+                self.assertFalse((base / 'lvms02-master-1-writer.log').exists())
+                self.assertFalse((base / 'lvms02-master-1-witness.jsonl').exists())
+                with self.assertRaisesRegex(ValueError, 'transient local verification failure'):
+                    controller.capture_index(base, {'run': 'lvms-full-fixture'}, 1,
+                                             'archive.jsonl', 'platform.json', Path(__file__).parent)
+                receipt_path = base / 'lvms02-master-1-witness-receipt.json'
+                original_receipt = json.loads(receipt_path.read_text())
+                self.assertEqual(original_receipt['new_records'], 1)
+                result = controller.capture_index(base, {'run': 'lvms-full-fixture'}, 1,
+                                                  'archive.jsonl', 'platform.json', Path(__file__).parent)
+                self.assertEqual(result['witness_receipt'], original_receipt)
+                command_logs[0] = changed_logs
+                with self.assertRaisesRegex(ValueError, 'Writer log already exists with different bytes'):
+                    controller.capture_index(base, {'run': 'lvms-full-fixture'}, 1,
+                                             'archive.jsonl', 'platform.json', Path(__file__).parent)
+
+    def test_provisioning_refuses_missing_or_changed_final_audit_before_live_actions(self):
+        for problem in ('Final audit missing', 'Final audit raw capture changed'):
+            with self.subTest(problem=problem), patch(
+                    'lvms_primary_final_audit.validate_saved_assessment',
+                    side_effect=ValueError(problem)) as gate, patch.object(
+                    controller, 'live_original') as live, patch.object(
+                    controller, 'oc_create') as create:
+                with self.assertRaisesRegex(ValueError, problem):
+                    controller.preflight(Path('/tmp/state'), {'run': 'fixture'},
+                                         'full-archive.jsonl', 'platform.json')
+                gate.assert_called_once()
+                live.assert_not_called()
+                create.assert_not_called()
+
     def test_render_is_unique_finite_pinned_and_restricted_for_each_added_node(self):
         for index, node in ((1, 'master-1'), (2, 'master-2')):
             with self.subTest(node=node):

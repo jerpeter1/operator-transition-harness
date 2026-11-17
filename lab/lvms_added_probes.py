@@ -14,6 +14,7 @@ import json
 import os
 from pathlib import Path
 import re
+import stat
 import subprocess
 import sys
 import time
@@ -33,7 +34,7 @@ NODES = {1: 'master-1', 2: 'master-2'}
 NAMESPACE = 'operator-lab-lvms'
 IMAGE = render_lvms_new_node_probe.full_fixture.__globals__['IMAGE']
 SOURCE_NAMES = (
-    'lvms_added_probes.py', 'render_lvms_new_node_probe.py', 'render_lvms_fixture.py',
+    'lvms_added_probes.py', 'lvms_primary_final_audit.py', 'render_lvms_new_node_probe.py', 'render_lvms_fixture.py',
     'lvms_data_probe.py', 'lvms_witness.py', 'check_lvms_data_window.py',
     'check_lvms_io_observation.py', 'check_lvms_new_node_provisioning.py',
     'check_lvms_volume_identity.py', 'lvms_platform_capture.py', 'lvms_park_setup.py',
@@ -260,6 +261,9 @@ def live_original(base, plan):
 
 
 def preflight(base, plan, archive_name, platform_name):
+    # Imported here because the read-only audit reuses this module's pure gates.
+    from lvms_primary_final_audit import validate_saved_assessment
+    final_audit = validate_saved_assessment(base, plan, archive_name)
     now = dt.datetime.now(dt.timezone.utc)
     contract = park.read_json(base / 'primary-observation-contract.json', 'Primary observation contract')
     observation = park.read_plain_bytes(base / 'primary-observation.jsonl', 'Primary observation')
@@ -269,7 +273,7 @@ def preflight(base, plan, archive_name, platform_name):
     platform_proof = verify_platform(base, plan, platform_name, now)
     original = live_original(base, plan)
     image_binding = workload_image_binding(base)
-    return {'primary': primary, 'observation_sha256': sha(observation),
+    return {'primary': primary, 'final_audit': final_audit, 'observation_sha256': sha(observation),
             'archive_filename': archive_name, 'archive_sha256': sha(archive_raw),
             'contract_sha256': bytes_hash(base / 'primary-observation-contract.json'),
             'platform': platform_proof, 'original_identity': original,
@@ -320,6 +324,7 @@ def start_intent(base, plan, archive_name, platform_name, source_dir):
                         'archive_filename': archive_name, 'archive_sha256': evidence['archive_sha256'],
                         'assessment': evidence['primary']['assessment'],
                         'full_duration_seconds': 10800, 'timing_verdict': 'Not graded'},
+            'primary_final_audit': evidence['final_audit'],
             'platform_receipt_filename': platform_name,
             'platform_receipt_sha256': evidence['platform']['receipt_sha256'],
             'platform_snapshot_hashes': evidence['platform']['receipt']['snapshot_hashes'],
@@ -340,6 +345,9 @@ def check_start_intent(base, plan, archive_name, platform_name, source_dir):
     require(intent.get('schema') == 'lvms02-start-intent-v1' and intent.get('run') == plan['run'] and
             intent.get('plan_sha256') == bytes_hash(base / 'plan.json'),
             'Frozen LVMS-02 plan binding changed')
+    from lvms_primary_final_audit import validate_saved_assessment
+    require(validate_saved_assessment(base, plan, archive_name) == intent.get('primary_final_audit'),
+            'Frozen LVMS-01 final audit changed')
     require(direct_name(archive_name, 'Full primary archive') == intent['primary']['archive_filename'] and
             direct_name(platform_name, 'Fresh platform receipt'), 'Unsafe action receipt filename')
     contract_path = base / 'primary-observation-contract.json'
@@ -408,6 +416,60 @@ def write_exclusive(path, raw):
         os.fsync(dfd)
     finally:
         os.close(dfd)
+
+
+def save_or_match_regular(path, raw, label):
+    """Persist immutable bytes once, or accept an exact regular-file replay."""
+    path = Path(path)
+    try:
+        info = path.lstat()
+    except FileNotFoundError:
+        write_exclusive(path, raw)
+        return
+    require(stat.S_ISREG(info.st_mode), label + ' must be a regular non-symlink file')
+    flags = os.O_RDONLY | getattr(os, 'O_NOFOLLOW', 0) | getattr(os, 'O_NONBLOCK', 0)
+    fd = os.open(path, flags)
+    try:
+        current_info = os.fstat(fd)
+        require(stat.S_ISREG(current_info.st_mode), label + ' changed type while being read')
+        with os.fdopen(fd, 'rb', closefd=False) as stream:
+            current = stream.read()
+    finally:
+        os.close(fd)
+    require(current == raw, label + ' already exists with different bytes; preserve it')
+
+
+def capture_witness(logs, witness_path, receipt_path, run_id):
+    """Create witness evidence once, or verify the original receipt on retry."""
+    witness_path, receipt_path = Path(witness_path), Path(receipt_path)
+    acknowledgements, terminal = lvms_witness.decode(logs, run_id, terminal_allowed=True)
+    require(terminal is not None, 'Terminal writer log snapshot is missing its completion frame')
+    expected_witness = b''.join(lvms_data_probe.canonical(item) + b'\n' for item in acknowledgements)
+    have_witness = os.path.lexists(witness_path)
+    have_receipt = os.path.lexists(receipt_path)
+    if not have_witness and not have_receipt:
+        receipt = lvms_witness.ingest(logs, witness_path, run_id)
+        park.save_exclusive(receipt_path, receipt)
+        return receipt
+    require(have_witness and have_receipt,
+            'Partial witness evidence lacks its original witness or receipt; preserve it')
+    save_or_match_regular(witness_path, expected_witness, 'Witness')
+    receipt = park.read_json(receipt_path, 'Original witness receipt')
+    observed = dt.datetime.fromisoformat(str(receipt.get('captured_at', '')).replace('Z', '+00:00'))
+    witness_raw = park.read_plain_bytes(witness_path, 'Original fsynced witness')
+    require(observed.utcoffset() is not None and
+            receipt.get('schema') == 'lvms-witness-ingest-v1' and
+            receipt.get('run_id') == run_id and
+            type(receipt.get('acknowledged_high_water')) is int and
+            receipt.get('acknowledged_high_water') == len(acknowledgements) and
+            type(receipt.get('new_records')) is int and
+            receipt.get('new_records') == len(acknowledgements) and
+            receipt.get('source_snapshot_sha256') == sha(logs) and
+            receipt.get('witness_sha256') == sha(witness_raw) and
+            receipt.get('writer_finished') == terminal and
+            receipt.get('scope') == 'Durable captured acknowledgements only; workload window completeness is separate',
+            'Original witness receipt does not bind the exact terminal writer snapshot')
+    return receipt
 
 
 def create_index(base, plan, index, archive_name, platform_name, source_dir, apply):
@@ -482,7 +544,8 @@ def save_applied(base, index, created, resource):
             'Actual writer imageID is neither the pinned index nor its bound amd64 leaf')
     name = f'lvms02-master-{index}-writer-running.json'
     write_exclusive(base / name, json.dumps(running, sort_keys=True, indent=2).encode())
-    pvc_name = 'probe-' + plan['run'] + '-p' + str(index)
+    pvc_name = next(item['metadata']['name'] for item in resource['items']
+                    if item['kind'] == 'PersistentVolumeClaim')
     pvc = oc_json(base, ['get', 'pvc', pvc_name, '-n', NAMESPACE, '-o', 'json'])
     pvc_captured_utc = dt.datetime.now(dt.timezone.utc).isoformat()
     require(pvc.get('status', {}).get('phase') == 'Bound' and pvc.get('spec', {}).get('volumeName'),
@@ -532,10 +595,8 @@ def capture_index(base, plan, index, archive_name, platform_name, source_dir):
             'Finite writer has not naturally succeeded with exit code zero')
     logs = command(base, ['logs', writer_name, '-n', NAMESPACE, '-c', 'writer'], timeout=60, binary=True)
     log_name = f'lvms02-master-{index}-writer.log'
-    write_exclusive(base / log_name, logs)
     witness_path = base / f'lvms02-master-{index}-witness.jsonl'
-    receipt = lvms_witness.ingest(logs, witness_path, run_id)
-    park.save_exclusive(base / f'lvms02-master-{index}-witness-receipt.json', receipt)
+    receipt_path = base / f'lvms02-master-{index}-witness-receipt.json'
     reader = oc_json(base, ['get', 'pod', reader_name, '-n', NAMESPACE, '-o', 'json'])
     reader_captured_utc = dt.datetime.now(dt.timezone.utc).isoformat()
     require(reader['status']['phase'] == 'Running' and any(
@@ -561,11 +622,6 @@ def capture_index(base, plan, index, archive_name, platform_name, source_dir):
     after = json.loads(command(base, prefix + ['python3', '-c', stat_script]))
     require(before == after and len(data) == before['size'], 'Reader data changed during independent capture')
     data_path = base / f'lvms02-master-{index}-data.jsonl'
-    write_exclusive(data_path, data)
-    contract = {'run_id': run_id, 'duration_seconds': 30, 'interval_seconds': 1}
-    window = data_window.evaluate(contract, data_path, witness_path, logs, receipt)
-    require(window['assessment'] == 'Observed' and window['timing_verdict'] == 'Not graded',
-            'Finite data window did not verify naturally: ' + json.dumps(window.get('problems', [])))
     pvc = oc_json(base, ['get', 'pvc', pvc_name, '-n', NAMESPACE, '-o', 'json'])
     pvc_captured_utc = dt.datetime.now(dt.timezone.utc).isoformat()
     pv_name = pvc['spec']['volumeName']
@@ -586,6 +642,15 @@ def capture_index(base, plan, index, archive_name, platform_name, source_dir):
     image_status = running['status']['containerStatuses'][0]
     require(verify_image_id(image_status.get('imageID'), image_binding),
             'Captured writer imageID is neither pinned index nor bound amd64 leaf')
+    # Finish fallible live reads before publishing exclusive artifacts. Retries
+    # reuse existing bytes only when they still match this same completed run.
+    save_or_match_regular(base / log_name, logs, 'Writer log')
+    receipt = capture_witness(logs, witness_path, receipt_path, run_id)
+    save_or_match_regular(data_path, data, 'Reader data')
+    contract = {'run_id': run_id, 'duration_seconds': 30, 'interval_seconds': 1}
+    window = data_window.evaluate(contract, data_path, witness_path, logs, receipt)
+    require(window['assessment'] == 'Observed' and window['timing_verdict'] == 'Not graded',
+            'Finite data window did not verify naturally: ' + json.dumps(window.get('problems', [])))
     evidence = {'contract': contract_identity, 'capture': running_capture['capture'],
                 'desired_pod_spec': next(p['spec'] for p in rendered(index, plan, source_dir)['items']
                                          if p['kind'] == 'Pod' and p['metadata']['name'] == writer_name),

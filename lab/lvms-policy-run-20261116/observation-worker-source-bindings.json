@@ -1,0 +1,18 @@
+{
+  "await-original-final.py": {
+    "sha256": "1c25247ec0b0bb46819d8969876a4fc9bdbb1d1551838ce7a4606c3b3062573f",
+    "source": "case-window-02/await-original-final-20261116T230455283275Z/worker.py"
+  },
+  "await-two-node-platform.py": {
+    "sha256": "cf00a3f7306284be0d5ee6e25a4d14fcd0e8aac98cc16ae18141a695a655d7b0",
+    "source": "case-window-02/await-prefix2-20261116T225750315530Z/worker.py"
+  },
+  "capture-workload-image-binding.py": {
+    "sha256": "6a46afd3f23e3f07a61efecc1890d00b2dd4af1d86bd3091b337f62f3cbf1724",
+    "source": "Private owner-only run orchestration source; no raw evidence"
+  },
+  "await-resumed-readiness.py": {
+    "sha256": "b97fd00a5f3424a9c6bdd8f95798e9813540563570a533b5880bbe7a062c367d",
+    "source": "Private owner-only run orchestration source; no raw evidence"
+  }
+}
