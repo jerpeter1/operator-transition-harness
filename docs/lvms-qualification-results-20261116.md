@@ -171,6 +171,36 @@ reader/cleanup intents, and absence of the supplemental worker; it does not clai
 that no background writes could have occurred. All guests and the host were stopped
 before the fixed deadline, with storage and the native timer preserved.
 
+## Window06 closure and fresh data proof
+
+Window06 passed its initial sampled identity/readiness gate with seven consistent
+samples spanning 123.537 seconds, followed by fresh three-node HA and exact healthy
+etcd membership. Fresh runtime, pinned policy, guest/storage identities and the
+original PVC/PV/CSI binding passed. Two new, one-shot read-only readers for the
+existing added volumes became Ready. Before cleanup, all 10,524 acknowledged
+original records and both 30-record added files verified without changed or missing
+records. No writer or observation clock was replayed.
+
+Cleanup preview then returned Blocked with `KeyError: platform_receipt_sha256`.
+The continuity validator stores its checked hash map by filename-field key, while a
+later platform comparison asked for a digest-field key. The used source, result and
+outcome remain immutable. No cleanup apply intent or removal patch occurred, and no
+post-removal proof is claimed. A separately versioned v2 corrects the one lookup;
+a focused regression reproduces the old failure and reaches the next live-cluster
+boundary with v2. That regression does not cover the complete preview path. A full
+recorded-evidence preview regression is required before another startup.
+
+All six guests stopped gracefully; the host was verified stopped at
+06:44:43.995166 UTC, before the fixed 07:04:18.815616 deadline. All five EBS disks
+and the native timer were preserved. The closed delta contains 445 files and
+90,205,902 uncompressed bytes, independently verified before host stop and after
+safe extraction. Archive SHA256:
+`248097a07662ead09717de90c8671e060c5097cfcc70b223c5dfa504837be35e`.
+The continuation's 43 resource samples had a maximum internal gap of 30.0302
+seconds, minimum pool free space of 41.431 GiB, and no sampled host-floor breach or
+OOM delta. This separate series does not fill the original observation's resource
+gap. Durations remain ungraded.
+
 ## Remaining work
 
 The separately versioned offline evaluator has now verified the complete saved
@@ -186,7 +216,7 @@ null/true/string/numeric values and duplicate readiness conditions.
 The implemented cleanup successor still needs a successful fresh live preview,
 exact guarded removal, restored three-node Ready state and post-cleanup data proof.
 A new bounded attempt must bind the latest closed stop and disk evidence; the
-Window04 code, windows and results remain immutable. Preserve every original receipt. Do not
+Window04–06 code, windows and results remain immutable. Preserve every original receipt. Do not
 monkeypatch it or fabricate an original-format Observed result to unlock cleanup.
 
 Resolve the original resource-sampling-gap decision before claiming overall
