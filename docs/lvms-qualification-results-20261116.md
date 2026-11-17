@@ -204,6 +204,30 @@ seconds, minimum pool free space of 41.431 GiB, and no sampled host-floor breach
 OOM delta. This separate series does not fill the original observation's resource
 gap. Durations remain ungraded.
 
+## Offline evidence gap and host-only retrieval intervention
+
+The next offline check validates the exact saved continuity receipt and constructs
+the complete guarded context. Its real prerequisite audit then refuses four
+missing local OCI source files before reaching the current-cluster checks. A
+fail-closed regression preserves that stop. Three immutable public blobs were
+recovered with their original hashes; a reconstructed request-provenance candidate
+did not match its original digest and was rejected. Original bindings remain
+unchanged. A dependency inventory also found a missing pre-mutation platform receipt.
+
+A separate host-only retrieval intervention started at 07:17:24 UTC. The initial
+process cached the prior network address and ended at its protected startup limit.
+A separate continuation then refused its protected work reserve before remote work.
+No original files were copied. Fresh read-only checks confirmed all six guests
+remained off with unchanged UUIDs/XML, disabled autostart, three unmounted pools and
+the unchanged native timer. The host was verified stopped at 07:26:16.594384 UTC,
+before the fixed 07:32:24.092004 deadline, retaining all five disks. This intervention
+is separate from the LVMS cases and supplies no new data-integrity or qualification
+verdict. The previous source, failures and raw receipts remain preserved.
+
+A new retrieval version loads the pinned connection only after the address update
+and verifies that address before connecting. It remains a host-only file-copy task;
+full offline preview and guarded cleanup are still outstanding.
+
 ## Remaining work
 
 The separately versioned offline evaluator has now verified the complete saved
