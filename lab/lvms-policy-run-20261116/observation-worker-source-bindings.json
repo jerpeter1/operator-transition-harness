@@ -30,5 +30,10 @@
   "await-followon.py": {
     "sha256": "e7f13d2144098d2e0bb62c1bab73d54fcc3bf2d16df5dd5d2006d61f4fdd2209",
     "source": "case-window-02/await-followon-v5-20261117T005311365302Z/worker.py"
+  },
+  "park-final-ha.py": {
+    "sha256": "251e21105bf405421da7a4affec26d4c3c881ddca7396e118ed45a305fb12ec2",
+    "source": "case-final-stop-v2/park-final-ha.py",
+    "scope": "Actual host parser qualified read-only; no shutdown yet"
   }
 }
