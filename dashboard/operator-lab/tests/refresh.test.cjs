@@ -19,7 +19,7 @@ const settle = () => new Promise(resolve=>setImmediate(resolve));
 const response = data => ({ok:true,status:200,json:async()=>structuredClone(data)});
 
 test('unchanged refresh visibly confirms check without changing evidence dates',async()=>{
-  const record=JSON.parse(fs.readFileSync(path.join(root,'dist/status.json'),'utf8'));
+  const record=JSON.parse(fs.readFileSync(path.join(__dirname,'fixtures/historical-status.json'),'utf8'));
   const p=page(async()=>response(record)); await settle();
   const date=p.nodes.get('updated').textContent;
   await p.refresh();
@@ -31,15 +31,40 @@ test('unchanged refresh visibly confirms check without changing evidence dates',
   assert.equal(p.nodes.get('refresh').disabled,false);
 });
 test('new published revision rerenders the visible project status',async()=>{
-  const record=JSON.parse(fs.readFileSync(path.join(root,'dist/status.json'),'utf8'));
+  const record=JSON.parse(fs.readFileSync(path.join(__dirname,'fixtures/historical-status.json'),'utf8'));
   let data=record; const p=page(async()=>response(data)); await settle();
   data=structuredClone(record); data.revision='next'; data.host.state='running';
   await p.refresh();
   assert.match(p.nodes.get('refresh-message').textContent,/newer project record was loaded/);
   assert.equal(p.nodes.get('host-status').textContent,'running');
 });
+test('LVMS renders in a separate card and labels partial resource evidence',async()=>{
+  const record=JSON.parse(fs.readFileSync(path.join(__dirname,'fixtures/historical-status.json'),'utf8'));
+  record.lvms={schema:'lvms-dashboard-v1',run:'lvms-full-20261116-policy1',
+    source_pr:'https://github.com/jerpeter1/operator-transition-harness/pull/4',
+    observed_at:'2026-11-16T23:51:18.165599Z',stage:'Original IO observation in progress; final case verdict pending',
+    next:'Wait for natural completion and finish the remaining LVMS cases.',timing_verdict:'Not graded',
+    io_observation:{requested_seconds:10800,observed_seconds:5410,samples:5410,successful_samples:5410,
+      failed_samples:0,missed_slots:0,natural_completion:false,full_ro_archive:false},
+    ha_health:{expected_nodes:3,ready_nodes:3,expected_voters:3,healthy_voters:3},
+    cases:{'01':{status:'In progress'},'02':{status:'Not run'},'03':{status:'Not run'}},
+    resource_coverage:{coverage:'Partial',gap_seconds:5409.372585,
+      note:'Continuous resource sampling began after a documented startup gap.',user_gap_accepted:false},
+    operator_goal_complete:false};
+  record.lvms_unavailable=true;
+  const p=page(async()=>response(record)); await settle();
+  assert.equal(p.nodes.get('lvms-panel').hidden,false);
+  assert.match(p.nodes.get('lvms-resource').textContent,/Resource coverage: Partial · gap 5,409\.373 seconds/);
+  assert.match(p.nodes.get('lvms-resource').textContent,/User gap acceptance not recorded/);
+  assert.match(p.nodes.get('lvms-unavailable').textContent,/retained and marked unavailable, not successful/);
+  assert.match(p.nodes.get('lvms-case-detail').textContent,/both added-node probes and unique volume handles/);
+  assert.match(p.nodes.get('lvms-ha').textContent,/Dated recorded snapshot .* not current live health/);
+  assert.match(p.nodes.get('lvms-cases').textContent,/LVMS-01 In progress · LVMS-02 Not run · LVMS-03 Not run/);
+  assert.equal(p.nodes.get('transition-count').textContent,'Nov 11 historical snapshot · 2 observed · 1 incomplete');
+  assert.doesNotMatch(p.nodes.get('lvms-stage').textContent,/UUID|\b(?:\d{1,3}\.){3}\d{1,3}\b|sha256:/i);
+});
 test('latest enrollment renders beside the separately dated historical fixture',async()=>{
-  const record=JSON.parse(fs.readFileSync(path.join(root,'dist/status.json'),'utf8'));
+  const record=JSON.parse(fs.readFileSync(path.join(__dirname,'fixtures/historical-status.json'),'utf8'));
   record.enrollment={status:'Three control planes enrolled; cleanly parked',ready_controlplanes:3,etcd_voters:3,
     etcd_observed_at:'2026-11-11T18:53:19.509782+00:00',observed_at:'2026-11-11T18:56:33.797719+00:00',
     controlled_keys:4,controlled_csrs:4,protected_serving_approvals:2,manual_client_approvals:0,stop_start_cycles:2,
@@ -61,7 +86,7 @@ test('latest enrollment renders beside the separately dated historical fixture',
   assert.equal(p.nodes.get('http-result').textContent,'600 / 600');
 });
 test('latest qualification keeps behavior observations separate from the failed original case',async()=>{
-  const record=JSON.parse(fs.readFileSync(path.join(root,'dist/status.json'),'utf8'));
+  const record=JSON.parse(fs.readFileSync(path.join(__dirname,'fixtures/historical-status.json'),'utf8'));
   record.latest_qualification={
     snapshot_at:'2026-11-11T22:08:46Z',version:'5.1.0-0.nightly-2026-11-04-060553',
     topology:'HighlyAvailable / HighlyAvailable',compute_state_at_snapshot_end:'stopped',
@@ -221,7 +246,7 @@ test('latest qualification keeps behavior observations separate from the failed 
   assert.equal(p.nodes.get('transition-count').textContent,'Nov 11 historical snapshot · 2 observed · 1 incomplete');
 });
 test('network failure or malformed response keeps prior facts and restores button',async()=>{
-  const record=JSON.parse(fs.readFileSync(path.join(root,'dist/status.json'),'utf8'));
+  const record=JSON.parse(fs.readFileSync(path.join(__dirname,'fixtures/historical-status.json'),'utf8'));
   let failure=false; const p=page(async()=>{if(failure)throw Error('offline');return response(record)}); await settle();
   failure=true; await p.refresh();
   assert.match(p.nodes.get('refresh-message').textContent,/last displayed record is retained/);
@@ -232,7 +257,7 @@ test('network failure or malformed response keeps prior facts and restores butto
   assert.equal(vm.runInContext('current.revision',p.context),revision);
 });
 test('automatic panel marks stale collection and keeps validated evidence counts',async()=>{
-  const record=JSON.parse(fs.readFileSync(path.join(root,'dist/status.json'),'utf8'));
+  const record=JSON.parse(fs.readFileSync(path.join(__dirname,'fixtures/historical-status.json'),'utf8'));
   const collectedAt=new Date(Date.now()-10*60*1000).toISOString();
   record.mode='automatic-feed';
   record.automatic={collected_at:collectedAt,interval_seconds:120,invalid_sections:['topology'],observations:{
@@ -252,7 +277,7 @@ test('automatic panel marks stale collection and keeps validated evidence counts
 });
 
 test('current attempt and attached storage stay distinct from previous dated observations',async()=>{
-  const record=JSON.parse(fs.readFileSync(path.join(root,'dist/status.json'),'utf8'));
+  const record=JSON.parse(fs.readFileSync(path.join(__dirname,'fixtures/historical-status.json'),'utf8'));
   record.mode='automatic-feed';
   record.host={...record.host,root_storage_gib:400,root_storage_encrypted:true,
     additional_storage_gib:200,additional_storage_encrypted:true,
@@ -281,7 +306,7 @@ test('current attempt and attached storage stay distinct from previous dated obs
 });
 
 test('GitOps card dates old matrix counts and switches only after validated current results',async()=>{
-  const record=JSON.parse(fs.readFileSync(path.join(root,'dist/status.json'),'utf8'));
+  const record=JSON.parse(fs.readFileSync(path.join(__dirname,'fixtures/historical-status.json'),'utf8'));
   record.mode='automatic-feed';
   record.active_attempt={run:'gitops-full-20261112-serial3h',stage:'Original observation pending',
     scope:'Current attempt stage only. Overall project baseline remains incomplete.',

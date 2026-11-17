@@ -18,6 +18,7 @@ import subprocess
 import threading
 import time
 import urllib.request
+from lvms_summary import read_summary
 
 ROOT = Path(__file__).resolve().parent
 LOCK = threading.Lock()
@@ -2111,6 +2112,20 @@ def project_record(project_root, previous):
         data['project']['next'] = fresh_run['next']
         if latest:
             data['latest_qualification']['next'] = fresh_run['next']
+    prior_lvms = previous.get('lvms')
+    try:
+        current_lvms = read_summary(project_root)
+    except (OSError, ValueError, TypeError, json.JSONDecodeError):
+        if prior_lvms is not None:
+            data['lvms'] = copy.deepcopy(prior_lvms)
+        data['lvms_unavailable'] = True
+    else:
+        if current_lvms is not None:
+            data['lvms'] = current_lvms
+        elif prior_lvms is not None:
+            data['lvms'] = copy.deepcopy(prior_lvms)
+        if current_lvms is not None:
+            data['lvms_unavailable'] = False
     data['revision'] = revision(data)
     return data
 

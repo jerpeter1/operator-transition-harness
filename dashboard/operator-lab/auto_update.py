@@ -97,7 +97,7 @@ def evidence(run):
     return output, errors
 
 
-def collect(base, run, previous=None, active_run=None):
+def collect(base, run, previous=None, active_run=None, project_root=None):
     data = copy.deepcopy(base)
     observed, errors = evidence(run)
     # Retain a prior validated section on incomplete/invalid writes. Do not turn
@@ -109,6 +109,20 @@ def collect(base, run, previous=None, active_run=None):
             retained.setdefault('origin_run', 'gitops-resume-20261112')
             observed[kind] = retained
     data = monitor.refresh_host(data)
+    project_root = Path(project_root) if project_root is not None else run.parent
+    prior_lvms = (previous or {}).get('lvms', base.get('lvms'))
+    try:
+        lvms = monitor.read_summary(project_root)
+    except (OSError, ValueError, TypeError, json.JSONDecodeError):
+        lvms = None
+        errors.append('lvms')
+        data['lvms_unavailable'] = True
+    else:
+        data['lvms_unavailable'] = False
+    if lvms is not None:
+        data['lvms'] = lvms
+    elif prior_lvms is not None:
+        data['lvms'] = copy.deepcopy(prior_lvms)
     if active_run is not None:
         data['active_attempt'] = monitor.active_attempt_record(active_run)
     data['mode'] = 'automatic-feed'
@@ -190,7 +204,7 @@ def main():
         previous_path = private / 'last-published.json'
         previous = json.loads(previous_path.read_text()) if previous_path.exists() else None
         base = json.loads((monitor.ROOT / 'dist/status.json').read_text())
-        data = collect(base, run, previous, active_run)
+        data = collect(base, run, previous, active_run, args.project_root)
         # Jira states are independent observations and do not change verdicts.
         jira_at = (previous or {}).get('jira', {}).get('observed_at')
         if not jira_at or (timestamp(data['generated_at']) - timestamp(jira_at)).total_seconds() >= 900:

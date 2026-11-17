@@ -55,6 +55,20 @@ test('stores a valid snapshot and serves the stored readback', async () => {
   assert.equal((await get.json()).revision, candidate.revision);
 });
 
+test('API storage accepts and returns the separate LVMS summary shape', async () => {
+  const {env, stored} = makeEnv();
+  const candidate = record();
+  candidate.lvms = {
+    schema: 'lvms-dashboard-v1', run: 'lvms-full-20261116-policy1',
+    timing_verdict: 'Not graded', operator_goal_complete: false,
+    cases: {'01': {status: 'In progress'}, '02': {status: 'Not run'}, '03': {status: 'Not run'}},
+    resource_coverage: {coverage: 'Partial', gap_seconds: 5409.372585, user_gap_accepted: false},
+  };
+  const put = await handle(putRequest(candidate), env, assets);
+  assert.equal(put.status, 200);
+  assert.deepEqual(JSON.parse(stored()).lvms, candidate.lvms);
+});
+
 test('rejects a stale write after a newer snapshot is stored', async () => {
   const current = record(new Date(Date.now() - 1000).toISOString());
   const {env, stored} = makeEnv(JSON.stringify(current));

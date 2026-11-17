@@ -74,22 +74,65 @@ function operatorsRender() {
     const title = document.createElement('h3'); title.textContent = operator.name;
     const pill = document.createElement('span');
     const currentProgress = validatedCurrentGitopsProgress(current);
+    const lvms = operator.name === 'LVMS' ? current.lvms : null;
     pill.className = 'pill ' + (operator.name === 'GitOps' && currentProgress ? 'blue' : operator.fixture_passed ? 'done' : 'amber');
-    pill.textContent = operator.name === 'GitOps' && currentProgress
+    pill.textContent = lvms
+      ? 'LVMS · ' + (lvms.operator_goal_complete ? 'operator goal complete' : 'qualification in progress')
+      : operator.name === 'GitOps' && currentProgress
       ? 'Current · 1 transition pass · 2 observations'
       : operator.fixture_status;
     const detail = document.createElement('p');
-    detail.textContent = operator.name === 'GitOps' && currentProgress
+    detail.textContent = lvms
+      ? 'Separate LVMS record: cases 01/02/03 are ' + ['01', '02', '03'].map(id => lvms.cases[id].status).join(' / ') +
+        '; timing is Not graded. LVMS does not change the historical GitOps transition count.'
+      : operator.name === 'GitOps' && currentProgress
       ? 'GITOPS-01 passed. GITOPS-02 v2 freshness and GITOPS-03 HA behavior were observed separately; original GITOPS-02 v1 remains Blocked. Availability is Not graded; the broader project baseline remains incomplete.'
       : operator.detail;
     const count = document.createElement('div'); count.className = 'count';
-    count.textContent = operator.name === 'GitOps' && currentProgress
+    count.textContent = lvms
+      ? 'LVMS cases observed: ' + ['01', '02', '03'].filter(id => lvms.cases[id].status === 'Observed').length + ' / 3 · project baseline remains incomplete'
+      : operator.name === 'GitOps' && currentProgress
       ? 'Current run: 1 transition pass · 2 separate behavior observations · original GITOPS-02 v1 remains blocked · 12 other matrix cases unrun'
       : current.latest_qualification && operator.name === 'GitOps'
         ? 'Nov 11 historical snapshot: 0 transition passes · 2 observations · original case incomplete · 12 other cases unrun'
         : operator.cases_completed + ' / ' + operator.cases_total + ' transition cases';
     card.append(title, pill, detail, count); $('operator-cards').append(card);
   }
+}
+function renderLvms(data) {
+  const panel = $('lvms-panel');
+  if (!panel) return;
+  const record = data.lvms;
+  const unavailable = data.lvms_unavailable === true || data.automatic?.invalid_sections?.includes('lvms');
+  panel.hidden = !record && !unavailable;
+  if (!record) {
+    text('lvms-status', 'Unavailable');
+    text('lvms-stage', 'No validated LVMS summary is available.');
+    text('lvms-unavailable', 'The LVMS section is unavailable; no success is inferred.');
+    return;
+  }
+  const observedCount = ['01', '02', '03'].filter(id => record.cases[id].status === 'Observed').length;
+  text('lvms-status', record.operator_goal_complete ? 'Operator goal complete' : observedCount + ' / 3 cases observed');
+  text('lvms-stage', record.stage + ' · observed ' + formatTime(record.observed_at, true));
+  text('lvms-cases', ['01', '02', '03'].map(id => 'LVMS-' + id + ' ' + record.cases[id].status).join(' · '));
+  text('lvms-case-detail', 'Operator goal: ' + (record.operator_goal_complete ? 'complete' : 'incomplete') +
+    ' · LVMS-02 requires both added-node probes and unique volume handles · timing verdict: Not graded.');
+  const io = record.io_observation;
+  text('lvms-io', io.observed_seconds.toLocaleString() + ' / 10,800 seconds');
+  text('lvms-io-detail', io.samples.toLocaleString() + ' samples · ' + io.failed_samples + ' failed · ' +
+    io.missed_slots + ' missed · natural completion ' + (io.natural_completion ? 'verified' : 'not verified') +
+    ' · full read-only archive ' + (io.full_ro_archive ? 'verified' : 'not verified') + ' · timing Not graded.');
+  const ha = record.ha_health;
+  text('lvms-ha', 'Dated recorded snapshot · ' + ha.ready_nodes + ' / 3 Ready · ' +
+    ha.healthy_voters + ' / 3 healthy voters · not current live health.');
+  const resource = record.resource_coverage;
+  text('lvms-resource', 'Resource coverage: ' + resource.coverage +
+    (resource.coverage === 'Partial' ? ' · gap ' + resource.gap_seconds.toLocaleString() + ' seconds' : '') +
+    '. ' + resource.note + (resource.user_gap_accepted ? ' User acceptance recorded.' : ' User gap acceptance not recorded.'));
+  text('lvms-next', 'Next: ' + record.next + ' · ' + record.source_pr);
+  text('lvms-unavailable', unavailable
+    ? 'Current LVMS input was invalid; this dated prior record is retained and marked unavailable, not successful.'
+    : 'Dated LVMS summary. Host and AWS observations are reported independently.');
 }
 function render(data) {
   current = validate(data);
@@ -274,7 +317,7 @@ function render(data) {
     : 'Nov 11 historical qualification: two separate behavior observations, one incomplete original case, zero transition passes, and 12 other matrix cases unrun. Broader HTTP availability is not graded.');
   text('payload', data.platform.version); text('payload-digest', data.platform.digest);
   text('provenance-note', data.gitops.compatibility);
-  tasksRender(); operatorsRender();
+  tasksRender(); operatorsRender(); renderLvms(data);
   const age = Date.now() - new Date(data.host.observed_at).valueOf();
   text('notice', data.host.error ? 'AWS could not be checked. The dated last observation is retained.' :
     live && age > 5 * 60 * 1000 ? 'Local AWS observation is stale.' :

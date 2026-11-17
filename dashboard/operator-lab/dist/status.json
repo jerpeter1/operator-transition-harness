@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
-  "mode": "published-snapshot",
-  "generated_at": "2026-11-12T13:52:01.863180+00:00",
+  "mode": "automatic-feed",
+  "generated_at": "2026-11-17T00:31:46.780414+00:00",
   "project": {
     "observed_at": "2026-11-11T22:27:16.290229+00:00",
     "milestone": "HA platform snapshot and two separate GitOps behavior observations",
@@ -10,8 +10,13 @@
   },
   "host": {
     "state": "running",
-    "observed_at": "2026-11-12T13:52:05.770483+00:00",
-    "checks": "Infrastructure state verified; no cluster-health inference."
+    "observed_at": "2026-11-17T00:31:44.281548+00:00",
+    "checks": "Infrastructure state verified; no cluster-health inference.",
+    "root_storage_gib": 400,
+    "root_storage_encrypted": true,
+    "additional_storage_gib": 800,
+    "additional_storage_encrypted": true,
+    "storage_observed_at": "2026-11-17T00:31:46.457604+00:00"
   },
   "sno": {
     "state": "HA platform snapshot \u00b7 historical",
@@ -56,7 +61,7 @@
     "detail": "0 transition passes \u00b7 2 separate behavior observations \u00b7 1 original case incomplete \u00b7 12 other matrix cases unrun."
   },
   "jira": {
-    "observed_at": "2026-11-12T13:52:03.390158+00:00"
+    "observed_at": "2026-11-17T00:29:26.989406+00:00"
   },
   "tasks": [
     {
@@ -98,7 +103,7 @@
     {
       "key": "OCPEDGE-3188",
       "title": "Execute operator transition baseline",
-      "status": "To Do",
+      "status": "In Progress",
       "detail": "Original GITOPS-01 remains incomplete: its 1,800-second deadline failed, and stable completion was verified at 3,189 seconds after assisted corrections. Two separate behavior observations were recorded; 12 other transition-matrix cases remain unrun. A fresh continuous SNO-to-HA fixture is next."
     },
     {
@@ -321,5 +326,159 @@
     "topology_deadline_at": "2026-11-12T14:16:42.641212+00:00",
     "pre_transition_snapshot_at": "2026-11-12T13:42:28.731198+00:00"
   },
-  "revision": "c237e0bbec6629b9"
+  "revision": "75f15cf626dfeb34",
+  "active_attempt": {
+    "run": "gitops-full-20261112-serial3h",
+    "stage": "Current GitOps qualification recorded: GITOPS-01 passed; GITOPS-02 v2 and GITOPS-03 observed; 12 other matrix cases remain unrun",
+    "observed_at": "2026-11-13T00:34:16.074819+00:00",
+    "deadline_at": "2026-11-13T01:11:30.501311+00:00",
+    "added_node_provisioning_not_started": false,
+    "scope": "Current GitOps qualification: GITOPS-01 Passed; separate GITOPS-02 v2 and GITOPS-03 behavior observed; original GITOPS-02 v1 remains Blocked. 12 other matrix cases remain unrun; overall project baseline remains incomplete.",
+    "case_stages": {
+      "gitops_02_original": {
+        "status": "Blocked",
+        "stage": "Original v1 result remains blocked",
+        "blockers": [
+          "restored must be an object"
+        ],
+        "availability_verdict": "Not evaluated",
+        "deadline_verdict": "Not graded"
+      },
+      "gitops_02_freshness_v2": {
+        "status": "Observed",
+        "stage": "Separate causal-freshness reassessment observed; original v1 remains blocked",
+        "protocol": "gitops-02-causal-freshness-v2",
+        "restored_at": "2026-11-12T23:45:32.009542+00:00",
+        "restoration_timing_basis": "Fresh full read-only Deployment capture; this is an upper bound, not the exact restore instant.",
+        "restoration_observed_upper_bound_seconds": 1091.562975,
+        "availability_verdict": "Not evaluated",
+        "deadline_verdict": "Not graded",
+        "outage_sla_claimed": false,
+        "evidence_sha256": "d982f4143ae0db70fac1ded648c3702a5ac7dbc16c5d3715b8dc884353135135",
+        "evaluator_sha256": "30523ae6877fdd49f85b773fea578b1f37820d7ec70299eb2833750166769bc2",
+        "original_evidence_sha256": "329b0433f593cabb2ae91db581207a2d948d92d1d87039ee241ba19728c6fc5f",
+        "original_result_sha256": "12fe4c9de08f08da513e56592caadc60d3b663b7bdf671e377d80ad43fd7d1b1"
+      },
+      "gitops_03": {
+        "status": "Observed",
+        "stage": "Separate HA behavior observed",
+        "patch_started_at": "2026-11-13T00:03:50.745164+00:00",
+        "observed_at": "2026-11-13T00:07:08Z",
+        "elapsed_seconds": 197.254836,
+        "availability_verdict": "Not graded",
+        "scope": "Separate HA behavior; does not establish the GITOPS-01 full-case result."
+      },
+      "gitops_01_terminal": {
+        "status": "Passed",
+        "stage": "Original GITOPS-01 terminal result recorded",
+        "observed_at": "2026-11-13T00:34:16.074819+00:00",
+        "availability_verdict": "Not graded",
+        "http_samples": 10800,
+        "http_issues": [],
+        "outage_sla_claimed": false,
+        "scope": "Original full-window result only; does not complete the 15-case project matrix."
+      },
+      "project_baseline_complete": false
+    },
+    "http_start_mode": "verified-existing-worker",
+    "http_observation_started_at": "2026-11-12T21:33:59.053849+00:00",
+    "observation_budget_basis": "original-declared-http-header"
+  },
+  "automatic": {
+    "collected_at": "2026-11-17T00:31:46.780414+00:00",
+    "interval_seconds": 120,
+    "observations": {
+      "topology": {
+        "origin_run": "gitops-resume-20261112",
+        "observed_at": "2026-11-12T14:13:05.153618+00:00",
+        "elapsed_seconds": 1259.126403,
+        "confirmed_at": "2026-11-12T13:46:42.641212+00:00",
+        "converged_at": "2026-11-12T14:07:41.767615+00:00"
+      },
+      "drift": {
+        "origin_run": "gitops-resume-20261112",
+        "observed_at": "2026-11-12T14:15:52.375748Z",
+        "elapsed_seconds": 7.632045
+      },
+      "http": {
+        "origin_run": "gitops-resume-20261112",
+        "observed_at": "2026-11-12T15:02:18.526854+00:00",
+        "samples": 7198,
+        "successful_samples": 6925,
+        "failed_samples": 273,
+        "missed_slots": 2,
+        "last_sample_at": "2026-11-12T14:55:42.826656+00:00",
+        "planned_window_complete": true
+      },
+      "ha": {
+        "origin_run": "gitops-resume-20261112",
+        "observed_at": "2026-11-12T14:48:31Z",
+        "redis_replicas": 3,
+        "redis_hosts": 3,
+        "proxy_replicas": 3
+      }
+    },
+    "invalid_sections": []
+  },
+  "lvms": {
+    "schema": "lvms-dashboard-v1",
+    "run": "lvms-full-20261116-policy1",
+    "source_pr": "https://github.com/jerpeter1/operator-transition-harness/pull/4",
+    "observed_at": "2026-11-17T00:31:36.144238+00:00",
+    "stage": "HA qualified at 00:05 UTC; original three-hour I/O observation continues.",
+    "next": "Complete the original observation and full independent data archive, then run both added-node probes and the missing-device case.",
+    "timing_verdict": "Not graded",
+    "io_observation": {
+      "requested_seconds": 10800,
+      "observed_seconds": 7828,
+      "samples": 7828,
+      "successful_samples": 7552,
+      "failed_samples": 276,
+      "missed_slots": 0,
+      "natural_completion": false,
+      "full_ro_archive": false
+    },
+    "ha_health": {
+      "ready_nodes": 3,
+      "healthy_voters": 3,
+      "expected_voters": 3,
+      "expected_nodes": 3
+    },
+    "cases": {
+      "01": {
+        "status": "In progress",
+        "proof": {
+          "full_natural_10800": false,
+          "full_ro_archive": false,
+          "same_volume": true,
+          "ha": true,
+          "disk_identity": true
+        }
+      },
+      "02": {
+        "status": "Not run",
+        "proof": {
+          "added_node_1_probe": false,
+          "added_node_2_probe": false,
+          "unique_volume_handles": false
+        }
+      },
+      "03": {
+        "status": "Not run",
+        "proof": {
+          "missing_path_failure": false,
+          "no_unintended_disk": false,
+          "cleanup_restored": false
+        }
+      }
+    },
+    "resource_coverage": {
+      "coverage": "Partial",
+      "gap_seconds": 5409.372585,
+      "note": "Continuous resource sampling began about ninety minutes late. Earlier capacity checks do not replace the missing series. Acceptance is pending.",
+      "user_gap_accepted": false
+    },
+    "operator_goal_complete": false
+  },
+  "lvms_unavailable": false
 }
