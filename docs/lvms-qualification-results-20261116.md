@@ -1,7 +1,7 @@
 # LVMS exploratory qualification — November 16–17, 2026
 
-At **05:59:48 UTC November 17**, all six guests and the cloud host are stopped,
-before Window05’s fixed 06:03:27 deadline. LVMS-01 and LVMS-02 are **Observed**. LVMS-03's
+At **06:44:43 UTC November 17**, all six guests and the cloud host are stopped,
+before Window06’s fixed 07:04:18 deadline. LVMS-01 and LVMS-02 are **Observed**. LVMS-03's
 original evaluator remains **Blocked** because the response omitted a separate
 `status.ready` field. A distinct, source-bound offline supplemental audit has now
 verified every negative-case check using the declared predicate “explicit failure
@@ -25,10 +25,10 @@ partial, and acceptance of that limitation remains pending.
 | Added-node probes (LVMS-02) | Both actual writers were Running/Ready, naturally completed thirty seconds, and had independent Ready read-only readers and verified durable witnesses/data. The aggregate re-evaluated Observed at 02:41:59 UTC. Their PVC/PV/CSI identities are distinct from each other and the original volume. |
 | Missing mandatory device (LVMS-03) | Exactly one owned, non-default missing-path class was added to the existing singleton on master-2. Target status is Failed with the exact missing-path reason; aggregate state is Failed with VolumeGroupsReady=False/VGsFailed. The separate ready key is absent. The original evaluator reports Blocked before its later checks. A separate supplemental audit verifies all checks without claiming the absent field is boolean false; the original result stays unchanged. Cleanup is pending. |
 | Post-negative data integrity | At 02:55 UTC all 10,524 original acknowledged records and both added-node thirty-record files were independently read again through kernel-read-only, non-root readers. Zero missing or altered records; original and added PVC/PV/CSI identities remain preserved. This does not replace the original final archive or complete the other negative-case checks. |
-| Latest read-only checks | Window04 fresh three-node HA, exact three healthy etcd voters, runtime policies/images and all disk/volume checks qualified. At 04:38:54/57, independent kernel-read-only checks verified all 10,524 acknowledged original records and both thirty-record added files again. No corruption or changed volume identity was observed. |
-| Cleanup | The separate Window04 parent stopped at cleanup preview on a missing Python dependency. No cleanup patch/apply intent occurred. The missing-path class remains present. The dependency fix has passed an isolated import regression test but has not yet been exercised live. |
-| Latest runtime | Window05 fresh full HA and the unchanged runtime verifier passed at 05:46:10 UTC, including all three guest policies, images, host/guest disks and known CSI identities. Window05 did not re-read data contents; the latest complete content proof remains Window04. |
-| Parking | Window05 all six guests gracefully off; cloud host independently observed stopped at 05:59:48.738571 UTC, before 06:03:27.858429. All five attached EBS volumes, smaller host type and native four-hour timer configuration are preserved. |
+| Latest read-only checks | Window06 passed seven stable identity/readiness samples over 123.537 seconds, fresh three-node HA, exact three healthy etcd voters, runtime policies/images and disk/volume checks. At 06:35:59/06:36:04, independent kernel-read-only checks verified all 10,524 original records and both thirty-record added files. No corruption or changed volume identity was observed. |
+| Cleanup | Window06 stopped at preview on a platform-receipt hash-key mismatch, after the earlier dependency issue was passed. No cleanup patch/apply intent occurred. The missing-path class remains present. A separate v2 fixes the lookup and passes a focused regression; complete offline preview coverage remains the next gate. |
+| Latest runtime | Window06 full runtime verifier passed at 06:35:33 UTC, including all three guest policies, images, host/guest disks and known CSI identities. Window05 did not re-read contents; Window06 now supplies the latest complete content proof. |
+| Parking | Window06 all six guests gracefully off; cloud host independently observed stopped at 06:44:43.995166 UTC, before 07:04:18.815616. All five attached EBS volumes, smaller host type and native four-hour timer configuration are preserved. |
 
 The failed-request group covers slots 5,844–6,119. Its first request began at
 23:58:32.793318 UTC and its last finished at 00:03:07.801386 UTC. Adjacent successful
