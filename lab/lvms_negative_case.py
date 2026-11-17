@@ -33,9 +33,10 @@ OPERATOR_IMAGE = admission.OPERATOR
 TEMP_CLASS = fixture.DEVICE_CLASS_NAME
 TEMP_SC = 'lvms-' + TEMP_CLASS
 EXPECTED_REASON = 'failed to resolve symlink to determine available or setup path'
-POLL_SECONDS = 300
+POLL_SECONDS = 120
 SOURCES = (
     'lvms_negative_case.py', 'lvms_negative_fixture.py', 'lvms_added_probes.py',
+    'lvms_frozen_primary_audit.py',
     'lvms_added_admission.py', 'lvms_platform_capture.py', 'lvms_park_setup.py',
     'lvms_primary_final_audit.py',
     'check_lvms_volume_identity.py', 'check_lvms_new_node_provisioning.py',
@@ -171,8 +172,7 @@ def prerequisite_gate(base, plan, archive_name, platform_name):
     observation = park.read_plain_bytes(base / 'primary-observation.jsonl', 'Primary observation')
     archive = park.read_plain_bytes(base / archive_name, 'Full LVMS-01 read-only archive')
     primary = added.validate_primary(contract, observation, archive)
-    from lvms_primary_final_audit import validate_saved_assessment
-    lvms01_audit = validate_saved_assessment(base, plan, archive_name)
+    lvms01_audit = added.validate_primary_final_audit(base, plan, archive_name)
     platform_proof = added.verify_platform(base, plan, platform_name, dt.datetime.now(dt.timezone.utc))
     original = added.live_original(base, plan)
     negative02 = validate_lvms02(base, plan)

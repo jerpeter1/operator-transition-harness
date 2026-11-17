@@ -45,5 +45,17 @@
     "sha256": "c8c352cd7104b7f37ab23d04466b349e7efbd613e034173bd97467de6aec1a33",
     "source": "case-final-checks-v1/check-postcase-original-data.py",
     "scope": "Read-only final check source; staged but not executed before original natural finish"
+  },
+  "await-followon-v6.py": {
+    "sha256": "5d778991140158cb1840ff37518f26011ac0c7d63d3b4917cbba344eb9cf82b1",
+    "source": "case-window-02/await-followon-v6-20261117T012927773720Z/worker.py"
+  },
+  "check-parking-original-data-v2.py": {
+    "sha256": "a5fea4a054d94f39a04e8b04a86ee7cd4809fad0df6ef16ad560018e45575930",
+    "source": "case-parking-check-v2/check-parking-original-data-v2.py"
+  },
+  "check-isolated-v5-audit.py": {
+    "sha256": "df4c54ce2317943026b18348187ec748e677bedd7406d8639c7eaa95f5c57290",
+    "source": "Prepared supplemental source only; not yet executed"
   }
 }

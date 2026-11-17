@@ -128,7 +128,7 @@ class AddedProbeControllerTests(unittest.TestCase):
     def test_provisioning_refuses_missing_or_changed_final_audit_before_live_actions(self):
         for problem in ('Final audit missing', 'Final audit raw capture changed'):
             with self.subTest(problem=problem), patch(
-                    'lvms_primary_final_audit.validate_saved_assessment',
+                    'lvms_added_probes.validate_primary_final_audit',
                     side_effect=ValueError(problem)) as gate, patch.object(
                     controller, 'live_original') as live, patch.object(
                     controller, 'oc_create') as create:
@@ -209,14 +209,35 @@ class AddedProbeControllerTests(unittest.TestCase):
                 controller.rendered(1, plan, Path(__file__).parent)
 
     def test_apply_uses_create_and_never_replace_semantics(self):
-        resource = {'apiVersion': 'v1', 'kind': 'List', 'items': []}
+        resource = {'apiVersion': 'v1', 'kind': 'List', 'items': [
+            {'apiVersion': 'v1', 'kind': 'ConfigMap', 'metadata': {
+                'namespace': 'operator-lab-lvms', 'name': 'probe-cm'}}]}
         with patch.object(controller.subprocess, 'run', return_value=SimpleNamespace(
-                returncode=0, stdout='{}', stderr='')) as run:
-            controller.oc_create(Path('/tmp/state'), resource, False)
+                returncode=0, stdout=json.dumps(resource['items'][0]), stderr='')) as run:
+            result = controller.oc_create(Path('/tmp/state'), resource, False)
+        self.assertEqual(result['kind'], 'List')
+        self.assertEqual(result['items'], resource['items'])
         argv = run.call_args.args[0]
         self.assertIn('create', argv)
         self.assertNotIn('apply', argv)
         self.assertIn('-f', argv)
+
+    def test_create_decoder_accepts_concatenated_objects_and_single_list(self):
+        resource = {'items': [
+            {'apiVersion': 'v1', 'kind': 'ConfigMap', 'metadata': {
+                'namespace': 'operator-lab-lvms', 'name': 'cm'}},
+            {'apiVersion': 'v1', 'kind': 'Pod', 'metadata': {
+                'namespace': 'operator-lab-lvms', 'name': 'pod'}}]}
+        stream = '\n'.join(json.dumps(item) for item in resource['items'])
+        self.assertEqual(controller._oc_create_items(stream, resource)['items'], resource['items'])
+        wrapped = {'apiVersion': 'v1', 'kind': 'List', 'items': resource['items']}
+        self.assertEqual(controller._oc_create_items(json.dumps(wrapped), resource)['items'],
+                         resource['items'])
+        wrong = dict(resource['items'][0], metadata={'namespace': 'operator-lab-lvms', 'name': 'other'})
+        with self.assertRaisesRegex(ValueError, 'identities/count'):
+            controller._oc_create_items(json.dumps(wrong) + '\n' + json.dumps(resource['items'][1]), resource)
+        with self.assertRaises(json.JSONDecodeError):
+            controller._oc_create_items(stream + ' trailing', resource)
 
     def test_per_node_apply_requires_durable_preview_for_exact_resources(self):
         with tempfile.TemporaryDirectory() as temporary:

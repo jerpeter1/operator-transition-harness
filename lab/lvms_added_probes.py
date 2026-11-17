@@ -26,6 +26,7 @@ import check_lvms_new_node_provisioning as provisioning
 import check_lvms_volume_identity as volume_identity
 import lvms_data_probe
 import lvms_park_setup as park
+import lvms_frozen_primary_audit
 import lvms_platform_capture as platform
 import lvms_witness
 import render_lvms_new_node_probe
@@ -38,6 +39,7 @@ SOURCE_NAMES = (
     'lvms_data_probe.py', 'lvms_witness.py', 'check_lvms_data_window.py',
     'check_lvms_io_observation.py', 'check_lvms_new_node_provisioning.py',
     'check_lvms_volume_identity.py', 'lvms_platform_capture.py', 'lvms_park_setup.py',
+    'lvms_frozen_primary_audit.py',
 )
 IMAGE_BINDING_NAME = 'lvms-workload-image-binding.json'
 REQUIRED_PLATFORM_SNAPSHOT_FILES = frozenset({
@@ -50,6 +52,10 @@ def sha(raw):
 
 def bytes_hash(path):
     return sha(park.read_plain_bytes(path, 'Evidence file'))
+
+
+def validate_primary_final_audit(base, plan, archive_name):
+    return lvms_frozen_primary_audit.validate_primary_final_audit(base, plan, archive_name)
 
 
 def require(condition, message):
@@ -261,9 +267,7 @@ def live_original(base, plan):
 
 
 def preflight(base, plan, archive_name, platform_name):
-    # Imported here because the read-only audit reuses this module's pure gates.
-    from lvms_primary_final_audit import validate_saved_assessment
-    final_audit = validate_saved_assessment(base, plan, archive_name)
+    final_audit = validate_primary_final_audit(base, plan, archive_name)
     now = dt.datetime.now(dt.timezone.utc)
     contract = park.read_json(base / 'primary-observation-contract.json', 'Primary observation contract')
     observation = park.read_plain_bytes(base / 'primary-observation.jsonl', 'Primary observation')
@@ -345,8 +349,7 @@ def check_start_intent(base, plan, archive_name, platform_name, source_dir):
     require(intent.get('schema') == 'lvms02-start-intent-v1' and intent.get('run') == plan['run'] and
             intent.get('plan_sha256') == bytes_hash(base / 'plan.json'),
             'Frozen LVMS-02 plan binding changed')
-    from lvms_primary_final_audit import validate_saved_assessment
-    require(validate_saved_assessment(base, plan, archive_name) == intent.get('primary_final_audit'),
+    require(validate_primary_final_audit(base, plan, archive_name) == intent.get('primary_final_audit'),
             'Frozen LVMS-01 final audit changed')
     require(direct_name(archive_name, 'Full primary archive') == intent['primary']['archive_filename'] and
             direct_name(platform_name, 'Fresh platform receipt'), 'Unsafe action receipt filename')
@@ -396,6 +399,39 @@ def oc_json(base, args):
     return park.json_command(oc_base(base) + args)
 
 
+def _oc_create_items(stdout, resource):
+    text = stdout.decode('utf-8') if isinstance(stdout, bytes) else stdout
+    decoder = json.JSONDecoder()
+    values = []
+    offset = 0
+    while True:
+        while offset < len(text) and text[offset].isspace():
+            offset += 1
+        if offset == len(text):
+            break
+        value, offset = decoder.raw_decode(text, offset)
+        require(isinstance(value, dict), 'Kubernetes create JSON stream contains a non-object')
+        values.append(value)
+    expected = resource.get('items') if isinstance(resource, dict) else None
+    require(isinstance(expected, list) and expected, 'Rendered create input is not a nonempty List')
+    if len(values) == 1 and values[0].get('kind') == 'List':
+        items = values[0].get('items')
+        require(isinstance(items, list), 'Kubernetes create returned a malformed List')
+    else:
+        items = values
+    def identities(items):
+        result = []
+        for item in items:
+            require(isinstance(item, dict) and isinstance(item.get('metadata'), dict),
+                    'Kubernetes create result has malformed resource identity')
+            metadata = item['metadata']
+            result.append((item.get('apiVersion'), item.get('kind'), metadata.get('namespace'), metadata.get('name')))
+        return result
+    require(len(items) == len(expected) and sorted(identities(items)) == sorted(identities(expected)),
+            'Kubernetes create result identities/count differ from the exact rendered resources')
+    return {'apiVersion': 'v1', 'kind': 'List', 'items': items}
+
+
 def oc_create(base, resource, dry_run):
     args = oc_base(base) + ['create']
     if dry_run:
@@ -403,8 +439,8 @@ def oc_create(base, resource, dry_run):
     args += ['-f', '-', '-o', 'json']
     proc = subprocess.run(args, input=json.dumps(resource), capture_output=True, text=True, timeout=90)
     if proc.returncode:
-        raise ValueError('Kubernetes create refused; preserve output and inspect: ' + proc.stderr[-1000:])
-    return json.loads(proc.stdout)
+        raise ValueError('Kubernetes create refused; stderr=' + proc.stderr)
+    return _oc_create_items(proc.stdout, resource)
 
 
 def write_exclusive(path, raw):
