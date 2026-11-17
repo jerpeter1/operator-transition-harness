@@ -1,7 +1,7 @@
 # LVMS exploratory qualification — November 16–17, 2026
 
-At **03:06:40 UTC November 17**, all six guests and the cloud host are stopped,
-before the fixed 03:14 deadline. LVMS-01 and LVMS-02 are **Observed**. LVMS-03's
+At **04:52:53 UTC November 17**, all six guests and the cloud host are stopped,
+before Window04’s fixed 05:02:44 deadline. LVMS-01 and LVMS-02 are **Observed**. LVMS-03's
 original evaluator remains **Blocked** because the response omitted a separate
 `status.ready` field. A distinct, source-bound offline supplemental audit has now
 verified every negative-case check using the declared predicate “explicit failure
@@ -25,7 +25,9 @@ partial, and acceptance of that limitation remains pending.
 | Added-node probes (LVMS-02) | Both actual writers were Running/Ready, naturally completed thirty seconds, and had independent Ready read-only readers and verified durable witnesses/data. The aggregate re-evaluated Observed at 02:41:59 UTC. Their PVC/PV/CSI identities are distinct from each other and the original volume. |
 | Missing mandatory device (LVMS-03) | Exactly one owned, non-default missing-path class was added to the existing singleton on master-2. Target status is Failed with the exact missing-path reason; aggregate state is Failed with VolumeGroupsReady=False/VGsFailed. The separate ready key is absent. The original evaluator reports Blocked before its later checks. A separate supplemental audit verifies all checks without claiming the absent field is boolean false; the original result stays unchanged. Cleanup is pending. |
 | Post-negative data integrity | At 02:55 UTC all 10,524 original acknowledged records and both added-node thirty-record files were independently read again through kernel-read-only, non-root readers. Zero missing or altered records; original and added PVC/PV/CSI identities remain preserved. This does not replace the original final archive or complete the other negative-case checks. |
-| Parking | Window03 all six guests gracefully off; cloud host independently observed stopped at 03:06:40.903813 UTC, before 03:14:05.278140. All five attached EBS volumes, smaller host type and native four-hour timer configuration are preserved. The negative-class desired state remains retained for guarded cleanup. |
+| Latest read-only checks | Window04 fresh three-node HA, exact three healthy etcd voters, runtime policies/images and all disk/volume checks qualified. At 04:38:54/57, independent kernel-read-only checks verified all 10,524 acknowledged original records and both thirty-record added files again. No corruption or changed volume identity was observed. |
+| Cleanup | The separate Window04 parent stopped at cleanup preview on a missing Python dependency. No cleanup patch/apply intent occurred. The missing-path class remains present. The dependency fix has passed an isolated import regression test but has not yet been exercised live. |
+| Parking | Window04 all six guests gracefully off; cloud host independently observed stopped at 04:52:53.353672 UTC, before 05:02:44.591672. All five attached EBS volumes, smaller host type and native four-hour timer configuration are preserved. |
 
 The failed-request group covers slots 5,844–6,119. Its first request began at
 23:58:32.793318 UTC and its last finished at 00:03:07.801386 UTC. Adjacent successful
@@ -98,6 +100,43 @@ All other immutable metadata matched, and all three complete ISO hashes matched
 their original boot/join receipts. It accepts only that declared metadata variation,
 with hashes rechecked around stop. It does not make a whole-OS bit-for-bit claim.
 
+## Window04 cleanup-only continuation
+
+The first parent held before mutation at a guard that combines original-volume
+identity with consumer readiness. The failed capture was not retained, so its
+cause remains unclassified, consistent with transient readiness. A complete saved
+04:29 diagnostic subsequently verified the original PVC/PV/StorageClass/CSI
+identities, with only the permitted consumer Pod UID replacement. Both original
+Deployment Pods became Ready naturally. This does not reconstruct the earlier
+failed capture or prove uninterrupted continuity.
+
+A separately reviewed parent preserved that Blocked outcome and first required
+fresh full HA and the unchanged runtime guard to pass. It then created only two
+restricted read-only Pods on the existing added-node PVCs, verified their actual
+created UIDs and Ready specifications, and read all three existing datasets.
+The original observer and finite writers were not replayed. The cleanup preview
+then failed while dynamically importing the frozen v5 auditor's dependencies.
+No removal patch or cleanup apply intent was created. The original and separate
+parent results remain Blocked, and the adverse desired class remains preserved.
+
+The offline v2 successor uses an explicitly hash-verified dependency context for
+later audit calls and restores the previous import context. An isolated
+`python -I` regression reproduces v1's missing import and verifies the complete
+v5 dependency chain with v2. This is source validation, not a live cleanup result.
+
+Two parking previews also refused before shutdown intent because the bookkeeping
+incorrectly treated the fifth, unrelated retained attachment as run-owned storage.
+The final stop source pins all five unchanged attachments and exactly three owned
+pool mounts. Checks against the actual prestart records pass and a substituted
+fifth volume is rejected. Graceful shutdown then completed without force.
+
+The closed Window04 delta contains 543 files, 103,855,867 uncompressed bytes; every
+hash was verified before cloud stop and after safe extraction. Its archive SHA256
+is `de6d882e59812d6d48e4eb020a369111039d81de49c3027aac4180ad73f96b72`.
+It references the immutable closed Window03 archive. Independent local copies
+combine both sets for offline review; original archives and extractions remain
+unchanged. Native four-hour timer settings and all retained storage are preserved.
+
 ## Remaining work
 
 The separately versioned offline evaluator has now verified the complete saved
@@ -110,9 +149,10 @@ apply chain, and the intent-pinned preview and Node identity. Its distinct resul
 or rewrites the original result. Five focused tests pass, including rejection of
 null/true/string/numeric values and duplicate readiness conditions.
 
-A cleanup-only successor still needs fresh boot/platform, ownership, original
-volume, protected disk/LVM and no-consumer checks plus an exact guarded preview/
-removal. Preserve the frozen original module and all original receipts. Do not
+The implemented cleanup successor still needs a successful fresh live preview,
+exact guarded removal, restored three-node Ready state and post-cleanup data proof.
+A new bounded attempt must bind the latest closed stop and disk evidence; the
+Window04 code, windows and results remain immutable. Preserve every original receipt. Do not
 monkeypatch it or fabricate an original-format Observed result to unlock cleanup.
 
 Resolve the original resource-sampling-gap decision before claiming overall
