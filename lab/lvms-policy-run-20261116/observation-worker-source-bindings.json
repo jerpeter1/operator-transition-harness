@@ -35,5 +35,15 @@
     "sha256": "251e21105bf405421da7a4affec26d4c3c881ddca7396e118ed45a305fb12ec2",
     "source": "case-final-stop-v2/park-final-ha.py",
     "scope": "Actual host parser qualified read-only; no shutdown yet"
+  },
+  "check-terminal-baseline.py": {
+    "sha256": "4c783a52924ab8dd1c19dff46a6d792aa3f6be533bb019ca5622eba194594173",
+    "source": "case-final-checks-v1/check-terminal-baseline.py",
+    "scope": "Read-only final check source; staged but not executed before original natural finish"
+  },
+  "check-postcase-original-data.py": {
+    "sha256": "c8c352cd7104b7f37ab23d04466b349e7efbd613e034173bd97467de6aec1a33",
+    "source": "case-final-checks-v1/check-postcase-original-data.py",
+    "scope": "Read-only final check source; staged but not executed before original natural finish"
   }
 }
