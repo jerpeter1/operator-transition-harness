@@ -92,3 +92,7 @@ No separate resource study is required.
 ## Next-run planning
 
 With the resource-gap decision resolved, the next run can be planned using the recommendations above. No compute restart is required for this review.
+
+## User-directed closure — November 18, 2026
+
+The user subsequently directed the project to move on without retrieving the missing Window15–Window18 receipt bodies. The final disposition is recorded in `lab/private/lvms-full-20261116-policy1/lvms-window15-18-unavailable-evidence.json`; qualification reproducibility remains **UNVERIFIABLE**.

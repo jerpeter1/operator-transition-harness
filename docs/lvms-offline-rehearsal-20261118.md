@@ -87,3 +87,7 @@ be treated as a verified completion time.
    Window15–Window18 receipts or formally record them as unavailable.
 4. Do not start another paid runtime window until the offline rehearsal and
    preservation gap are closed.
+
+## User-directed closure — November 18, 2026
+
+The user subsequently directed the project to move on without retrieving the missing Window15–Window18 receipt bodies. The final disposition is recorded in `lab/private/lvms-full-20261116-policy1/lvms-window15-18-unavailable-evidence.json`; qualification reproducibility remains **UNVERIFIABLE**.

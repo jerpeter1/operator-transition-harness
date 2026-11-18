@@ -142,3 +142,38 @@ Local Time Machine snapshots exist through 2026-11-18 11:57 local time.
 Direct snapshot access is denied by macOS privacy/permissions, and the APFS
 snapshot cannot be mounted from the current process. No snapshot data was
 recovered.
+
+## User-directed unavailable-evidence disposition
+
+The user explicitly chose to move on without retrieving the missing
+Window15–Window18 receipt bodies. The formal disposition is:
+
+`lab/private/lvms-full-20261116-policy1/lvms-window15-18-unavailable-evidence.json`
+
+SHA-256:
+
+`f99fb958f763ba8f66ea05b99c855266f0f1b5d276170ad9066a96c1f1c092d0`
+
+The regenerated evidence-chain result is:
+
+```text
+integrity: PASS
+completeness: COMPLETE_WITH_UNAVAILABLE_EVIDENCE
+gap_accounting: PASS
+qualification_reproducibility: UNVERIFIABLE
+live_state: NOT_CHECKED
+runtime_authorized: false
+```
+
+Updated coverage:
+
+- Files: **29,064**
+- Bytes: **4,032,914,790**
+- Mirror-manifest SHA-256:
+  `9a21c80c24a66148617dacf3e9aa43112c2156085fa45f42462e68d31ccb10c6`
+- Report SHA-256:
+  `34dc96eb6d43e9d71a0da2e1536427d72fef8320cb96aa62232d2e2a5b282d5f`
+
+The disposition does not convert transport-log claims into verified file
+bodies and does not change qualification reproducibility from
+**UNVERIFIABLE**.

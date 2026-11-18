@@ -125,24 +125,7 @@ failed, assisted, interrupted and unknown evidence separately from passing
 observations. Local tests validate the harness; they do not prove live operator
 qualification.
 
-LVMS is the next selected operator. The [November 16 readiness packet](docs/lvms-readiness-20261116.md)
-documents the disk-isolation gates and durable workload contract. Its offline
-`lab/check_lvms_devices.py` checks supplied device evidence only. The
-[LVMS execution plan](docs/lvms-execution-plan-20261116.md) binds an immutable
-release candidate and durable-data fixture. The first setup's unsigned-image
-failure is preserved. The user approved exactly197digest exceptions only on the
-three isolated LVMS guests. The clean successor's actual final-master boot policy
-is verified, and normal reboot behavior was restored before its installed OS
-started. Runtime policy-engine checks and initial platform/operator qualification
-passed. The primary PVC passed 30/30 setup acknowledgements with independent
-read-only byte verification and unchanged volume identity. All six guests and
-the small cloud host are stopped with a full OS/data/NVRAM checkpoint. All three
-LVMS live cases remain **Not run**. The primary LVMS-01 contract uses an
-external fixed-clock 10,800-second observer against a restart-tolerant PVC HTTP
-service; finite writer probes are reserved for separate short post-case checks.
-Durations are measured without a timing verdict. Data corruption, changed
-volume identity, incorrect placement, and unintended disk consumption fail
-regardless of duration.
+LVMS qualification is complete within its documented exploratory scope, with a user-directed unavailable-evidence disposition. The supported LVMS-01 and LVMS-02 results and the accepted 5,409.407-second resource gap are preserved. The reported LVMS-03 cleanup, post-checks, and graceful shutdown are bound to transport-log hash claims, but the final Window15–Window18 receipt bodies are absent from the local mirror and are formally recorded as unavailable. The current evidence chain has integrity **PASS**, completeness **COMPLETE_WITH_UNAVAILABLE_EVIDENCE**, gap accounting **PASS**, qualification reproducibility **UNVERIFIABLE**, live state **NOT_CHECKED**, and runtime authorization **false**. The [qualified completion report](docs/lvms-qualification-completion-20261118.md), [offline rehearsal](docs/lvms-offline-rehearsal-20261118.md), and [evidence-chain validation](docs/lvms-evidence-chain-validation-20261118.md) record the exact scope and limitations.
 
 The fixture predeclares a run-bound Node admission label so added disks can be
 qualified blank before LVMS can consume them. `lvms_observer_binding.py` binds

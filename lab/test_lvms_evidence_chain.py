@@ -245,5 +245,103 @@ class EvidenceChainTests(unittest.TestCase):
             # Should fail because reconciliation receipt missing
             self.assertEqual(closures[0]["status"], "fail")
 
+
+    # --- Formal unavailable-evidence disposition tests ---
+    def _make_unavailable_record(self, root: Path, missing_paths=None, user_decision="move_on_without_retrieval"):
+        import lvms_evidence_chain as chain
+        if missing_paths is None:
+            missing_paths = sorted(chain.REQUIRED_UNAVAILABLE_PATHS)
+        reasons = {k: chain.EXPECTED_GAPS[k]["reason"] for k in missing_paths}
+        record = {
+            "schema": chain.UNAVAILABLE_EVIDENCE_SCHEMA,
+            "run": "synthetic-test",
+            "subject_windows": [15, 16, 17, 18],
+            "missing_paths": missing_paths,
+            "reasons": reasons,
+            "search_evidence": {
+                "searched_locations": ["lab/private/lvms-full-20261116-policy1", "Git history", "checkpoints"],
+                "transport_logs_claiming_hashes": ["transport-logs/ssh-20261118T052639-3ca5030535b841ff9b5ba11f5f11b200.json"],
+                "time_machine_snapshots": "denied by macOS privacy",
+                "result": "no_copies_found",
+                "search_utc": "2026-11-18T17:51:00Z",
+                "search_method": "bounded_local_search_no_cloud_no_ssh",
+            },
+            "user_decision": user_decision,
+            "user_decision_time": "2026-11-18T18:00:00Z",
+            "effective_time": "2026-11-18T18:00:00Z",
+            "record_created_utc": "2026-11-18T18:00:00Z",
+            "created_by": "test",
+            "notes": "synthetic unavailable disposition",
+        }
+        write(root, chain.UNAVAILABLE_EVIDENCE_REL, record)
+        return record
+
+    def test_unavailable_record_yields_complete_with_unavailable_evidence(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            make_source_stage(root, 18)
+            self._make_unavailable_record(root)
+            gaps = chain.validate_expected_gaps(root)
+            self.assertEqual(gaps["completeness"], "COMPLETE_WITH_UNAVAILABLE_EVIDENCE")
+            self.assertEqual(gaps["gap_accounting"], "PASS")
+            self.assertEqual(gaps["qualification_reproducibility"], "UNVERIFIABLE")
+            self.assertEqual(gaps["unavailable_evidence"]["status"], "pass")
+            # Full validator should reflect same qualification invariant
+            report = chain.validate(root, windows=[18])
+            self.assertEqual(report["result"]["completeness"], "COMPLETE_WITH_UNAVAILABLE_EVIDENCE")
+            self.assertEqual(report["result"]["gap_accounting"], "PASS")
+            self.assertEqual(report["result"]["qualification_reproducibility"], "UNVERIFIABLE")
+            self.assertFalse(report["result"]["runtime_authorized"])
+
+    def test_unavailable_record_fails_when_gap_missing_from_record(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            make_source_stage(root, 18)
+            # Omit one required path
+            incomplete = sorted(chain.REQUIRED_UNAVAILABLE_PATHS)[:-1]
+            self._make_unavailable_record(root, missing_paths=incomplete)
+            gaps = chain.validate_expected_gaps(root)
+            self.assertEqual(gaps["status"], "fail")
+            self.assertEqual(gaps["gap_accounting"], "FAIL")
+            self.assertEqual(gaps["completeness"], "INCOMPLETE")
+            self.assertEqual(gaps["unavailable_evidence"]["status"], "fail")
+
+    def test_unavailable_record_fails_when_unexpected_file_present(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            make_source_stage(root, 18)
+            self._make_unavailable_record(root)
+            # Create an unexpected file that the record claims is unavailable
+            write(root, "lvms03-window18-outcome.json", b"unexpected present")
+            gaps = chain.validate_expected_gaps(root)
+            self.assertEqual(gaps["status"], "fail")
+            self.assertEqual(gaps["gap_accounting"], "FAIL")
+            self.assertIn("lvms03-window18-outcome.json", gaps["unexpected_present"])
+            self.assertEqual(gaps["unavailable_evidence"]["status"], "fail")
+
+    def test_qualification_remains_unverifiable_even_with_valid_record(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            make_source_stage(root, 18)
+            make_archive(root, "case-test.tar.gz", {"a.json": b"{}"})
+            self._make_unavailable_record(root)
+            report = chain.validate(root, windows=[18])
+            self.assertEqual(report["result"]["integrity"], "PASS")
+            self.assertNotEqual(report["result"]["qualification_reproducibility"], "PASS")
+            self.assertEqual(report["result"]["qualification_reproducibility"], "UNVERIFIABLE")
+
+    def test_gap_accounting_fails_without_covering_all_expected_gaps(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            make_source_stage(root, 18)
+            # No record at all - completeness stays INCOMPLETE but gap_accounting passes provisionally
+            gaps = chain.validate_expected_gaps(root)
+            self.assertEqual(gaps["completeness"], "INCOMPLETE")
+            # With record that has wrong user_decision, should fail
+            self._make_unavailable_record(root, user_decision="approved")
+            gaps2 = chain.validate_expected_gaps(root)
+            self.assertEqual(gaps2["unavailable_evidence"]["status"], "fail")
+            self.assertEqual(gaps2["gap_accounting"], "FAIL")
+
 if __name__ == "__main__":
     unittest.main()

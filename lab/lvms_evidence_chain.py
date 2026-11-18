@@ -115,6 +115,16 @@ for window in range(9, 19):
         "disposition": "recorded",
     }
 
+# Formal unavailable-evidence disposition for Window15-Window18 missing bodies.
+UNAVAILABLE_EVIDENCE_SCHEMA = "lvms-window15-18-unavailable-evidence-v1"
+UNAVAILABLE_EVIDENCE_REL = "lvms-window15-18-unavailable-evidence.json"
+# Alternative lookup aliases retained for compatibility
+UNAVAILABLE_EVIDENCE_RELS = [UNAVAILABLE_EVIDENCE_REL]
+# Exact file/directory gaps that must be covered by the formal record (non-pattern gaps).
+REQUIRED_UNAVAILABLE_PATHS = sorted(
+    k for k, v in EXPECTED_GAPS.items() if v.get("kind") in ("file", "directory")
+)
+
 
 def sha_file(path: Path) -> str:
     digest = hashlib.sha256()
@@ -438,6 +448,160 @@ def validate_archives(root: Path) -> list[dict[str, Any]]:
     return results
 
 
+def _load_unavailability_record(root: Path) -> tuple[Path | None, dict[str, Any] | None, str | None]:
+    """Load formal unavailability record if present; return (path, data, error)."""
+    for rel in [UNAVAILABLE_EVIDENCE_REL]:
+        cand = root / rel
+        if cand.is_file() and not cand.is_symlink():
+            try:
+                data = read_json(cand)
+            except Exception as exc:
+                return cand, None, f"{type(exc).__name__}: {exc}"
+            return cand, data, None
+    return None, None, None
+
+
+def _validate_unavailability_record(root: Path, gaps_check: dict[str, Any]) -> dict[str, Any]:
+    """Validate formal unavailable-evidence record against expected gaps."""
+    rec_path, rec_data, rec_err = _load_unavailability_record(root)
+    if rec_path is None:
+        return {
+            "present": False,
+            "status": "absent",
+            "record_rel": None,
+            "error": None,
+        }
+    if rec_err is not None:
+        return {
+            "present": True,
+            "status": "fail",
+            "record_rel": rec_path.relative_to(root).as_posix(),
+            "record_sha256": None,
+            "error": rec_err,
+        }
+    # Schema check
+    if rec_data.get("schema") != UNAVAILABLE_EVIDENCE_SCHEMA:
+        return {
+            "present": True,
+            "status": "fail",
+            "record_rel": rec_path.relative_to(root).as_posix(),
+            "record_sha256": sha_file(rec_path),
+            "error": f"unexpected schema {rec_data.get('schema')!r}",
+        }
+    # Required fields
+    missing_paths = rec_data.get("missing_paths")
+    if not isinstance(missing_paths, list) or not missing_paths:
+        return {
+            "present": True,
+            "status": "fail",
+            "record_rel": rec_path.relative_to(root).as_posix(),
+            "record_sha256": sha_file(rec_path),
+            "error": "missing_paths must be a nonempty list",
+        }
+    # Must exactly match REQUIRED_UNAVAILABLE_PATHS
+    expected_set = set(REQUIRED_UNAVAILABLE_PATHS)
+    provided_set = set(missing_paths)
+    if provided_set != expected_set:
+        return {
+            "present": True,
+            "status": "fail",
+            "record_rel": rec_path.relative_to(root).as_posix(),
+            "record_sha256": sha_file(rec_path),
+            "error": f"missing_paths mismatch: expected {sorted(expected_set)} got {sorted(provided_set)}",
+            "expected_missing": sorted(expected_set),
+            "provided_missing": sorted(provided_set),
+        }
+    # Reasons binding
+    reasons = rec_data.get("reasons")
+    if not isinstance(reasons, dict):
+        return {
+            "present": True,
+            "status": "fail",
+            "record_rel": rec_path.relative_to(root).as_posix(),
+            "record_sha256": sha_file(rec_path),
+            "error": "reasons must be an object mapping missing_paths to reasons",
+        }
+    for mp in missing_paths:
+        exp_reason = EXPECTED_GAPS[mp].get("reason")
+        if reasons.get(mp) != exp_reason:
+            return {
+                "present": True,
+                "status": "fail",
+                "record_rel": rec_path.relative_to(root).as_posix(),
+                "record_sha256": sha_file(rec_path),
+                "error": f"reason mismatch for {mp}: expected {exp_reason!r} got {reasons.get(mp)!r}",
+            }
+    # Search evidence binding
+    search_evidence = rec_data.get("search_evidence")
+    if not isinstance(search_evidence, dict) or not search_evidence:
+        return {
+            "present": True,
+            "status": "fail",
+            "record_rel": rec_path.relative_to(root).as_posix(),
+            "record_sha256": sha_file(rec_path),
+            "error": "search_evidence must be a nonempty object",
+        }
+    # Require at least searched_locations and transport log references
+    if not isinstance(search_evidence.get("searched_locations"), list) or not search_evidence["searched_locations"]:
+        return {
+            "present": True,
+            "status": "fail",
+            "record_rel": rec_path.relative_to(root).as_posix(),
+            "record_sha256": sha_file(rec_path),
+            "error": "search_evidence.searched_locations must be a nonempty list",
+        }
+    # User decision binding
+    if rec_data.get("user_decision") != "move_on_without_retrieval":
+        return {
+            "present": True,
+            "status": "fail",
+            "record_rel": rec_path.relative_to(root).as_posix(),
+            "record_sha256": sha_file(rec_path),
+            "error": f"user_decision must be 'move_on_without_retrieval', got {rec_data.get('user_decision')!r}",
+        }
+    # Effective time required
+    if not isinstance(rec_data.get("effective_time"), str) or not rec_data["effective_time"]:
+        return {
+            "present": True,
+            "status": "fail",
+            "record_rel": rec_path.relative_to(root).as_posix(),
+            "record_sha256": sha_file(rec_path),
+            "error": "effective_time must be a nonempty string",
+        }
+    # Check that no unexpected files are present (already computed in gaps_check)
+    unexpected = gaps_check.get("unexpected_present", [])
+    if unexpected:
+        return {
+            "present": True,
+            "status": "fail",
+            "record_rel": rec_path.relative_to(root).as_posix(),
+            "record_sha256": sha_file(rec_path),
+            "error": f"unexpected files present despite record: {unexpected}",
+            "unexpected_present": unexpected,
+        }
+    # Also verify each missing_path is indeed absent on filesystem
+    for mp in missing_paths:
+        if (root / mp).exists() or (root / mp).is_symlink():
+            return {
+                "present": True,
+                "status": "fail",
+                "record_rel": rec_path.relative_to(root).as_posix(),
+                "record_sha256": sha_file(rec_path),
+                "error": f"record claims {mp} unavailable but file is present",
+            }
+    return {
+        "present": True,
+        "status": "pass",
+        "record_rel": rec_path.relative_to(root).as_posix(),
+        "record_sha256": sha_file(rec_path),
+        "missing_paths": missing_paths,
+        "reasons": reasons,
+        "search_evidence": search_evidence,
+        "user_decision": rec_data.get("user_decision"),
+        "effective_time": rec_data.get("effective_time"),
+    }
+
+
 def validate_expected_gaps(root: Path) -> dict[str, Any]:
     accounted: list[dict[str, Any]] = []
     unexpected_present: list[str] = []
@@ -455,12 +619,33 @@ def validate_expected_gaps(root: Path) -> dict[str, Any]:
             unexpected_present.append(rel)
         else:
             accounted.append({"path": rel, **metadata, "status": "accounted_missing"})
-    return {
-        "status": "pass" if not unexpected_present else "fail",
+    gaps_status = "pass" if not unexpected_present else "fail"
+    provisional = {
+        "status": gaps_status,
         "accounted": accounted,
         "unexpected_present": unexpected_present,
-        "completeness": "INCOMPLETE",
+    }
+    unavailable = _validate_unavailability_record(root, provisional)
+    if unavailable.get("present") and unavailable.get("status") == "pass":
+        completeness = "COMPLETE_WITH_UNAVAILABLE_EVIDENCE"
+        gap_accounting = "PASS" if gaps_status == "pass" else "FAIL"
+        status = gaps_status
+    elif unavailable.get("present") and unavailable.get("status") == "fail":
+        completeness = "INCOMPLETE"
+        gap_accounting = "FAIL"
+        status = "fail"
+    else:
+        completeness = "INCOMPLETE"
+        gap_accounting = "PASS" if gaps_status == "pass" else "FAIL"
+        status = gaps_status
+    return {
+        "status": status,
+        "accounted": accounted,
+        "unexpected_present": unexpected_present,
+        "completeness": completeness,
         "qualification_reproducibility": "UNVERIFIABLE",
+        "gap_accounting": gap_accounting,
+        "unavailable_evidence": unavailable,
     }
 
 
@@ -487,8 +672,10 @@ def validate(root: Path, windows=SOURCE_WINDOWS, provided_manifest: Path | None 
         and all(item["status"] == "pass" for item in source_closures)
         and all(item["status"] == "pass" for item in archives)
     )
+    # Qualification reproducibility is always UNVERIFIABLE when Window15-18 bodies are unavailable
+    # even when completeness is COMPLETE_WITH_UNAVAILABLE_EVIDENCE.
     return {
-        "schema": "lvms-offline-evidence-chain-v1",
+        "schema": "lvms-offline-evidence-chain-v2",
         "mode": "offline_only",
         "scope": "local_preservation_and_recorded_evidence",
         "run": root.name,
@@ -504,8 +691,8 @@ def validate(root: Path, windows=SOURCE_WINDOWS, provided_manifest: Path | None 
         "result": {
             "integrity": "PASS" if integrity else "FAIL",
             "completeness": gaps["completeness"],
-            "qualification_reproducibility": gaps["qualification_reproducibility"],
-            "gap_accounting": "PASS" if gaps["status"] == "pass" else "FAIL",
+            "qualification_reproducibility": "UNVERIFIABLE",
+            "gap_accounting": gaps.get("gap_accounting", "PASS" if gaps["status"] == "pass" else "FAIL"),
             "live_state": "NOT_CHECKED",
             "runtime_authorized": False,
         },
