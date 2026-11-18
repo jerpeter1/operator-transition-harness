@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "mode": "automatic-feed",
-  "generated_at": "2026-11-18T05:48:30.592933+00:00",
+  "generated_at": "2026-11-18T15:29:24.118548+00:00",
   "project": {
     "observed_at": "2026-11-11T22:27:16.290229+00:00",
     "milestone": "HA platform snapshot and two separate GitOps behavior observations",
@@ -10,7 +10,7 @@
   },
   "host": {
     "state": "stopped",
-    "observed_at": "2026-11-18T05:48:30.592933+00:00",
+    "observed_at": "2026-11-18T15:29:24.118548+00:00",
     "checks": "All six guests were gracefully shut down after Window18 cleanup and post-cleanup checks; the host was verified stopped. No cluster-health inference.",
     "root_storage_gib": 400,
     "root_storage_encrypted": true,
@@ -326,7 +326,7 @@
     "topology_deadline_at": "2026-11-12T14:16:42.641212+00:00",
     "pre_transition_snapshot_at": "2026-11-12T13:42:28.731198+00:00"
   },
-  "revision": "d9e91b85ceca3511",
+  "revision": "1c6b265631982b06",
   "active_attempt": {
     "run": "gitops-full-20261112-serial3h",
     "stage": "Current GitOps qualification recorded: GITOPS-01 passed; GITOPS-02 v2 and GITOPS-03 observed; 12 other matrix cases remain unrun",
@@ -424,9 +424,9 @@
     "schema": "lvms-dashboard-v1",
     "run": "lvms-full-20261116-policy1",
     "source_pr": "https://github.com/jerpeter1/operator-transition-harness/pull/4",
-    "observed_at": "2026-11-18T05:48:30.497482+00:00",
-    "stage": "Window18 cleanup complete; final-audit source reconciled; only the LVMS01 resource-gap decision remains.",
-    "next": "Record the user decision on the original 5,409.407-second resource gap before claiming overall LVMS qualification.",
+    "observed_at": "2026-11-18T15:29:24.009562+00:00",
+    "stage": "LVMS qualification complete; lab safely stopped.",
+    "next": "Use the Astra day review to plan the next run; complete the recommended offline rehearsal before any compute restart.",
     "timing_verdict": "Not graded",
     "io_observation": {
       "requested_seconds": 10800,
@@ -439,10 +439,10 @@
       "full_ro_archive": true
     },
     "ha_health": {
-      "healthy_voters": 3,
-      "expected_voters": 3,
+      "expected_nodes": 3,
       "ready_nodes": 3,
-      "expected_nodes": 3
+      "healthy_voters": 3,
+      "expected_voters": 3
     },
     "cases": {
       "01": {
@@ -475,10 +475,10 @@
     "resource_coverage": {
       "coverage": "Partial",
       "gap_seconds": 5409.407,
-      "note": "Continuous resource sampling began about ninety minutes late. Earlier capacity checks do not replace the missing series. Acceptance is pending.",
-      "user_gap_accepted": false
+      "note": "The user explicitly accepted the disclosed 5,409.407-second leading gap. No separate study is required.",
+      "user_gap_accepted": true
     },
-    "operator_goal_complete": false
+    "operator_goal_complete": true
   },
   "lvms_unavailable": false
 }
