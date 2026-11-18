@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "mode": "automatic-feed",
-  "generated_at": "2026-11-17T00:31:46.780414+00:00",
+  "generated_at": "2026-11-18T02:10:09.985973+00:00",
   "project": {
     "observed_at": "2026-11-11T22:27:16.290229+00:00",
     "milestone": "HA platform snapshot and two separate GitOps behavior observations",
@@ -9,9 +9,9 @@
     "scope": "Bounded exploratory fixture on one shared hypervisor; not host-failure HA, stress-capacity qualification, or product support certification."
   },
   "host": {
-    "state": "running",
-    "observed_at": "2026-11-17T00:31:44.281548+00:00",
-    "checks": "Infrastructure state verified; no cluster-health inference.",
+    "state": "stopped",
+    "observed_at": "2026-11-18T02:10:09.985973+00:00",
+    "checks": "All six guests were gracefully shut down and the host was verified stopped. No cluster-health inference.",
     "root_storage_gib": 400,
     "root_storage_encrypted": true,
     "additional_storage_gib": 800,
@@ -326,7 +326,7 @@
     "topology_deadline_at": "2026-11-12T14:16:42.641212+00:00",
     "pre_transition_snapshot_at": "2026-11-12T13:42:28.731198+00:00"
   },
-  "revision": "75f15cf626dfeb34",
+  "revision": "50d568368ad9d9bd",
   "active_attempt": {
     "run": "gitops-full-20261112-serial3h",
     "stage": "Current GitOps qualification recorded: GITOPS-01 passed; GITOPS-02 v2 and GITOPS-03 observed; 12 other matrix cases remain unrun",
@@ -424,49 +424,49 @@
     "schema": "lvms-dashboard-v1",
     "run": "lvms-full-20261116-policy1",
     "source_pr": "https://github.com/jerpeter1/operator-transition-harness/pull/4",
-    "observed_at": "2026-11-17T00:31:36.144238+00:00",
-    "stage": "HA qualified at 00:05 UTC; original three-hour I/O observation continues.",
-    "next": "Complete the original observation and full independent data archive, then run both added-node probes and the missing-device case.",
+    "observed_at": "2026-11-18T02:06:00+00:00",
+    "stage": "Window13 cleanup held before mutation; lab safely parked.",
+    "next": "Create Window14 from the sealed all-guests-off baseline with corrected stable cleanup and parking source; no LVMS cleanup mutation occurred.",
     "timing_verdict": "Not graded",
     "io_observation": {
       "requested_seconds": 10800,
-      "observed_seconds": 7828,
-      "samples": 7828,
-      "successful_samples": 7552,
+      "observed_seconds": 10800,
+      "samples": 10800,
+      "successful_samples": 10524,
       "failed_samples": 276,
       "missed_slots": 0,
-      "natural_completion": false,
-      "full_ro_archive": false
+      "natural_completion": true,
+      "full_ro_archive": true
     },
     "ha_health": {
-      "ready_nodes": 3,
-      "healthy_voters": 3,
+      "expected_nodes": 3,
       "expected_voters": 3,
-      "expected_nodes": 3
+      "healthy_voters": 3,
+      "ready_nodes": 3
     },
     "cases": {
       "01": {
-        "status": "In progress",
+        "status": "Observed",
         "proof": {
-          "full_natural_10800": false,
-          "full_ro_archive": false,
+          "full_natural_10800": true,
+          "full_ro_archive": true,
           "same_volume": true,
           "ha": true,
           "disk_identity": true
         }
       },
       "02": {
-        "status": "Not run",
+        "status": "Observed",
         "proof": {
-          "added_node_1_probe": false,
-          "added_node_2_probe": false,
-          "unique_volume_handles": false
+          "added_node_1_probe": true,
+          "added_node_2_probe": true,
+          "unique_volume_handles": true
         }
       },
       "03": {
-        "status": "Not run",
+        "status": "Incomplete",
         "proof": {
-          "missing_path_failure": false,
+          "missing_path_failure": true,
           "no_unintended_disk": false,
           "cleanup_restored": false
         }
@@ -474,7 +474,7 @@
     },
     "resource_coverage": {
       "coverage": "Partial",
-      "gap_seconds": 5409.372585,
+      "gap_seconds": 5409.407,
       "note": "Continuous resource sampling began about ninety minutes late. Earlier capacity checks do not replace the missing series. Acceptance is pending.",
       "user_gap_accepted": false
     },
