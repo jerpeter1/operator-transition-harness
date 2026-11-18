@@ -137,3 +137,8 @@ The remaining blocker is the absent Window15–Window18 receipt bodies. A
 bounded local search found no copies in the mirror, archives, Git history,
 site checkouts, checkpoints, deliverables, or agent session transcripts. Only
 transport-log hash claims and partial receipt inventories remain.
+
+Local Time Machine snapshots exist through 2026-11-18 11:57 local time.
+Direct snapshot access is denied by macOS privacy/permissions, and the APFS
+snapshot cannot be mounted from the current process. No snapshot data was
+recovered.
