@@ -1,0 +1,96 @@
+# LVMS evidence-chain validation — November 18, 2026
+
+## Scope
+
+This validation is offline only. It reads the preserved local LVMS evidence
+mirror and does not contact AWS, SSH, Kubernetes, libvirt, or the stopped lab.
+
+## Validator
+
+- Source: `lab/lvms_evidence_mirror.py`
+- Chain validator: `lab/lvms_evidence_chain.py`
+- Tests: `lab/test_lvms_evidence_mirror.py` and
+  `lab/test_lvms_evidence_chain.py`
+- Result: **13/13 focused tests passed**
+
+The validator now checks:
+
+- a deterministic local mirror manifest;
+- exact file sets, sizes, and SHA-256 values;
+- path escapes and symlinks;
+- source-stage manifests and reviews for Window05–Window18;
+- all seven preserved case archives and their receipts;
+- explicit Window09–Window18 gaps and the missing Window15–Window18 bodies.
+
+## Full local run
+
+- Evidence root:
+  `lab/private/lvms-full-20261116-policy1`
+- Manifest:
+  `lab/private/lvms-full-20261116-policy1.mirror-manifest.json`
+- Report:
+  `lab/private/lvms-full-20261116-policy1.evidence-chain-report.json`
+- Files covered: **28,991**
+- Bytes covered: **4,031,530,880**
+- Mirror-manifest SHA-256:
+  `6381c906d10e9c4dad26e0956f7e0bc094ca0d40b3c3537bfd8b00e8cbd6384a`
+- Report SHA-256:
+  `10da4f50f4d46cfc9e8b64372ff002dd242952e63d4099c6d15c5185dda4f810`
+
+## Result
+
+```text
+integrity: FAIL
+completeness: INCOMPLETE
+gap_accounting: PASS
+qualification_reproducibility: UNVERIFIABLE
+live_state: NOT_CHECKED
+runtime_authorized: false
+```
+
+All seven preserved archives passed. The explicit Window15–Window18
+preservation gaps are accounted for, but they still make the local evidence
+set incomplete. A second run using the saved mirror manifest as the provided
+baseline reproduced the same result.
+
+## New integrity finding
+
+The full run found one source-closure failure:
+
+- Window: **Window08 HA source stage**
+- File: `park-final-ha-window08-v3.py`
+- Manifest hash:
+  `aa9fe7e317ef5e098c43fd198b566bc8509a5e8af297b0477d43fa0f9dce9aed`
+- Current preserved-file hash:
+  `efc2795f43f6ad339879f96334e4e2ca88c02bf56124212b2af834f5847ea981`
+- Preserved transport log:
+  `transport-logs/ssh-20261117T220028-ee089848b53749d8b639106a7372e4ff.json`
+
+That transport log records the later update to the current file hash at
+2026-11-17 22:00 UTC. The Window08 source manifest was not updated to bind
+that later file version. This is a real source-closure mismatch, not a runtime
+failure and not an LVMS behavior result.
+
+The post-manifest intervention is now recorded separately at:
+
+`lab/private/lvms-full-20261116-policy1.window08-source-drift-reconciliation.json`
+
+SHA-256:
+
+`fd793207276c5bdf2f3148598b59de278397098053752095cb64f922193de857`
+
+That record does **not** repair the source closure or turn the integrity result
+into a pass. It preserves the provenance of the later update and keeps the
+historical manifest and file unchanged.
+
+## Next action
+
+1. Keep the lab stopped.
+2. Reconcile the Window08 source drift by either:
+   - sealing a new source-stage manifest for the updated file with an explicit
+     source-change receipt, or
+   - recording the later file update as a known post-manifest intervention
+     with its transport-log provenance.
+3. Re-run the evidence-chain validator.
+4. Do not treat the current local mirror as fully reproducible until the
+   Window08 mismatch and Window15–Window18 receipt gaps are closed.
