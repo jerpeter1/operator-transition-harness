@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "mode": "automatic-feed",
-  "generated_at": "2026-11-18T02:10:09.985973+00:00",
+  "generated_at": "2026-11-18T02:34:36.801236+00:00",
   "project": {
     "observed_at": "2026-11-11T22:27:16.290229+00:00",
     "milestone": "HA platform snapshot and two separate GitOps behavior observations",
@@ -10,8 +10,8 @@
   },
   "host": {
     "state": "stopped",
-    "observed_at": "2026-11-18T02:10:09.985973+00:00",
-    "checks": "All six guests were gracefully shut down and the host was verified stopped. No cluster-health inference.",
+    "observed_at": "2026-11-18T02:34:36.801236+00:00",
+    "checks": "All six guests were gracefully shut down and the host was verified stopped after the emergency baseline retrieval. No cluster-health inference.",
     "root_storage_gib": 400,
     "root_storage_encrypted": true,
     "additional_storage_gib": 800,
@@ -326,7 +326,7 @@
     "topology_deadline_at": "2026-11-12T14:16:42.641212+00:00",
     "pre_transition_snapshot_at": "2026-11-12T13:42:28.731198+00:00"
   },
-  "revision": "50d568368ad9d9bd",
+  "revision": "b9de43a830d89a14",
   "active_attempt": {
     "run": "gitops-full-20261112-serial3h",
     "stage": "Current GitOps qualification recorded: GITOPS-01 passed; GITOPS-02 v2 and GITOPS-03 observed; 12 other matrix cases remain unrun",
@@ -424,9 +424,9 @@
     "schema": "lvms-dashboard-v1",
     "run": "lvms-full-20261116-policy1",
     "source_pr": "https://github.com/jerpeter1/operator-transition-harness/pull/4",
-    "observed_at": "2026-11-18T02:06:00+00:00",
-    "stage": "Window13 cleanup held before mutation; lab safely parked.",
-    "next": "Create Window14 from the sealed all-guests-off baseline with corrected stable cleanup and parking source; no LVMS cleanup mutation occurred.",
+    "observed_at": "2026-11-18T02:33:00+00:00",
+    "stage": "Emergency all-guests-off baseline sealed; Window14 source preparation in progress.",
+    "next": "Finish and test Window14 cleanup and parking source before any compute restart; no LVMS cleanup mutation occurred.",
     "timing_verdict": "Not graded",
     "io_observation": {
       "requested_seconds": 10800,
@@ -439,10 +439,10 @@
       "full_ro_archive": true
     },
     "ha_health": {
-      "expected_nodes": 3,
-      "expected_voters": 3,
       "healthy_voters": 3,
-      "ready_nodes": 3
+      "expected_nodes": 3,
+      "ready_nodes": 3,
+      "expected_voters": 3
     },
     "cases": {
       "01": {
