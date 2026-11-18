@@ -94,3 +94,46 @@ historical manifest and file unchanged.
 3. Re-run the evidence-chain validator.
 4. Do not treat the current local mirror as fully reproducible until the
    Window08 mismatch and Window15–Window18 receipt gaps are closed.
+
+## Reconciliation update
+
+A separate reviewed Window08 source stage was added without changing the
+historical stage:
+
+- Original historical stage: `window08-source-stage`
+- Authoritative reconciled stage:
+  `window08-source-stage-reconciled-v1`
+- Changed file: `ha-source-v1/park-final-ha-window08-v3.py`
+- Old manifest hash: `aa9fe7e317ef5e098c43fd198b566bc8509a5e8af297b0477d43fa0f9dce9aed`
+- Preserved/reconciled hash: `efc2795f43f6ad339879f96334e4e2ca88c02bf56124212b2af834f5847ea981`
+- Reviewed change receipt:
+  `window08-source-stage-reconciled-v1/source-change-receipt.json`
+- Receipt SHA-256:
+  `a8584b8141902ab320f32623ce1921b3c5055f9d24d07df2cb666127b1bf8071`
+
+The original stage remains unchanged and is recorded as historical drift. The
+reconciled stage binds the preserved file, updated manifest, transport log,
+and review receipt.
+
+After reconciliation, the full local validator result is:
+
+```text
+integrity: PASS
+completeness: INCOMPLETE
+gap_accounting: PASS
+qualification_reproducibility: UNVERIFIABLE
+live_state: NOT_CHECKED
+runtime_authorized: false
+```
+
+Updated mirror coverage:
+
+- Files: **29,063**
+- Bytes: **4,032,911,562**
+- Mirror-manifest SHA-256:
+  `aaf16c2808cecdc7e50ce86901ef4cdf420f5b4561b272ccdadf4a9077dca043`
+
+The remaining blocker is the absent Window15–Window18 receipt bodies. A
+bounded local search found no copies in the mirror, archives, Git history,
+site checkouts, checkpoints, deliverables, or agent session transcripts. Only
+transport-log hash claims and partial receipt inventories remain.

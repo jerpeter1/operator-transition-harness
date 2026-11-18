@@ -21,6 +21,21 @@ import lvms_evidence_mirror as mirror
 SOURCE_WINDOWS = tuple(range(5, 19))
 REVIEW_REQUIRED_WINDOWS = frozenset(range(14, 19))
 
+# Window08 reconciliation: original stage is preserved as historical drift;
+# the reconciled stage is authoritative and binds the post-manifest update.
+RECONCILED_STAGES = {8: "window08-source-stage-reconciled-v1"}
+WINDOW08_RECONCILIATION = {
+    "original_stage": "window08-source-stage",
+    "reconciled_stage": "window08-source-stage-reconciled-v1",
+    "affected_rel": "ha-source-v1/park-final-ha-window08-v3.py",
+    "old_sha256": "aa9fe7e317ef5e098c43fd198b566bc8509a5e8af297b0477d43fa0f9dce9aed",
+    "new_sha256": "efc2795f43f6ad339879f96334e4e2ca88c02bf56124212b2af834f5847ea981",
+    "receipt_rel": "window08-source-stage-reconciled-v1/source-change-receipt.json",
+    "receipt_schema": "lvms-window08-source-change-receipt-v1",
+    "transport_log_rel": "transport-logs/ssh-20261117T220028-ee089848b53749d8b639106a7372e4ff.json",
+    "transport_log_sha256": "bdbd39cbefd8145a72c165dcdf61d0e278b9382ec6fcf45a07546e727ae7a8a6",
+}
+
 EXPECTED_GAPS = {
     "case-window-15": {
         "kind": "directory",
@@ -208,10 +223,76 @@ def _validate_source_review(root: Path, window: int, cleanup: dict, ha: dict) ->
     }
 
 
+def _validate_window08_reconciliation(root: Path) -> dict[str, Any]:
+    cfg = WINDOW08_RECONCILIATION
+    receipt_path = root / cfg["receipt_rel"]
+    if not receipt_path.is_file() or receipt_path.is_symlink():
+        raise ValueError(f"{cfg['receipt_rel']}: reconciled source-change receipt is missing or unsafe")
+    receipt = read_json(receipt_path)
+    if receipt.get("schema") != cfg["receipt_schema"]:
+        raise ValueError(f"{cfg['receipt_rel']}: unexpected receipt schema")
+    if receipt.get("old_sha256") != cfg["old_sha256"]:
+        raise ValueError(f"{cfg['receipt_rel']}: old hash does not match expected drift")
+    if receipt.get("new_sha256") != cfg["new_sha256"]:
+        raise ValueError(f"{cfg['receipt_rel']}: new hash does not match preserved file")
+    if receipt.get("transport_log") != cfg["transport_log_rel"]:
+        raise ValueError(f"{cfg['receipt_rel']}: transport log binding mismatch")
+    if receipt.get("transport_log_sha256") != cfg["transport_log_sha256"]:
+        raise ValueError(f"{cfg['receipt_rel']}: transport log hash mismatch")
+    if receipt.get("window") != 8 or receipt.get("review_status") != "reviewed":
+        raise ValueError(f"{cfg['receipt_rel']}: receipt is not a reviewed Window08 change")
+    if receipt.get("original_stage") != cfg["original_stage"] or receipt.get("reconciled_stage") != cfg["reconciled_stage"]:
+        raise ValueError(f"{cfg['receipt_rel']}: source-stage binding mismatch")
+    if receipt.get("affected_rel") != cfg["affected_rel"]:
+        raise ValueError(f"{cfg['receipt_rel']}: affected file binding mismatch")
+    transport_path = root / cfg["transport_log_rel"]
+    if not transport_path.is_file() or transport_path.is_symlink():
+        raise ValueError(f"{cfg['transport_log_rel']}: transport log is missing or unsafe")
+    if sha_file(transport_path) != cfg["transport_log_sha256"]:
+        raise ValueError(f"{cfg['transport_log_rel']}: transport log hash does not match receipt")
+    reconciled_ha_manifest = root / cfg["reconciled_stage"] / "ha-source-v1" / "source-manifest.json"
+    if not reconciled_ha_manifest.is_file() or reconciled_ha_manifest.is_symlink():
+        raise ValueError(f"{cfg['reconciled_stage']}/ha-source-v1/source-manifest.json: reconciled manifest is missing or unsafe")
+    rdata = read_json(reconciled_ha_manifest)
+    if rdata.get("files_sha256", {}).get("park-final-ha-window08-v3.py") != cfg["new_sha256"]:
+        raise ValueError(f"{cfg['reconciled_stage']}/ha-source-v1/source-manifest.json: reconciled hash not applied")
+    original_ha_manifest = root / cfg["original_stage"] / "ha-source-v1" / "source-manifest.json"
+    if not original_ha_manifest.is_file() or original_ha_manifest.is_symlink():
+        raise ValueError(f"{cfg['original_stage']}/ha-source-v1/source-manifest.json: original manifest is missing or unsafe")
+    odata = read_json(original_ha_manifest)
+    if odata.get("files_sha256", {}).get("park-final-ha-window08-v3.py") != cfg["old_sha256"]:
+        raise ValueError(f"{cfg['original_stage']}/ha-source-v1/source-manifest.json: original manifest should retain stale hash")
+    return {
+        "receipt": cfg["receipt_rel"],
+        "receipt_sha256": sha_file(receipt_path),
+        "old_sha256": cfg["old_sha256"],
+        "new_sha256": cfg["new_sha256"],
+        "transport_log": cfg["transport_log_rel"],
+        "transport_log_sha256": cfg["transport_log_sha256"],
+        "status": "pass",
+    }
+
+
+def _validate_historical_window08_drift(root: Path) -> dict[str, Any]:
+    cfg = WINDOW08_RECONCILIATION
+    stage = cfg["original_stage"]
+    try:
+        _validate_source_manifest(root, f"{stage}/ha-source-v1/source-manifest.json")
+        return {"stage": stage, "status": "unexpected_pass", "note": "original stage unexpectedly validates; drift not preserved"}
+    except Exception as exc:
+        msg = str(exc)
+        if "park-final-ha-window08-v3.py" in msg and "mismatch" in msg:
+            return {"stage": stage, "status": "recorded_drift", "error": f"{type(exc).__name__}: {exc}"}
+        return {"stage": stage, "status": "fail", "error": f"{type(exc).__name__}: {exc}"}
+
+
 def validate_source_closures(root: Path, windows=SOURCE_WINDOWS) -> list[dict[str, Any]]:
     results: list[dict[str, Any]] = []
     for window in windows:
-        stage = f"window{window:02d}-source-stage"
+        original_stage = f"window{window:02d}-source-stage"
+        authoritative_stage = RECONCILED_STAGES.get(window, original_stage)
+        # Use reconciled stage as authoritative if its directory exists
+        stage = authoritative_stage if (root / authoritative_stage).is_dir() else original_stage
         try:
             cleanup = _validate_source_manifest(
                 root, f"{stage}/cleanup-source-v1/source-manifest.json"
@@ -220,25 +301,33 @@ def validate_source_closures(root: Path, windows=SOURCE_WINDOWS) -> list[dict[st
                 root, f"{stage}/ha-source-v1/source-manifest.json"
             )
             review = _validate_source_review(root, window, cleanup, ha)
-            results.append(
-                {
-                    "window": window,
-                    "stage": stage,
-                    "status": "pass",
-                    "cleanup": cleanup,
-                    "ha": ha,
-                    "review": review,
-                }
-            )
+            entry: dict[str, Any] = {
+                "window": window,
+                "stage": stage,
+                "status": "pass",
+                "cleanup": cleanup,
+                "ha": ha,
+                "review": review,
+            }
+            if window == 8 and (root / WINDOW08_RECONCILIATION["reconciled_stage"]).is_dir():
+                entry["authoritative_stage"] = stage
+                entry["original_stage"] = WINDOW08_RECONCILIATION["original_stage"]
+                entry["reconciled_stage"] = WINDOW08_RECONCILIATION["reconciled_stage"]
+                entry["reconciliation"] = _validate_window08_reconciliation(root)
+                entry["historical_drift"] = _validate_historical_window08_drift(root)
+            results.append(entry)
         except Exception as exc:
-            results.append(
-                {
-                    "window": window,
-                    "stage": stage,
-                    "status": "fail",
-                    "error": f"{type(exc).__name__}: {exc}",
-                }
-            )
+            err_entry: dict[str, Any] = {
+                "window": window,
+                "stage": stage,
+                "status": "fail",
+                "error": f"{type(exc).__name__}: {exc}",
+            }
+            if window == 8 and (root / WINDOW08_RECONCILIATION["reconciled_stage"]).is_dir():
+                err_entry["authoritative_stage"] = stage
+                err_entry["original_stage"] = WINDOW08_RECONCILIATION["original_stage"]
+                err_entry["reconciled_stage"] = WINDOW08_RECONCILIATION["reconciled_stage"]
+            results.append(err_entry)
     return results
 
 

@@ -154,5 +154,96 @@ class EvidenceChainTests(unittest.TestCase):
             self.assertFalse(report["result"]["runtime_authorized"])
 
 
+
+    def test_window08_reconciled_stage_authoritative_and_original_preserved(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            # Create original Window08 stage with stale manifest entry
+            orig = "window08-source-stage"
+            drift_file = "park-final-ha-window08-v3.py"
+            old_body = b"stale\n"
+            new_body = b"updated\n"
+            old_hash = hashlib.sha256(old_body).hexdigest()
+            new_hash = hashlib.sha256(new_body).hexdigest()
+            # point validator config to temp values by monkeypatching
+            orig_cfg = dict(chain.WINDOW08_RECONCILIATION)
+            chain.WINDOW08_RECONCILIATION["old_sha256"] = old_hash
+            chain.WINDOW08_RECONCILIATION["new_sha256"] = new_hash
+            try:
+                # Original stage: file is updated but manifest still has old hash (drift)
+                for role in ("cleanup-source-v1", "ha-source-v1"):
+                    body = b"print('ok')\n" if role == "cleanup-source-v1" else new_body
+                    # For ha we want new_body file but old_hash in manifest to simulate drift
+                    if role == "ha-source-v1":
+                        write(root, f"{orig}/{role}/{drift_file}", new_body)
+                        # also add other files to pass extra check? need to avoid extra_py
+                        manifest = {"schema": "lvms-source-manifest-v1", "files_sha256": {drift_file: old_hash}}
+                        write(root, f"{orig}/{role}/source-manifest.json", manifest)
+                    else:
+                        name = f"{role}.py"
+                        write(root, f"{orig}/{role}/{name}", body)
+                        manifest = {"schema": "lvms-source-manifest-v1", "files_sha256": {name: hashlib.sha256(body).hexdigest()}}
+                        write(root, f"{orig}/{role}/source-manifest.json", manifest)
+
+                # Reconciled stage: manifest updated to new_hash
+                reconciled = chain.WINDOW08_RECONCILIATION["reconciled_stage"]
+                for role in ("cleanup-source-v1", "ha-source-v1"):
+                    if role == "ha-source-v1":
+                        write(root, f"{reconciled}/{role}/{drift_file}", new_body)
+                        manifest = {"schema": "lvms-source-manifest-v1", "files_sha256": {drift_file: new_hash}}
+                        write(root, f"{reconciled}/{role}/source-manifest.json", manifest)
+                    else:
+                        name = f"{role}.py"
+                        body = b"print('ok')\n"
+                        write(root, f"{reconciled}/{role}/{name}", body)
+                        manifest = {"schema": "lvms-source-manifest-v1", "files_sha256": {name: hashlib.sha256(body).hexdigest()}}
+                        write(root, f"{reconciled}/{role}/source-manifest.json", manifest)
+
+                # Transport log
+                transport_rel = chain.WINDOW08_RECONCILIATION["transport_log_rel"]
+                transport_body = b'{"updated": "park-final-ha-window08-v3.py"}'
+                write(root, transport_rel, transport_body)
+                chain.WINDOW08_RECONCILIATION["transport_log_sha256"] = hashlib.sha256(transport_body).hexdigest()
+
+                # Receipt
+                receipt_rel = chain.WINDOW08_RECONCILIATION["receipt_rel"]
+                write(root, receipt_rel, {
+                    "schema": chain.WINDOW08_RECONCILIATION["receipt_schema"],
+                    "old_sha256": old_hash,
+                    "new_sha256": new_hash,
+                    "transport_log": transport_rel,
+                    "transport_log_sha256": hashlib.sha256(transport_body).hexdigest(),
+                    "window": 8,
+                    "review_status": "reviewed",
+                    "original_stage": orig,
+                    "reconciled_stage": reconciled,
+                    "affected_rel": chain.WINDOW08_RECONCILIATION["affected_rel"],
+                })
+
+                closures = chain.validate_source_closures(root, windows=[8])
+                self.assertEqual(closures[0]["status"], "pass")
+                self.assertEqual(closures[0]["stage"], reconciled)
+                self.assertIn("reconciliation", closures[0])
+                self.assertEqual(closures[0]["reconciliation"]["status"], "pass")
+                self.assertEqual(closures[0]["historical_drift"]["status"], "recorded_drift")
+
+                # Original stage should remain historical drift (not pass)
+                with self.assertRaisesRegex(ValueError, "source closure failed"):
+                    chain._validate_source_manifest(root, f"{orig}/ha-source-v1/source-manifest.json")
+            finally:
+                chain.WINDOW08_RECONCILIATION.update(orig_cfg)
+
+    def test_window08_reconciliation_fails_without_receipt(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            make_source_stage(root, 8)
+            reconciled = chain.WINDOW08_RECONCILIATION["reconciled_stage"]
+            # Create reconciled dir but no receipt
+            (root / reconciled / "ha-source-v1").mkdir(parents=True, exist_ok=True)
+            (root / reconciled / "cleanup-source-v1").mkdir(parents=True, exist_ok=True)
+            closures = chain.validate_source_closures(root, windows=[8])
+            # Should fail because reconciliation receipt missing
+            self.assertEqual(closures[0]["status"], "fail")
+
 if __name__ == "__main__":
     unittest.main()

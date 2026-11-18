@@ -1,0 +1,15 @@
+{
+  "affected_file": "park-final-ha-window08-v3.py",
+  "affected_rel": "ha-source-v1/park-final-ha-window08-v3.py",
+  "created_utc": "2026-11-18T17:35:00Z",
+  "new_sha256": "efc2795f43f6ad339879f96334e4e2ca88c02bf56124212b2af834f5847ea981",
+  "old_sha256": "aa9fe7e317ef5e098c43fd198b566bc8509a5e8af297b0477d43fa0f9dce9aed",
+  "original_stage": "window08-source-stage",
+  "reconciled_stage": "window08-source-stage-reconciled-v1",
+  "review_note": "Post-manifest update reconciled; original stage preserved unchanged as historical drift.",
+  "review_status": "reviewed",
+  "schema": "lvms-window08-source-change-receipt-v1",
+  "transport_log": "transport-logs/ssh-20261117T220028-ee089848b53749d8b639106a7372e4ff.json",
+  "transport_log_sha256": "bdbd39cbefd8145a72c165dcdf61d0e278b9382ec6fcf45a07546e727ae7a8a6",
+  "window": 8
+}
