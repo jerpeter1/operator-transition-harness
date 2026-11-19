@@ -1,0 +1,20 @@
+{
+  "schema": "lvms-input-retrieval-source-delivery-v1",
+  "scope": "Source only; literal originals and raw request records remain private",
+  "files": {
+    "capture-workload-image-binding.py": {
+      "sha256": "6a46afd3f23e3f07a61efecc1890d00b2dd4af1d86bd3091b337f62f3cbf1724",
+      "execution_status": "Original public-metadata producer, executed before the original observation"
+    },
+    "recover-workload-image-inputs.py": {
+      "sha256": "c606f7a8fa55286c164dd5553bf9f67fb0990735bf25699feaa735df4511ae19",
+      "execution_status": "Executed once: three blobs matched; historical source candidate rejected; original binding unchanged"
+    },
+    "retrieve-workload-inputs-host-only.py": {
+      "sha256": "85454c0c0503ab978c630046542ea49080d98bd5c5167aebe9e1746e41bc57db",
+      "execution_status": "Reviewed/sealed; not yet executed; host-only retrieval, no guest start or pool mount"
+    }
+  },
+  "source_review_sha256": "4f3beb0e0b8fc02f93505fdd67f8323751ce818853e8f0696eb74d65ef7a7af0",
+  "no_qualification_restart": true
+}

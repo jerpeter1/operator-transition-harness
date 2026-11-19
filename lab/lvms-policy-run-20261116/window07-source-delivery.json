@@ -1,0 +1,41 @@
+{
+  "cleanup_source_manifest_sha256": "e054c6d282651ca8950d04ebf83b0bccba17d3b88f429cd8ebe33ad85f4b16f8",
+  "controllers": {
+    "cleanup": "lvms03_cleanup_successor_window07.py",
+    "resume": "resume-ha-window07.py",
+    "stop": "park-final-ha-window07-v3.py"
+  },
+  "files_sha256": {
+    "check-cleanup-added-readonly7.py": "557bb13108e56b90cb9ad64d4b02e75e5d2f478c3808f809879c963ee191bda9",
+    "check-cleanup-live7.py": "8ce135c1b8050d23918a09bc85c05e55d44f9106ee5a0123426b92b46dd2ee9d",
+    "check-cleanup-original-data7.py": "dfe593e412dd0af8bc7e0181d3a0301554a3a040d9b3b57c47bbe35fac9d2b6e",
+    "cleanup-coordinator7.py": "abd94de79ef27c7a19ff8f506470c9916db8b5b78648ea6188301db70c450c21",
+    "cleanup-recovery7.py": "f46ce9e37da3c7474cc945adbe4ed6fdab216f5a3cd6507df994c1c2b42c5de5",
+    "cleanup-resource7.py": "2e637c0d9ded449cd1415911b90c2fc7f0fe8577bfc7ed4313d9b9a63828e1ee",
+    "cleanup07-identity-stability.py": "e58bed5ccd684f7bc19bc2cda612270a768b37ab717054de684576fd1bb9ef4d",
+    "cleanup07_bridge_inputs.py": "ffe9a91d14114f9ad4bab3be33bbd3c25d10615264931a91372345d5eeab5ee3",
+    "collect-window07-evidence.py": "09d3e492359e34b72b5fa1af5754eda99fcbd6115f67c66393e6f7e1f28b2405",
+    "create-cleanup-readers7.py": "a122125bb7fb629fb6c6103105e0322d7c9959084733cf48c06f4902bb506f61",
+    "finalize-cleanup-window07.py": "d2638dcf054ac4af8e6065453c80783f73a9c0bbf5773f7864541ab1773116bc",
+    "mint-cleanup-continuity7.py": "8cd018939c2a4f2fdd13c5ed8a4d3c5f700aa6b44ed892e9b99642df65be1e33",
+    "monitor-cleanup07.py": "64a7315766304c456cb707dd4aaa257de2e874717247f72e6e8a87b65dea5578",
+    "park-cleanup07.py": "3f3c3c71e58a70e15268544f175af5d1a6867a25d2541a1ecbed6e8b2577c0b6",
+    "park-final-ha-window07-v3.py": "153b6eeb3488897dbf4c0ebf845a17b0dc8b5f618670fb6e96df4d4607051302",
+    "prepare-cleanup07-source.py": "a0efdf07d588a13a0cd63851fed6442c90327e1e8ae3122cd7fca2ff520a0378",
+    "resume-ha-window07.py": "36a66ad1935e3952e0abcd8f0a6cfd4d764da2aa930f5d9d59eb6b6b0c5f0e3b",
+    "run-cleanup07-stages.py": "5d8971dc834dd231dc795c2571ff556c5a881648fac22ecaa75a34c74996c16b",
+    "start-cleanup-window07.py": "a1d03ab1df5d95ddb45682e34b08f9ae519b2b65b44c76ecf0b4728d65fb2f06",
+    "stop-window07-cloud.py": "3aa50d0e0112bab0baa0014e4c9c72193651a959238c7afcd5bc5a15c8262a58"
+  },
+  "ha_source_manifest_sha256": "5925251dca3d85e398f0d0412cb3585b0b8083eda049ee2e8e5a10fca0294d27",
+  "offline_checks": {
+    "closed_host_chain_and_events": 17,
+    "closed_runtime06": 7,
+    "full_hybrid_current07_preview_apply_race_and_failure_capture": 5,
+    "ha07_source_and_event_join": 6,
+    "real_history_consumer07": 7
+  },
+  "schema": "lvms-window07-source-delivery-v1",
+  "scope": "Sealed source only. No live Window07 result or guest start asserted. Frozen observations remain unchanged.",
+  "source_review_sha256": "ed029f381ea8d5a9cdb69d936702aed72b05759a8c81b4c89930e09faee73ebb"
+}

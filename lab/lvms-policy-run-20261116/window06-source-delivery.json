@@ -1,0 +1,30 @@
+{
+  "schema": "lvms-window06-source-delivery-v1",
+  "source_review_sha256": "1fe11a9d66606d6218b2bf128d2afaa12ceb3e57cf92f752155e2e6ce946d488",
+  "source_checks_sha256": "cb2df391209173a9d09b5995c5183a77faeddcb965aa47b94489b7b0cf1998e3",
+  "ha_source_manifest_sha256": "2fb247787221874f128ecc09712e755d89d248d415a8228fcdfa079d7fb2b9ee",
+  "cleanup_source_manifest_sha256": "30ebaa1b294d6f007241c41a2b1a548b9c573c36f9906ae77f51db1728bd854b",
+  "source_only": true,
+  "live_attempt_started": false,
+  "files_sha256": {
+    "check-cleanup-live6.py": "e4a102a6cef8256dc99ababbc8270f643b9de10eb64d381a75c0422e3106a29a",
+    "create-cleanup-readers6.py": "cf30c2aba4ca74d944f770b7c095fe0ef31f86d696e687e2c9c1e20b8f3807c3",
+    "check-cleanup-original-data6.py": "84621060c366059f6d7f50432b54973f0805e3449e8f9605138196febc6aad15",
+    "check-cleanup-added-readonly6.py": "a4393b4d7babeaea933f8e956160163089b4942281508c6877ee962ff695fd3d",
+    "mint-cleanup-continuity6.py": "f36dca1e12686785c6dd6ba6d04b1fd47114f6647f2da582e8d5a0b8121d3e5a",
+    "cleanup-resource6.py": "e407ec7ba8d2fd4b292d6c98c9766ac6ad53b863269901fe0b37c29ba8b66641",
+    "cleanup-recovery6.py": "4b87d00f66a455045f40e16f10577b12791f306431542fa979d2e30769be8e0c",
+    "cleanup-coordinator6.py": "0cf22d815f050fc209869982108a1ffcca0678acc001e892215f64f5c57c23fe",
+    "cleanup06-identity-stability.py": "636910382f4833f52aa097441ec23b78573812b2ed83bac0906b387e00cb393c",
+    "cleanup06_bridge_inputs.py": "9256de75be2d780966b7ad670d5d70a5601332921c3f2fa0883f02bbc7e9ba57",
+    "start-cleanup-window06.py": "e1ba3a65ddc0db76e2ce62f600efeb2f1106084b19d9b1489a0935d9227ba608",
+    "finalize-cleanup-window06.py": "f0f237ecb1a2a02482d981864fd3cbed665ed87565f8ea0ed9fda6764ae71f6b",
+    "run-cleanup06-stages.py": "0ea88b0d7f75e3c3d4fd385b5098acebd1b0195dbea4f31afc9fd525ed2fd963",
+    "park-cleanup06.py": "aab30f4fad9b682741b20eaa90c4e4581878299c3b96dc764232cc77cfe40055",
+    "stop-window06-cloud.py": "b298375d2050ae49569ea83f4ca2ac338461ed0db6e503e18ff32d5ed0ed977e",
+    "collect-window06-evidence.py": "aed0d25d026073580a9942672d97e8c4c3ec3756835158274db5a5cd409d3eb3",
+    "monitor-cleanup06.py": "87a2a35d6c86a7ea6730ca27dc8f7399abb8a8d279c0147b0b14c0ec7e25eca1",
+    "prepare-cleanup06-source.py": "7402f22aaf1a5a8db707debb2b6fa7948c1c2a281cea7b1008178feca64e373c"
+  },
+  "checks": "21 successor tests, three actual stop fixtures, controller and embedded-program compile; source and evidence contract reviewed"
+}

@@ -1,0 +1,19 @@
+{
+  "schema": "lvms-host-only-input-retrieval-source-review-v1",
+  "review_complete": true,
+  "reviewed_utc": "2026-11-17T07:16:39.952776+00:00",
+  "program_sha256": "85454c0c0503ab978c630046542ea49080d98bd5c5167aebe9e1746e41bc57db",
+  "prior_review_anchor_sha256": "1fe11a9d66606d6218b2bf128d2afaa12ceb3e57cf92f752155e2e6ce946d488",
+  "scope": "Read five exact retained files only. Six guests remain off; no pool mount, VM power or qualification. Same smaller AWS/five volumes/native timer. Fixed15min deadline.",
+  "checks": [
+    "Independent focused review and follow-up fixes verified",
+    "Pre-import dependency hash pins",
+    "Four original OCI files strict; optional fifth absence explicitly recorded",
+    "4min cloud/5min SSH startup,9min work cutoff,15min stop verification deadline",
+    "Safe-stop after fresh all-off proof even if work fails; explicit late/unconfirmed outcome",
+    "Outer and three embedded programs compile",
+    "Final poll exception writes unconfirmed receipt before raising"
+  ],
+  "no_compute_started": true,
+  "early_failure_rule": "If SSH/current all-off proof fails, preserve one-shot receipts and inspect/stop explicitly; never force unknown running guest."
+}

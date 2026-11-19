@@ -1,0 +1,28 @@
+{
+  "files_sha256": {
+    "check-cleanup-added-readonly7.py": "557bb13108e56b90cb9ad64d4b02e75e5d2f478c3808f809879c963ee191bda9",
+    "check-cleanup-added-readonly8.py": "6e54b392c25abe7f7a50aff989d02e1615fe99355a69a336faf2c96c155f34a2",
+    "check-cleanup-live7.py": "8ce135c1b8050d23918a09bc85c05e55d44f9106ee5a0123426b92b46dd2ee9d",
+    "check-cleanup-live8.py": "e313274934d331f91faee1af500da41ffcb39840275b4403e90cdd1040cebfc0",
+    "check-cleanup-original-data7.py": "dfe593e412dd0af8bc7e0181d3a0301554a3a040d9b3b57c47bbe35fac9d2b6e",
+    "check-cleanup-original-data8.py": "8eaad6c55cad64b49681e03566fa938a89170c68e221cfea99aee7f88ad6d03b",
+    "cleanup-coordinator7.py": "abd94de79ef27c7a19ff8f506470c9916db8b5b78648ea6188301db70c450c21",
+    "cleanup-coordinator8.py": "9775834da44b0fe479e3a9f975ae4ff5cdc8f29c282b7c807041be913f885370",
+    "cleanup-recovery7.py": "f46ce9e37da3c7474cc945adbe4ed6fdab216f5a3cd6507df994c1c2b42c5de5",
+    "cleanup-recovery8.py": "d65d8498f7d822ff2dc8bf3a3ff6c775bf0c6b8ac038d9f18a68cdf09dcd492b",
+    "cleanup-resource7.py": "2e637c0d9ded449cd1415911b90c2fc7f0fe8577bfc7ed4313d9b9a63828e1ee",
+    "cleanup-resource8.py": "a0a584f4d2fcc8898ccd00794be9888d100f406f301703a212e52a8700ef9073",
+    "cleanup08-identity-stability.py": "0d242e95f2f9b83595203786ff63a197604d35fb9a7d62f22508616bc8188b88",
+    "cleanup08_bridge_inputs.py": "5afa02d572c743bfe6851c354cc8cb6ce2ac82079a89a76f3da29e3f6453b31f",
+    "create-cleanup-readers7.py": "a122125bb7fb629fb6c6103105e0322d7c9959084733cf48c06f4902bb506f61",
+    "create-cleanup-readers8.py": "1610af1229e8f30c84ad87f430df60f34deb054ec8d9cbdf212e2ef6643b5a2e",
+    "lvms03_cleanup_successor_window08.py": "c75ba965ec1ef6e8e3cc602756cdb979e1267f25ec20a1f8e6f3cca40407ef4e",
+    "lvms03_supplemental_offline.py": "566381d5777b30c5a400fc0c55689421ea1deee14851b2be540a8089832f7d25",
+    "lvms_closed_host_epochs.py": "302cbf414ecd0f7a4874bd046065045d82313368f07d226c1727908beaedfbbf",
+    "lvms_closed_runtime.py": "12b87957e7777cd2c470e0ce3bf6a5dcb284ee03ffc7076c89e1bf0c3bb88055",
+    "lvms_resume_guest_map.py": "aad14cb3c50a4f7a91c094916f6ba35ddcbf4a421e80308b8b0a71b104d38bc0",
+    "mint-cleanup-continuity7.py": "8cd018939c2a4f2fdd13c5ed8a4d3c5f700aa6b44ed892e9b99642df65be1e33",
+    "mint-cleanup-continuity8.py": "475762936757b48f67b31d6b2748a8175d1990f641b2a6cfe3303a3cb5b6860d"
+  },
+  "schema": "lvms-source-manifest-v1"
+}

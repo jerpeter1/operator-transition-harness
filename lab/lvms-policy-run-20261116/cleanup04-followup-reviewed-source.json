@@ -1,0 +1,20 @@
+{
+  "files_sha256": {
+    "cleanup-supplemental-parent4.py": "c96b20832ee6808e9ea00251dceafb1411e4941c191ba3a99548d9617c43d352",
+    "collect-window04-evidence-v2.py": "17c5680bc73fcb2ec67b3ce3b482a1de4515aec3931f8d915382391486b677b9",
+    "diagnose-original-identity4-remote.py": "136c45d2e6c31e8579258fa0cb6092a2a8ebc03af81285f7737a9951038a02af",
+    "diagnose-original-identity4-v2-remote.py": "0005ac677e37b0bb41b3d4d4088e59ec4d90df92b253154a20390df7c3fde0b8",
+    "monitor-cleanup04-supplemental.py": "4762df45820c67cea136addaeb28237e4a4a0b0de8347ab70361760d19ee9004",
+    "park-cleanup04-v2.py": "0a95fcd5059c8d864aad933e23bfa56ce9c0dbf3ca1bd3a7bf6486baced35f4c",
+    "park-cleanup04-v3.py": "ea7a3ebcd24d96542f0ac2b3c494400f2df064b88ef116d839f68a1b0daed0c0",
+    "park-final-ha-window04-v2.py": "94d7fda0aee5262df3576de0f8b45e6fdd23b735356842c2733a74f391b1f5f6",
+    "park-final-ha-window04-v3.py": "96546fa5c6e110c1a26776de3e0fc178171ed6a3f97152779d15463fb0cd5504",
+    "stage-and-launch-supplemental4.py": "31d04bdadda015a5ef76ccd5c8690915e9769d9f4c7d9c4ec125fea672cc0a60",
+    "stage-stop-window04-v3.py": "732fc28b4851cd490794f40461a949484ba2cc77ae964548fba4bc4fea808426",
+    "stop-window04-cloud-v2.py": "b6e8539dbd9940e8b8d0f27dd63c81e35ebb6bf314d49803e6c555703fe566c3",
+    "stop-window04-cloud-v3.py": "34437cf459cd2697ba4b9b98d720802156e6dbefca3354c8a824cb794ad8867e"
+  },
+  "parent_source_review_sha256": "63ef20fe9b4cb7d23acf08a6b730fe36ce54f4ab996bdfce534b431d994d947a",
+  "schema": "lvms-cleanup04-followup-source-delivery-v1",
+  "scope": "Source only; original and separate Blocked receipts preserved privately; no cleanup mutation"
+}

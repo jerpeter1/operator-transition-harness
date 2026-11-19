@@ -1,0 +1,55 @@
+{
+  "cloud_command_after_approval": [
+    "aws",
+    "--profile",
+    "microshift-dev",
+    "--region",
+    "us-west-2",
+    "ec2",
+    "modify-volume",
+    "--volume-id",
+    "vol-0feed281b9c216829",
+    "--size",
+    "240"
+  ],
+  "estimated_extra_storage_usd_per_month": 3.2,
+  "filesystem_command_after_approval_and_fresh_guards": [
+    "sudo",
+    "xfs_growfs",
+    "-d",
+    "/var/lib/libvirt/images/lvms-full-20261116-policy1"
+  ],
+  "filesystem_uuid": "d393b43f-74f5-4258-a062-0ec58abafaf6",
+  "input_sha256": {
+    "case-window-07/cloud-stopped.json": "fec6cbae21744028111bfb5220b6b145cffd1ecd5be6ad996264d9db98fb378d",
+    "case-window-07/stopped-pool-capacity.json": "8e21e9a1a55428a343b493035ee72df6cc1bde8207676c42f688962d4daf5bd5"
+  },
+  "instance_id": "i-05679c215e5176bbb",
+  "iops": 3000,
+  "limits": [
+    "EBS size cannot be reduced in place; recurring storage charge continues while retained",
+    "No disk deletion, disk replacement, new volume, guest image resize, formatting, performance change or threshold relaxation",
+    "Original 200 GiB bindings and all baseline evidence remain immutable; growth is a separate intervention",
+    "Readiness, data/identity proofs, cleanup and the original resource-coverage decision remain outstanding"
+  ],
+  "minimum_free_gib": 40,
+  "observed_free_gib_after_stop": 34.72380828857422,
+  "old_size_gib": 200,
+  "pool_mountpoint": "/var/lib/libvirt/images/lvms-full-20261116-policy1",
+  "price_basis": "AWS Oregon gp3 SKU BB8UJWJ4XPFJB95G, USD0.08/GB-Mo; effective 2026-11-01, published 2026-11-14",
+  "required_execution_order": [
+    "Recheck exact stopped instance, five volume IDs and unchanged original pool geometry; save one-shot intent",
+    "Request only 200-to-240 GiB capacity growth; preserve native cloud response and modification status",
+    "Use a separately bounded host-only window with all six guests off and native timer unchanged",
+    "Identify only the same encrypted whole-disk EBS serial and XFS UUID; reject partitions, unexpected mounts or changed VM files",
+    "Grow only that existing XFS filesystem; record before/after capacity, UUID, volume and VM-file identities",
+    "Park the host or continue only with a separately sealed successor that explicitly validates the approved 240 GiB geometry"
+  ],
+  "schema": "lvms-retained-pool-growth-proposal-v1",
+  "source_sha256": "048c4f40d7d1a393b0a094dd7146d06074959a3246a1fcc3b67e3b62c3042f41",
+  "status": "Awaiting explicit approval",
+  "target_size_gib": 240,
+  "throughput_mib_s": 125,
+  "type": "gp3",
+  "volume_id": "vol-0feed281b9c216829"
+}

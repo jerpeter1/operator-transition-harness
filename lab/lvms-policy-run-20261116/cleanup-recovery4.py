@@ -1,0 +1,48 @@
+"""Bounded cheap HA readiness polling, followed by a full qualified snapshot."""
+from pathlib import Path
+import datetime as dt,json,os,subprocess,time
+os.umask(0o077)
+b=Path('/home/ec2-user/lvms-full-20261116-policy1');w=b/'case-window-04';d=Path(__file__).parent
+window=json.loads((w/'window.json').read_bytes());plan=json.loads((b/'plan.json').read_bytes())
+cutoff=dt.datetime.fromisoformat(window['preparation_cutoff_utc'])-dt.timedelta(minutes=10)
+oc=['oc','--kubeconfig='+str(b/'install/auth/kubeconfig'),'--request-timeout=10s']
+now=lambda:dt.datetime.now(dt.timezone.utc)
+def save(name,value):
+ with (d/name).open('x') as f:json.dump(value,f,indent=2)
+def status(stage,**extra):
+ p=d/'latest.tmp';p.write_text(json.dumps({'at':now().isoformat(),'stage':stage,**extra}));os.replace(p,d/'latest.json')
+def condition(value,kind,wanted):
+ rows=[x for x in value.get('status',{}).get('conditions',[]) if x.get('type')==kind]
+ return len(rows)==1 and rows[0].get('status')==wanted
+try:
+ assert Path('/proc/sys/kernel/random/boot_id').read_text().strip()==window['host_boot_id']
+ save('launch-binding.json',{'at':now().isoformat(),'window_sha256':__import__('hashlib').sha256((w/'window.json').read_bytes()).hexdigest(),'scope':'Read-only readiness polling; full snapshot required; no repair or timing verdict'})
+ attempt=0;full_attempts=0
+ while now()<cutoff:
+  attempt+=1;values={};errors=[]
+  for label,args in [('nodes',['get','nodes','-o','json']),('operators',['get','co','-o','json']),('version',['get','clusterversion','version','-o','json'])]:
+   try:
+    r=subprocess.run(oc+args,capture_output=True,text=True,timeout=15)
+    save(f'poll-{attempt:03d}-{label}.json',{'at':now().isoformat(),'exit':r.returncode,'stdout':r.stdout,'stderr':r.stderr})
+    if r.returncode:errors.append(label);continue
+    values[label]=json.loads(r.stdout)
+   except (subprocess.TimeoutExpired,ValueError) as exc:errors.append(label+':'+type(exc).__name__)
+  nodes=values.get('nodes',{}).get('items',[]);operators=values.get('operators',{}).get('items',[]);version=values.get('version',{})
+  nodes_ok=len(nodes)==3 and {x['metadata']['name'] for x in nodes}=={n['hostname'] for n in plan['nodes']} and all(condition(n,'Ready','True') for n in nodes)
+  operators_ok=bool(operators) and all(condition(x,'Available','True') and condition(x,'Degraded','False') and condition(x,'Progressing','False') for x in operators)
+  version_ok=condition(version,'Available','True') and condition(version,'Failing','False') and condition(version,'Progressing','False')
+  status('Waiting for stable HA prerequisites',attempt=attempt,ready_nodes=sum(condition(n,'Ready','True') for n in nodes),operators_clear=operators_ok,version_clear=version_ok,capture_errors=errors)
+  if not errors and nodes_ok and operators_ok and version_ok:
+   full_attempts+=1;status('Capturing full HA and exact-etcd qualification',attempt=attempt)
+   r=subprocess.run(['python3',str(b/'case-post-v6/lvms_platform_capture.py'),'--state-dir',str(b),'--expected-nodes','3','--phase','lvms-cleanup04-ha','--require-ha'],capture_output=True,text=True,timeout=420)
+   (d/f'full-{full_attempts}.stdout').write_text(r.stdout);(d/f'full-{full_attempts}.stderr').write_text(r.stderr)
+   parsed=json.loads(r.stdout) if r.stdout.strip() else {}
+   if r.returncode==0 and parsed.get('snapshot_prerequisites_pass') is True:
+    result={'exit':0,'observed_utc':now().isoformat(),'platform_receipt':Path(parsed['snapshot']).name+'-qualification.json','cheap_polls':attempt,'full_captures':full_attempts,'timing_verdict':'Not graded'}
+    save('result.json',result);status('Full HA and exact three healthy voters qualified');break
+   assert full_attempts<3,'Three full qualification captures refused; inspect specific preserved failures'
+  time.sleep(min(25,max(0,(cutoff-now()).total_seconds())))
+ else:raise ValueError('HA readiness did not qualify before the protected case-preparation reserve; no timing verdict')
+except Exception as exc:
+ if not (d/'result.json').exists():save('result.json',{'exit':2,'at':now().isoformat(),'reason':str(exc),'timing_verdict':'Not graded'})
+ status('Held for evidence review; no repair')

@@ -1,0 +1,61 @@
+{
+  "await-original-final.py": {
+    "sha256": "1c25247ec0b0bb46819d8969876a4fc9bdbb1d1551838ce7a4606c3b3062573f",
+    "source": "case-window-02/await-original-final-20261116T230455283275Z/worker.py"
+  },
+  "await-two-node-platform.py": {
+    "sha256": "cf00a3f7306284be0d5ee6e25a4d14fcd0e8aac98cc16ae18141a695a655d7b0",
+    "source": "case-window-02/await-prefix2-20261116T225750315530Z/worker.py"
+  },
+  "capture-workload-image-binding.py": {
+    "sha256": "6a46afd3f23e3f07a61efecc1890d00b2dd4af1d86bd3091b337f62f3cbf1724",
+    "source": "Private owner-only run orchestration source; no raw evidence"
+  },
+  "await-resumed-readiness.py": {
+    "sha256": "b97fd00a5f3424a9c6bdd8f95798e9813540563570a533b5880bbe7a062c367d",
+    "source": "Private owner-only run orchestration source; no raw evidence"
+  },
+  "resource-observer.py": {
+    "sha256": "5f07c24adcdb009dd8c775991fd9ba7e2d67b2f74853981422476cd6e8f1a320",
+    "source": "case-window-02/resource-observer-20261116T235118162352Z/worker.py"
+  },
+  "await-ha-convergence.py": {
+    "sha256": "c83b973778687054855152b6aedf767b07c46b99c159ad3e8e7e3d9c2e289bdd",
+    "source": "case-window-02/await-ha-continuation-20261117T000455416957Z/worker.py"
+  },
+  "await-final-audit.py": {
+    "sha256": "a28271e3978e6cb3c61cdb4cb39efbaecf048afb6464b0055192460179bf0fbb",
+    "source": "case-window-02/await-final-audit-v5-20261117T004943736618Z/worker.py"
+  },
+  "await-followon.py": {
+    "sha256": "e7f13d2144098d2e0bb62c1bab73d54fcc3bf2d16df5dd5d2006d61f4fdd2209",
+    "source": "case-window-02/await-followon-v5-20261117T005311365302Z/worker.py"
+  },
+  "park-final-ha.py": {
+    "sha256": "251e21105bf405421da7a4affec26d4c3c881ddca7396e118ed45a305fb12ec2",
+    "source": "case-final-stop-v2/park-final-ha.py",
+    "scope": "Actual host parser qualified read-only; no shutdown yet"
+  },
+  "check-terminal-baseline.py": {
+    "sha256": "4c783a52924ab8dd1c19dff46a6d792aa3f6be533bb019ca5622eba194594173",
+    "source": "case-final-checks-v1/check-terminal-baseline.py",
+    "scope": "Read-only final check source; staged but not executed before original natural finish"
+  },
+  "check-postcase-original-data.py": {
+    "sha256": "c8c352cd7104b7f37ab23d04466b349e7efbd613e034173bd97467de6aec1a33",
+    "source": "case-final-checks-v1/check-postcase-original-data.py",
+    "scope": "Read-only final check source; staged but not executed before original natural finish"
+  },
+  "await-followon-v6.py": {
+    "sha256": "5d778991140158cb1840ff37518f26011ac0c7d63d3b4917cbba344eb9cf82b1",
+    "source": "case-window-02/await-followon-v6-20261117T012927773720Z/worker.py"
+  },
+  "check-parking-original-data-v2.py": {
+    "sha256": "a5fea4a054d94f39a04e8b04a86ee7cd4809fad0df6ef16ad560018e45575930",
+    "source": "case-parking-check-v2/check-parking-original-data-v2.py"
+  },
+  "check-isolated-v5-audit.py": {
+    "sha256": "df4c54ce2317943026b18348187ec748e677bedd7406d8639c7eaa95f5c57290",
+    "source": "Prepared supplemental source only; not yet executed"
+  }
+}

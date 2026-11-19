@@ -1,0 +1,17 @@
+{
+  "schema": "lvms-host-only-input-retrieval-source-review-v2",
+  "review_complete": true,
+  "reviewed_utc": "2026-11-17T07:28:57.478137+00:00",
+  "program_sha256": "b8e6f943e916fdc276dfa7075ed1bf7bd062a4c469d2da702fabe6f7e8cf0566",
+  "prior_review_anchor_sha256": "1fe11a9d66606d6218b2bf128d2afaa12ceb3e57cf92f752155e2e6ce946d488",
+  "scope": "New host-only literal file retrieval after v1 stopped and deadline expired; all six guests off, all three pools unmounted, same5EBS/smallerhost/native4h timer; fixed15m/9mwork/5mSSH/4mcloud budgets",
+  "checks": [
+    "Independent focused v1\u2192v2 diff review",
+    "Transport import after address refresh and exact cached-binding equality assertion",
+    "Distinct v2 directory/review/intent schema",
+    "Prior actual host-only boot recorded separately from Window06 guest epoch",
+    "Outer and three embedded programs compile",
+    "Original guard/copy/stop body preserved"
+  ],
+  "no_compute_started": true
+}

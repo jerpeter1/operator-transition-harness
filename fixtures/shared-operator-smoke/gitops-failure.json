@@ -1,0 +1,6 @@
+{
+  "schema": "gitops-offline-smoke-failure-v1",
+  "workload_before": "Failed",
+  "platform_condition": "Failed",
+  "workload_after": "Passed"
+}

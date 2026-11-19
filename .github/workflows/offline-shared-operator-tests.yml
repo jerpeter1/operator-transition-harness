@@ -1,0 +1,169 @@
+name: Offline shared-operator tests
+
+# Offline-only CI for the shared five-operator transition harness and its
+# read-only adapters. Nothing here may reach a network, cloud API, SSH target,
+# Kubernetes/cluster, libvirt, or subprocess runtime. The test runner makes
+# outbound sockets and name resolution fail for the duration of the unit run,
+# and no dependency installation step exists.
+#
+# The smoke job intentionally reports overall "Failed": it drives the real
+# read-only adapters plus a synthetic GitOps failure adapter to prove that
+# failure/blocked semantics and per-case JUnit reporting are preserved. Its
+# expected shape is asserted below, so a reporting regression still fails CI.
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: offline-shared-operator-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  offline-shared-operator-tests:
+    name: Offline shared-operator tests (Python 3.12)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+      PYTHONHASHSEED: "0"
+      PYTHONUNBUFFERED: "1"
+      ARTIFACT_DIR: ${{ github.workspace }}/artifacts/offline-shared-operator
+    defaults:
+      run:
+        working-directory: lab
+        shell: bash
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Record offline test environment
+        run: |
+          set -euo pipefail
+          python3 -c 'import sys, unittest; assert sys.version_info >= (3, 10), sys.version; print("python", sys.version.split()[0], "unittest ready")'
+          rm -rf "$ARTIFACT_DIR"
+          mkdir -p "$ARTIFACT_DIR"
+          # Record the installed set for audit; it must stay empty because no
+          # dependency installation step exists in this workflow.
+          python3 -m pip freeze --disable-pip-version-check > "$ARTIFACT_DIR/pip-freeze.txt" || true
+          echo "installed packages: $(wc -l < "$ARTIFACT_DIR/pip-freeze.txt")"
+
+      - name: Run offline shared-operator unit tests (fail-fast)
+        run: |
+          set -euo pipefail
+          python3 ../.github/scripts/run_offline_unittest.py \
+            --pattern 'test_shared_operator_*.py' \
+            --pattern 'test_*readonly_adapter*.py' \
+            --pattern 'test_*live_collector*.py' \
+            --require-module test_shared_operator_contract \
+            --require-module test_shared_operator_reporting \
+            --require-module test_shared_operator_smoke \
+            --require-module test_virtualization_readonly_adapter \
+            --require-module test_storage_and_sr_iov_readonly_adapters \
+            --require-module test_gitops_readonly_adapter \
+            --require-module test_shared_operator_live_collector \
+            --require-module test_virt_local_storage_live_collector \
+            --require-module test_shared_operator_live_attempt \
+            --require-module test_shared_operator_audit_gaps \
+            --min-tests 100 \
+            --summary-json "$ARTIFACT_DIR/unittest-summary.json" \
+            2>&1 | tee "$ARTIFACT_DIR/unittest.log"
+
+      - name: Generate deterministic smoke reports
+        run: |
+          set -euo pipefail
+          python3 shared_operator_smoke.py \
+            --output "$ARTIFACT_DIR/smoke-report" \
+            2>&1 | tee "$ARTIFACT_DIR/smoke-summary.json"
+
+      - name: Verify smoke report semantics and hashes
+        run: |
+          set -euo pipefail
+          python3 - "$ARTIFACT_DIR/smoke-report" <<'PY'
+          import hashlib
+          import json
+          import sys
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          import shared_operator_contract as contract
+
+          root = Path(sys.argv[1])
+          result = json.loads((root / "result.json").read_text(encoding="utf-8"))
+          manifest = json.loads((root / "run-manifest.json").read_text(encoding="utf-8"))
+          cases = result["cases"]
+          by_id = {case["case_id"]: case for case in cases}
+
+          # The smoke keeps one injected GitOps failure on purpose; it is a
+          # reporting demonstration, never a live regression verdict.
+          assert len(by_id) == len(cases), "duplicate case ids in smoke result"
+          gitops = by_id["GITOPS-01"]
+          assert gitops["verdict"] == "Failed", gitops["verdict"]
+          assert gitops["diagnostics_outcome"] == "Passed", gitops["diagnostics_outcome"]
+          outcomes = [row["outcome"] for row in gitops["assertions"]]
+          assert "Failed" in outcomes and outcomes[-1] == "Blocked", outcomes
+          assert result["overall"] == "Failed", result["overall"]
+
+          # Every supported operator must be exercised by the offline smoke.
+          covered = {case["operator"] for case in cases}
+          assert covered == contract.OPERATORS, (sorted(covered), sorted(contract.OPERATORS))
+
+          # Summary and JUnit counts must agree with the per-case verdicts.
+          verdicts = [case["verdict"] for case in cases]
+          expected_summary = {
+              "Passed": verdicts.count("Passed"),
+              "Failed": verdicts.count("Failed"),
+              "Blocked": verdicts.count("Blocked"),
+              "Not run": verdicts.count("Not run"),
+              "cleanup_failed": sum(
+                  case["cleanup_outcome"] == "Failed" for case in cases
+              ),
+              "safe_stop_failed": sum(
+                  case["safe_stop_outcome"] == "Failed" for case in cases
+              ),
+          }
+          assert result["summary"] == expected_summary, result["summary"]
+          assert manifest["overall"] == result["overall"], manifest["overall"]
+
+          for name, artifact in manifest["artifacts"].items():
+              path = root / artifact["path"]
+              assert path.is_file(), f"missing artifact {name}: {path}"
+              digest = hashlib.sha256(path.read_bytes()).hexdigest()
+              assert digest == artifact["sha256"], f"hash mismatch for {name}"
+
+          junit = ET.parse(root / "junit.xml").getroot()
+          assert int(junit.get("tests", -1)) == len(cases), junit.get("tests")
+          assert int(junit.get("failures", -1)) == verdicts.count("Failed")
+          assert int(junit.get("errors", -1)) == 0
+          assert int(junit.get("skipped", -1)) == (
+              verdicts.count("Blocked") + verdicts.count("Not run")
+          )
+          print(
+              f"smoke report verified: cases={len(cases)} "
+              f"operators={sorted(covered)} overall={result['overall']} "
+              f"result_sha256={manifest['result_sha256']}"
+          )
+          PY
+
+      - name: Upload deterministic smoke reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: offline-shared-operator-smoke-${{ github.run_id }}-${{ github.run_attempt }}
+          path: artifacts/offline-shared-operator
+          retention-days: 14
+          if-no-files-found: warn
