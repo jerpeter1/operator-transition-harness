@@ -9,6 +9,15 @@ from typing import Any, Mapping
 SCHEMA = "gitops-offline-smoke-failure-v1"
 
 
+def _unique_object(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError(f"duplicate JSON key: {key}")
+        result[key] = value
+    return result
+
+
 def failure_record(
     operator: Mapping[str, Any], snapshot: Mapping[str, bytes]
 ) -> dict[str, str]:
@@ -17,9 +26,14 @@ def failure_record(
         raw = snapshot.get(reference["path"])
         if raw is None:
             raise ValueError(f"GitOps smoke input is missing: {reference['path']}")
-        record = json.loads(raw)
+        try:
+            record = json.loads(raw, object_pairs_hook=_unique_object)
+        except (UnicodeError, json.JSONDecodeError) as exc:
+            raise ValueError(f"GitOps smoke input is not valid JSON ({reference['path']}): {exc}")
         if record.get("schema") == SCHEMA:
             matches.append(record)
+    if len(operator["inputs"]) != 1:
+        raise ValueError("GitOps smoke operator must bind exactly one input")
     if len(matches) != 1:
         raise ValueError("GitOps smoke operator must bind exactly one failure fixture")
     record = matches[0]

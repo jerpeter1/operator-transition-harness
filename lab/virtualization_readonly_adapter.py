@@ -148,6 +148,8 @@ def load_record(operator: Mapping[str, Any], snapshot: Mapping[str, bytes]) -> d
             _fail(f"Virtualization input is not valid JSON ({path}): {exc}")
         if isinstance(record, dict) and record.get("schema") == SCHEMA:
             matches.append(record)
+    if len(operator["inputs"]) != 1:
+        _fail(f"{operator.get('case_id', 'operator')} must bind exactly one input")
     if len(matches) != 1:
         _fail(f"Virtualization operator must bind exactly one {SCHEMA} input")
     return validate_record(matches[0])

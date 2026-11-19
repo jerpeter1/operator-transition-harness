@@ -90,3 +90,27 @@ Commands:
 Completion of this contract is not runtime authorization. Hardware availability,
 disjoint storage ownership, explicit user approval, and a bounded runtime window
 remain prerequisites for any later live run.
+
+## Follow-on — completed November 19, 2026
+
+The next three milestones after this contract slice have been delivered in the
+same branch without live runtime:
+
+- **Virtualization adapter + reporting + smoke** — `lab/virtualization_readonly_adapter.py`,
+  `lab/shared_operator_reporting.py`, `lab/shared_operator_smoke.py` (two-operator smoke, 1 Passed/1 Failed)
+- **Five-operator offline harness** — `lab/storage_readonly_adapter.py`,
+  `lab/sr_iov_readonly_adapter.py`, `lab/gitops_readonly_adapter.py` (real),
+  updated smoke exercising all five operators (3 Passed/1 Failed/1 Blocked), and
+  `lab/shared_operator_live_collector.py` as a reusable read-only snapshot-to-fixture helper
+- **Docs and CI** — `docs/shared-operator-virtualization-reporting-smoke-20261119.md`
+  updated to the five-operator result (111/111 relevant suites, Result SHA-256
+  `c52e0032778b451842c327e0b279a742f40345d65b3ed30c1e9916c92763737d`)
+
+Combined relevant offline suites now pass **111/111** including the 63-test
+offline shared-operator shard and the preserved LVMS offline rehearsal,
+resource-gap, mirror, and evidence-chain suites. See the updated smoke report
+for the current verification commands. No live run was authorized or performed.
+
+The original 16-test contract slice remains unchanged; this note records its
+continuation, not a replacement. Completion of the contract does not authorize
+runtime.

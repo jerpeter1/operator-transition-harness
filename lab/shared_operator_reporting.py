@@ -132,13 +132,26 @@ def validate_result(result: Any) -> dict[str, Any]:
             cleanup_failed += 1
 
     summary = _object(value["summary"], "summary")
-    _exact_keys(summary, {*counts, "cleanup_failed"}, "summary")
+    # Accept both legacy (cleanup_failed only) and hardened (with safe_stop_failed) manifests.
+    allowed_keys = {*counts, "cleanup_failed", "safe_stop_failed"}
+    if set(summary) not in ({*counts, "cleanup_failed"}, allowed_keys):
+        _exact_keys(summary, {*counts, "cleanup_failed"}, "summary")
     for outcome, count in counts.items():
         if type(summary[outcome]) is not int or summary[outcome] != count:
             _fail(f"summary {outcome} does not match the cases")
     if type(summary["cleanup_failed"]) is not int or summary["cleanup_failed"] != cleanup_failed:
         _fail("summary cleanup_failed does not match the cases")
-    if cleanup_failed or counts["Failed"]:
+    # safe_stop_failed is optional for backward compat but must match if present
+    if "safe_stop_failed" in summary:
+        safe_stop_failed = sum(1 for case in cases if case["safe_stop_outcome"] == "Failed")
+        if type(summary["safe_stop_failed"]) is not int or summary["safe_stop_failed"] != safe_stop_failed:
+            _fail("summary safe_stop_failed does not match the cases")
+        # overall must also reflect safe_stop failures
+        if safe_stop_failed and value["overall"] != "Failed":
+            _fail("overall verdict does not match the cases")
+
+    safe_stop_failed = sum(1 for case in cases if case["safe_stop_outcome"] == "Failed")
+    if cleanup_failed or safe_stop_failed or counts["Failed"]:
         expected_overall = "Failed"
     elif counts["Blocked"]:
         expected_overall = "Blocked"
@@ -165,6 +178,10 @@ def result_sha256(result: Mapping[str, Any]) -> str:
 def _failure_text(case: Mapping[str, Any]) -> str:
     failed = [item["id"] for item in case["assertions"] if item["outcome"] == "Failed"]
     parts = [f"failed_assertions={failed}"]
+    if case.get("safe_stop_outcome") == "Failed":
+        parts.append("safe_stop_failed=True")
+    if case.get("cleanup_outcome") == "Failed":
+        parts.append("cleanup_failed=True")
     if "reason" in case:
         parts.append(f"reason={case['reason']}")
     return "\n".join(parts)
@@ -304,7 +321,7 @@ def write_reports(
             "sha256": hashlib.sha256(attempt_manifest).hexdigest(),
         }
     paths = {"result.json", "junit.xml"}
-    for role, artifact in (extra_artifacts or {}).items():
+    for role, artifact in sorted((extra_artifacts or {}).items()):
         if not isinstance(role, str) or not role:
             _fail("extra artifact role must be a nonempty string")
         value = _object(artifact, f"extra artifact {role}")

@@ -508,6 +508,13 @@ def _run_one_case(
         except Exception:
             cleanup_outcome = "Failed"
 
+    # Safe-stop or cleanup failure is never a silent pass: a case that
+    # otherwise looked Passed/Blocked but failed to stop or clean up must
+    # be reported as Failed so overall and evidence cannot hide it.
+    if verdict in {"Passed", "Blocked"} and (safe_stop_outcome == "Failed" or cleanup_outcome == "Failed"):
+        verdict = "Failed"
+        workload_failed = True
+
     evidence_completeness = (
         "Unknown" if unknown_evidence or diagnostics_outcome == "Failed" else "Complete"
     )
@@ -572,11 +579,14 @@ def run_attempt(
 
     counts = {outcome: 0 for outcome in ("Passed", "Failed", "Blocked", "Not run")}
     cleanup_failed = 0
+    safe_stop_failed = 0
     for case in cases:
         counts[case["verdict"]] += 1
         if case["cleanup_outcome"] == "Failed":
             cleanup_failed += 1
-    if counts["Failed"] or cleanup_failed:
+        if case["safe_stop_outcome"] == "Failed":
+            safe_stop_failed += 1
+    if counts["Failed"] or cleanup_failed or safe_stop_failed:
         overall = "Failed"
     elif counts["Blocked"]:
         overall = "Blocked"
@@ -593,7 +603,7 @@ def run_attempt(
         "attempt_digest": config.digest,
         "cases": cases,
         "overall": overall,
-        "summary": {**counts, "cleanup_failed": cleanup_failed},
+        "summary": {**counts, "cleanup_failed": cleanup_failed, "safe_stop_failed": safe_stop_failed},
     }
     evidence_sink and evidence_sink({
         "event": "attempt_finished", "attempt_id": config.attempt_id,

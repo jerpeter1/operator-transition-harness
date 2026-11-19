@@ -66,7 +66,7 @@ def _result():
             ),
         ],
         "overall": "Failed",
-        "summary": {"Passed": 1, "Failed": 1, "Blocked": 0, "Not run": 1, "cleanup_failed": 0},
+        "summary": {"Passed": 1, "Failed": 1, "Blocked": 0, "Not run": 1, "cleanup_failed": 0, "safe_stop_failed": 0},
     }
 
 
