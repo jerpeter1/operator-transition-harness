@@ -290,9 +290,10 @@ class OfflineGuardTests(unittest.TestCase):
         # The guard is enforced in .github/scripts/run_offline_unittest.py,
         # but we verify files don't import forbidden modules
         import ast, pathlib
+        lab_dir = pathlib.Path(__file__).resolve().parent
         forbidden = {"socket","subprocess","requests","urllib","http.client","kubernetes","boto3","paramiko"}
-        for fname in ["shared_operator_contract.py","shared_operator_reporting.py","shared_operator_live_collector.py","shared_operator_smoke.py","storage_readonly_adapter.py","sr_iov_readonly_adapter.py","gitops_readonly_adapter.py","virtualization_readonly_adapter.py"]:
-            src = pathlib.Path(f"lab/{fname}").read_text()
+        for fname in ["shared_operator_contract.py","shared_operator_reporting.py","shared_operator_live_collector.py","shared_operator_live_attempt.py","shared_operator_smoke.py","storage_readonly_adapter.py","sr_iov_readonly_adapter.py","gitops_readonly_adapter.py","virtualization_readonly_adapter.py"]:
+            src = (lab_dir / fname).read_text(encoding="utf-8")
             tree = ast.parse(src)
             for node in ast.walk(tree):
                 if isinstance(node, ast.Import):

@@ -287,8 +287,17 @@ class LiveCollectorRealEvidenceTests(unittest.TestCase):
             self.assertEqual(next(a for a in obs["assertions"] if a["id"] == "volume_data_integrity")["outcome"], "Failed")
 
     def test_live_file_integration_when_available(self):
-        live_snap = Path("/Volumes/Projects/Layered Operators Topology Testing/lab/private/shared-operator-live-20261119/live-cluster-resource-snapshot-v2.json")
-        live_cont = Path("/Volumes/Projects/Layered Operators Topology Testing/lab/private/shared-operator-live-20261119/lvms-continuity-data-read-result.json")
+        # Preserved live evidence is gitignored and may live either beside the
+        # checkout or at the project root above it.  Absent evidence skips.
+        checkout_root = Path(__file__).resolve().parents[1]
+        candidates = (
+            checkout_root / "lab" / "private" / "shared-operator-live-20261119",
+            checkout_root.parent / "lab" / "private" / "shared-operator-live-20261119",
+            checkout_root.parent.parent / "lab" / "private" / "shared-operator-live-20261119",
+        )
+        live_dir = next((c for c in candidates if c.is_dir()), candidates[0])
+        live_snap = live_dir / "live-cluster-resource-snapshot-v2.json"
+        live_cont = live_dir / "lvms-continuity-data-read-result.json"
         if not live_snap.is_file() or not live_cont.is_file():
             self.skipTest("live snapshot not present on this host")
         summary = collector.collect_from_live_snapshot(live_snap, live_cont)

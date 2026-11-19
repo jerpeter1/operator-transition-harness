@@ -53,20 +53,30 @@ def disable_network() -> None:
     subprocess.check_call = _refuse_subprocess  # type: ignore
     subprocess.check_output = _refuse_subprocess  # type: ignore
     os.system = _refuse_subprocess  # type: ignore
+    os.popen = _refuse_subprocess  # type: ignore
 
 
 def _discover(suite_dir: Path, patterns: list[str]) -> unittest.TestSuite:
+    """Discover tests once per unique test id.
+
+    Patterns are allowed to overlap (for example ``test_shared_operator_*.py``
+    and ``test_*live_collector*.py`` both match the live-collector suite).
+    Adding the same test twice would inflate counts and silently rerun tests,
+    so deduplicate by the stable unittest id and keep a deterministic order.
+    """
+
     loader = unittest.TestLoader()
-    suite = unittest.TestSuite()
+    discovered: dict[str, unittest.TestCase] = {}
     for pattern in patterns:
-        suite.addTests(
+        for test in _iter_tests(
             loader.discover(
                 start_dir=str(suite_dir),
                 pattern=pattern,
                 top_level_dir=str(suite_dir),
             )
-        )
-    return suite
+        ):
+            discovered.setdefault(test.id(), test)
+    return unittest.TestSuite(discovered[test_id] for test_id in sorted(discovered))
 
 
 def _iter_tests(suite: unittest.TestSuite):
@@ -107,6 +117,12 @@ def main(argv: list[str] | None = None) -> int:
         help="directory prepended to sys.path (default: <repo>/lab)",
     )
     parser.add_argument(
+        "--min-tests",
+        type=int,
+        default=0,
+        help="fail if fewer than this many unique tests are discovered",
+    )
+    parser.add_argument(
         "--summary-json",
         type=Path,
         default=None,
@@ -134,6 +150,13 @@ def main(argv: list[str] | None = None) -> int:
     if args.pattern:
         suite = _discover(suite_dir, args.pattern)
         ids = _test_ids(suite)
+        if not ids:
+            raise SystemExit(f"no tests discovered by patterns {args.pattern}")
+        if len(ids) < args.min_tests:
+            raise SystemExit(
+                f"discovered {len(ids)} unique tests but --min-tests is "
+                f"{args.min_tests}; test selection shrank unexpectedly"
+            )
         for module in args.require_module:
             if not any(test_id.startswith(f"{module}.") for test_id in ids):
                 raise SystemExit(
@@ -146,6 +169,10 @@ def main(argv: list[str] | None = None) -> int:
     else:
         suite = unittest.TestLoader().loadTestsFromNames(args.modules)
         ids = _test_ids(suite)
+        if len(ids) < args.min_tests:
+            raise SystemExit(
+                f"loaded {len(ids)} tests but --min-tests is {args.min_tests}"
+            )
 
     result = unittest.TextTestRunner(
         verbosity=2, failfast=args.failfast
@@ -163,12 +190,14 @@ def main(argv: list[str] | None = None) -> int:
             "offline_only": True,
             "failfast": bool(args.failfast),
             "patterns": args.pattern,
+            "discovered": len(ids),
             "tests": result.testsRun,
             "test_ids": ids,
             "failures": len(result.failures),
             "errors": len(result.errors),
             "skipped": len(result.skipped),
             "failed_tests": sorted(failed),
+            "not_run_after_failfast": max(len(ids) - result.testsRun, 0),
             "successful": result.wasSuccessful(),
         }
         args.summary_json.parent.mkdir(parents=True, exist_ok=True)

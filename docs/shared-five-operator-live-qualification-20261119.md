@@ -108,7 +108,7 @@ The integrated source adds:
 Verification:
 
 - Combined relevant offline suites: **141/141 passed**.
-- Offline CI shard: **118/118 passed**.
+- Offline CI shard: **89 unique tests selected** across 9 modules (88 executed and passed locally; the gitignored live-evidence integration test skips on hosts without preserved evidence, as on GitHub-hosted runners). Overlapping discovery patterns are deduplicated, and `--min-tests` fails the job if selection shrinks.
 - Live presence-driven attempt: **Blocked by absent SR-IOV and three Not-run operators**, with LVMS Passed.
 
 ## Limitations
