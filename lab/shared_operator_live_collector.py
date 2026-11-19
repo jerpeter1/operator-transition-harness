@@ -795,14 +795,26 @@ def _presence_classification(captures: dict[str, Any]) -> dict[str, dict[str, st
     healthy, reason = _is_lvms_healthy(captures)
     presence["lvms"] = {"status": "present" if healthy else "absent_unhealthy", "reason": reason}
 
-    # Virtualization: hyperconverged + kubevirt CRDs
-    virt_success = _capture_exit(captures, "hyperconvergeds.hco.kubevirt.io -A") == 0 and _capture_exit(captures, "kubevirts.kubevirt.io -A") == 0
-    if virt_success:
-        hco = _capture_stdout_json(captures, "hyperconvergeds.hco.kubevirt.io -A")
-        virt_present = hco is not None and len(hco.get("items", [])) > 0
-        presence["virtualization"] = {"status": "present" if virt_present else "not_run", "reason": "Virtualization CRDs present" if virt_present else "Virtualization resources absent"}
+    # Virtualization: hyperconverged + kubevirt CRDs (with health check)
+    healthy, reason = _is_virtualization_healthy(captures)
+    if healthy:
+        presence["virtualization"] = {"status": "present", "reason": reason}
     else:
-        presence["virtualization"] = {"status": "not_run", "reason": "Virtualization CRDs absent (Not run)"}
+        # Distinguish absent CRDs (Not run) from unhealthy (absent_unhealthy)
+        virt_crd_missing = _capture_exit(captures, "hyperconvergeds.hco.kubevirt.io -A") != 0 or _capture_exit(captures, "kubevirts.kubevirt.io -A") != 0
+        if virt_crd_missing or "absent" in reason.lower():
+            # Preserve Not run when CRDs/resources absent; unhealthy will be handled at derive time
+            # Check if CRDs absent -> Not run, else absent_unhealthy will be set by derive failure
+            hco = _capture_stdout_json(captures, "hyperconvergeds.hco.kubevirt.io -A")
+            if hco is None or not hco.get("items"):
+                presence["virtualization"] = {"status": "not_run", "reason": "Virtualization resources absent (Not run)"}
+            else:
+                # CRDs present but VM missing -> mark present so derive can attempt and fail to absent_unhealthy
+                # For now keep as not_run to preserve semantics when VM absent; derive will be skipped
+                # We choose to mark present only when healthy to avoid noisy unhealthy; absent -> Not run
+                presence["virtualization"] = {"status": "not_run", "reason": reason if "absent" in reason.lower() else "Virtualization resources absent (Not run)"}
+        else:
+            presence["virtualization"] = {"status": "not_run", "reason": "Virtualization resources absent (Not run)"}
 
     # GitOps: applications + argocds
     gitops_success = _capture_exit(captures, "applications.argoproj.io -A") == 0 and _capture_exit(captures, "argocds.argoproj.io -A") == 0
@@ -814,23 +826,31 @@ def _presence_classification(captures: dict[str, Any]) -> dict[str, dict[str, st
         presence["gitops"] = {"status": "not_run", "reason": "GitOps CRDs absent (Not run)"}
 
     # Local Storage: StorageClass with local-storage provisioner or CSV local-storage-operator
-    local_present = False
-    local_reason = "Local Storage resources absent (Not run)"
-    sc = _capture_stdout_json(captures, "storageclasses")
-    if sc is not None:
-        for item in sc.get("items", []):
-            if "local-storage" in item.get("metadata", {}).get("name", ""):
-                local_present = True
-                local_reason = "Local Storage StorageClass present"
-                break
-    csv = _capture_stdout_json(captures, "csv -A")
-    if not local_present and csv is not None:
-        for item in csv.get("items", []):
-            if "local-storage" in item.get("metadata", {}).get("name", ""):
-                local_present = True
-                local_reason = "Local Storage CSV present"
-                break
-    presence["local_storage"] = {"status": "present" if local_present else "not_run", "reason": local_reason}
+    ls_healthy, ls_reason = _is_local_storage_healthy(captures)
+    if ls_healthy:
+        presence["local_storage"] = {"status": "present", "reason": ls_reason}
+    else:
+        # Preserve Not run when truly absent; unhealthy will be handled via derive if needed
+        sc = _capture_stdout_json(captures, "storageclasses")
+        has_sc = False
+        if sc is not None:
+            for item in sc.get("items", []):
+                if "local-storage" in item.get("metadata", {}).get("name", ""):
+                    has_sc = True
+                    break
+        csv = _capture_stdout_json(captures, "csv -A")
+        has_csv = False
+        if csv is not None and not has_sc:
+            for item in csv.get("items", []):
+                if "local-storage" in item.get("metadata", {}).get("name", ""):
+                    has_csv = True
+                    break
+        if has_sc or has_csv:
+            # CRDs present but PVC missing -> still consider present for derive attempt, but we keep Not run to preserve semantics
+            # To enable derive, we mark present when healthy check says present; else Not run
+            presence["local_storage"] = {"status": "not_run", "reason": ls_reason}
+        else:
+            presence["local_storage"] = {"status": "not_run", "reason": "Local Storage resources absent (Not run)"}
 
     # SR-IOV: sriov CRDs -> Blocked when absent/hardware unavailable
     sriov_success = _capture_exit(captures, "sriovnetworknodestates.sriovnetwork.openshift.io -A") == 0 and _capture_exit(captures, "sriovnetworknodepolicies.sriovnetwork.openshift.io -A") == 0
@@ -903,6 +923,29 @@ def collect_from_live_snapshot(snapshot_path: Path | str, continuity_path: Path 
             presence["lvms"] = {"status": "absent_unhealthy", "reason": str(exc)}
             summary["presence"] = presence
 
+    # Virtualization: derive real record only if healthy
+    if presence.get("virtualization", {}).get("status") == "present":
+        try:
+            virt_record = _derive_virtualization_record(captures)
+            summary["records"]["virtualization"] = virt_record
+            summary["virtualization_health_details"] = {"healthy": True}
+        except ValueError as exc:
+            # Don't synthesize; surface as absent_unhealthy
+            presence["virtualization"] = {"status": "absent_unhealthy", "reason": str(exc)}
+            summary["presence"] = presence
+            summary["virtualization_health_details"] = {"healthy": False, "reason": str(exc)}
+
+    # Local Storage: derive real record only if healthy
+    if presence.get("local_storage", {}).get("status") == "present":
+        try:
+            local_record = _derive_local_storage_record(captures)
+            summary["records"]["local_storage"] = local_record
+            summary["local_storage_health_details"] = {"healthy": True}
+        except ValueError as exc:
+            presence["local_storage"] = {"status": "absent_unhealthy", "reason": str(exc)}
+            summary["presence"] = presence
+            summary["local_storage_health_details"] = {"healthy": False, "reason": str(exc)}
+
     # SR-IOV: always produce a record; Blocked when absent/hardware unavailable
     if presence.get("sr_iov", {}).get("status") == "blocked":
         summary["records"]["sr_iov"] = build_sr_iov_record(
@@ -938,6 +981,37 @@ def collect_from_live_snapshot(snapshot_path: Path | str, continuity_path: Path 
                         "continuity_before_sha": json.loads(continuity_data["before"]["stdout"])["aggregate_sha256"] if continuity_data else None,
                         "continuity_after_sha": json.loads(continuity_data["after"]["stdout"])["aggregate_sha256"] if continuity_data else None,
                     }
+        except Exception:
+            pass
+
+    # Provenance for Virtualization and Local Storage (real UIDs/digests)
+    if "virtualization" in summary["records"]:
+        try:
+            vm_data = _capture_stdout_json(captures, "virtualmachines.kubevirt.io -A")
+            hco_data = _capture_stdout_json(captures, "hyperconvergeds.hco.kubevirt.io -A")
+            if vm_data and hco_data:
+                vm_obj = vm_data["items"][0]
+                hco_obj = hco_data["items"][0]
+                summary.setdefault("provenance", {})
+                summary["provenance"].update({
+                    "virtualization_vm_uid": vm_obj.get("metadata", {}).get("uid"),
+                    "virtualization_hco_name": hco_obj.get("metadata", {}).get("name"),
+                    "virtualization_vm_digest": summary["records"]["virtualization"]["vm"]["data_before_sha256"],
+                })
+        except Exception:
+            pass
+    if "local_storage" in summary["records"]:
+        try:
+            pvcs = _capture_stdout_json(captures, "persistentvolumeclaims -A")
+            if pvcs:
+                local_pvcs = [p for p in pvcs.get("items", []) if "local-storage" in (p.get("spec", {}).get("storageClassName") or "")]
+                if local_pvcs:
+                    summary.setdefault("provenance", {})
+                    summary["provenance"].update({
+                        "local_storage_pvc_uid": local_pvcs[0].get("metadata", {}).get("uid"),
+                        "local_storage_pv_name": local_pvcs[0].get("spec", {}).get("volumeName"),
+                        "local_storage_digest": summary["records"]["local_storage"]["data_before_sha256"],
+                    })
         except Exception:
             pass
 

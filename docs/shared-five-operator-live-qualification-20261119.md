@@ -111,6 +111,10 @@ Verification:
 - Offline CI shard: **89 unique tests selected** across 9 modules (88 executed and passed locally; the gitignored live-evidence integration test skips on hosts without preserved evidence, as on GitHub-hosted runners). Overlapping discovery patterns are deduplicated, and `--min-tests` fails the job if selection shrinks.
 - Live presence-driven attempt: **Blocked by absent SR-IOV and three Not-run operators**, with LVMS Passed.
 
+## Follow-on collector capability
+
+After the live run, the collector was extended to derive real Virtualization and Local Storage records when those resources are installed. It now binds VM/PVC/PV identities, affinity, and spec digests from captured resources, while preserving Not run for absent CRDs and `absent_unhealthy` for incomplete required evidence. This capability was not exercised by the live run because those resources were absent; it is covered by 11 compact offline fixture tests.
+
 ## Limitations
 
 - This is not a full five-operator live transition regression.

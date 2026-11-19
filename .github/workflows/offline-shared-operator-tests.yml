@@ -76,9 +76,10 @@ jobs:
             --require-module test_storage_and_sr_iov_readonly_adapters \
             --require-module test_gitops_readonly_adapter \
             --require-module test_shared_operator_live_collector \
+            --require-module test_virt_local_storage_live_collector \
             --require-module test_shared_operator_live_attempt \
             --require-module test_shared_operator_audit_gaps \
-            --min-tests 89 \
+            --min-tests 100 \
             --summary-json "$ARTIFACT_DIR/unittest-summary.json" \
             2>&1 | tee "$ARTIFACT_DIR/unittest.log"
 
