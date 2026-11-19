@@ -19,9 +19,11 @@ class AttemptConfigTests(unittest.TestCase):
         return {"path": name, "sha256": uut.sha256(raw)}
 
     def _operator(self, root: Path, case_id: str, operator: str):
+        source = self._write(root, f"{operator}-adapter.py", b"# adapter\n")
         return {
             "case_id": case_id,
             "operator": operator,
+            "source": source,
             "hooks": {
                 "observe": f"observe_{operator}",
                 "diagnose": f"diagnose_{operator}",
@@ -185,9 +187,11 @@ class SharedControllerTests(unittest.TestCase):
         source = write("controller.py", b"# shared controller\n")
 
         def operator(case_id: str, name: str):
+            source = write(f"{name}-adapter.py", b"# adapter\n")
             return {
                 "case_id": case_id,
                 "operator": name,
+                "source": source,
                 "hooks": {
                     "observe": f"observe_{name}",
                     "diagnose": f"diagnose_{name}",
@@ -235,7 +239,11 @@ class SharedControllerTests(unittest.TestCase):
         calls = []
         return {
             "observe": observe or (lambda c, o, s: {
-                "assertions": [{"id": "virt_heartbeat", "scope": "workload", "outcome": "Passed"}]
+                "assertions": [
+                    {"id": "workload_before", "scope": "workload", "outcome": "Passed"},
+                    {"id": "platform_condition", "scope": "platform", "outcome": "Passed"},
+                    {"id": "workload_after", "scope": "workload", "outcome": "Passed"},
+                ]
             }),
             "diagnose": lambda c, o, s: (calls.append("diagnose"), "Passed")[1],
             "safe_stop": lambda c, o, s: (calls.append("safe_stop"), "Passed")[1],
@@ -265,7 +273,7 @@ class SharedControllerTests(unittest.TestCase):
             ["Failed", "Failed", "Blocked"],
         )
         self.assertEqual(by_case["VIRT-01"]["verdict"], "Passed")
-        self.assertEqual(by_case["VIRT-01"]["platform_condition"], "Not checked")
+        self.assertEqual(by_case["VIRT-01"]["platform_condition"], "Passed")
         self.assertEqual(result["summary"]["Not run"], 3)
         self.assertEqual(result["overall"], "Failed")
 
@@ -283,7 +291,9 @@ class SharedControllerTests(unittest.TestCase):
         config = self._load_config()
         def observe(config, operator, snapshot):
             return {"assertions": [
-                {"id": "workload_failure", "scope": "workload", "outcome": "Failed"}
+                {"id": "workload_before", "scope": "workload", "outcome": "Failed"},
+                {"id": "platform_condition", "scope": "platform", "outcome": "Passed"},
+                {"id": "workload_after", "scope": "workload", "outcome": "Passed"},
             ]}
         hooks, calls = self._hooks(observe=observe)
         result = uut.run_attempt(config, {"gitops": hooks})
@@ -297,7 +307,9 @@ class SharedControllerTests(unittest.TestCase):
         config = self._load_config()
         def observe(config, operator, snapshot):
             return {"assertions": [
-                {"id": "workload_failure", "scope": "workload", "outcome": "Failed"}
+                {"id": "workload_before", "scope": "workload", "outcome": "Failed"},
+                {"id": "platform_condition", "scope": "platform", "outcome": "Passed"},
+                {"id": "workload_after", "scope": "workload", "outcome": "Passed"},
             ]}
         def failing_cleanup(config, operator, snapshot):
             raise RuntimeError("cleanup failed")
@@ -313,7 +325,9 @@ class SharedControllerTests(unittest.TestCase):
         config = self._load_config()
         def observe(config, operator, snapshot):
             return {"assertions": [
-                {"id": "missing_sample", "scope": "workload", "outcome": "Unknown"}
+                {"id": "workload_before", "scope": "workload", "outcome": "Unknown"},
+                {"id": "platform_condition", "scope": "platform", "outcome": "Passed"},
+                {"id": "workload_after", "scope": "workload", "outcome": "Passed"},
             ]}
         hooks, _ = self._hooks(observe=observe)
         result = uut.run_attempt(config, {"gitops": hooks})
@@ -321,6 +335,18 @@ class SharedControllerTests(unittest.TestCase):
         self.assertEqual(case["verdict"], "Blocked")
         self.assertEqual(case["evidence_completeness"], "Unknown")
         self.assertEqual(case["assertions"][0]["outcome"], "Unknown")
+
+    def test_observation_cannot_invent_or_omit_assertions(self):
+        config = self._load_config()
+        def observe(config, operator, snapshot):
+            return {"assertions": [
+                {"id": "unexpected", "scope": "workload", "outcome": "Passed"}
+            ]}
+        hooks, _ = self._hooks(observe=observe)
+        result = uut.run_attempt(config, {"gitops": hooks})
+        case = result["cases"][0]
+        self.assertEqual(case["verdict"], "Blocked")
+        self.assertIn("assertion bindings mismatch", case["reason"])
 
     def test_invalid_observation_blocks_case(self):
         config = self._load_config()

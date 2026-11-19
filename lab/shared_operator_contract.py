@@ -41,7 +41,7 @@ _RELATIVE_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._/-]*\Z")
 _TOP_KEYS = {"schema", "mode", "identity", "controller", "operators", "limits", "authorization"}
 _IDENTITY_KEYS = {"harness", "run_id", "attempt_id", "controller_revision"}
 _CONTROLLER_KEYS = {"name", "source"}
-_OPERATOR_KEYS = {"case_id", "operator", "hooks", "inputs", "assertions"}
+_OPERATOR_KEYS = {"case_id", "operator", "hooks", "source", "inputs", "assertions"}
 _HOOK_KEYS = HOOK_NAMES
 _LIMIT_KEYS = {
     "deadline_seconds", "operation_timeout_seconds", "safe_stop_reserve_seconds",
@@ -199,6 +199,10 @@ def _validate_raw(config: Any) -> tuple[tuple[tuple[str, str], ...], dict[str, A
         case_ids.add(case_id)
         if operator["operator"] not in OPERATORS:
             _fail(f"{label} operator is not one of the five supported operators")
+        adapter_path, adapter_digest = _validate_reference(
+            operator["source"], f"{label} adapter source"
+        )
+        refs.append((adapter_path, adapter_digest))
 
         hooks = _require_object(operator["hooks"], f"{label} hooks")
         _exact_keys(hooks, _HOOK_KEYS, f"{label} hooks")
@@ -425,7 +429,20 @@ def _run_one_case(
         observation = _validate_observation(
             hooks["observe"](config, operator, config.snapshot)
         )
+        declared = [
+            (item["id"], item["scope"]) for item in operator["assertions"]
+        ]
+        observed = [
+            (item["id"], item["scope"]) for item in observation["assertions"]
+        ]
+        if observed != declared:
+            missing = [item for item in declared if item not in observed]
+            extra = [item for item in observed if item not in declared]
+            raise ValueError(
+                f"observation assertion bindings mismatch (missing={missing}, extra={extra})"
+            )
     except Exception as exc:
+        observation = None
         observation_error = f"observation failed: {exc}"
 
     platform_failed = observation is None

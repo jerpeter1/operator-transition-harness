@@ -21,7 +21,7 @@ Every attempt uses `operator-transition-attempt-v1` and the common
 
 - a unique run and attempt identity;
 - the controller source SHA-256;
-- every operator case, hook name, input reference, and assertion;
+- every operator case, adapter source, hook name, input reference, and assertion;
 - operation, safe-stop, diagnostic, and deadline reserves;
 - explicit offline/live mode and authorization receipts.
 
