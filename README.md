@@ -125,6 +125,14 @@ failed, assisted, interrupted and unknown evidence separately from passing
 observations. Local tests validate the harness; they do not prove live operator
 qualification.
 
+The first shared five-operator contract slice is implemented in
+[shared_operator_contract.py](lab/shared_operator_contract.py). It uses one
+immutable per-attempt configuration and one common controller-facing hook
+interface for GitOps, LVMS, Virtualization, Local Storage, and SR-IOV. The
+[contract report](docs/shared-five-operator-contract-20261119.md) records the
+offline-only result semantics and verification; it does not authorize a live
+smoke run.
+
 LVMS qualification is complete within its documented exploratory scope, with a user-directed unavailable-evidence disposition. The supported LVMS-01 and LVMS-02 results and the accepted 5,409.407-second resource gap are preserved. The reported LVMS-03 cleanup, post-checks, and graceful shutdown are bound to transport-log hash claims, but the final Window15–Window18 receipt bodies are absent from the local mirror and are formally recorded as unavailable. The current evidence chain has integrity **PASS**, completeness **COMPLETE_WITH_UNAVAILABLE_EVIDENCE**, gap accounting **PASS**, qualification reproducibility **UNVERIFIABLE**, live state **NOT_CHECKED**, and runtime authorization **false**. The [qualified completion report](docs/lvms-qualification-completion-20261118.md), [offline rehearsal](docs/lvms-offline-rehearsal-20261118.md), and [evidence-chain validation](docs/lvms-evidence-chain-validation-20261118.md) record the exact scope and limitations.
 
 The fixture predeclares a run-bound Node admission label so added disks can be
