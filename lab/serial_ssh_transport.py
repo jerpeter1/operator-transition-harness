@@ -97,6 +97,20 @@ def _write_log(record: dict) -> None:
         os.fsync(stream.fileno())
 
 
+def _normalise_output(value: str | bytes | None) -> str:
+    """Normalize captured output without retaining it in transport logs."""
+    if value is None:
+        return ""
+    if isinstance(value, bytes):
+        return value.decode("utf-8", "replace")
+    return value
+
+
+def _output_digest(value: str) -> str:
+    """Hash output for evidence without persisting its contents."""
+    return hashlib.sha256(value.encode()).hexdigest()
+
+
 def run(command: str, timeout: int = 150) -> subprocess.CompletedProcess:
     """Run a remote shell command with pinned identity and host-key checking."""
     if not isinstance(command, str) or not command or timeout <= 0:
@@ -123,18 +137,14 @@ def run(command: str, timeout: int = 150) -> subprocess.CompletedProcess:
     try:
         result = subprocess.run(argv, input=command, text=True, capture_output=True, timeout=timeout, check=False)
     except subprocess.TimeoutExpired as exc:
-        stdout = exc.stdout or ""
-        stderr = exc.stderr or ""
-        if isinstance(stdout, bytes):
-            stdout = stdout.decode("utf-8", "replace")
-        if isinstance(stderr, bytes):
-            stderr = stderr.decode("utf-8", "replace")
+        stdout = _normalise_output(exc.stdout)
+        stderr = _normalise_output(exc.stderr)
         _write_log({
             "started_utc": started.isoformat(), "finished_utc": dt.datetime.now(dt.timezone.utc).isoformat(),
             "elapsed_seconds": time.monotonic() - tick, "host_key_alias": binding["host_key_alias"],
             "command_sha256": command_hash, "status": "timeout", "timeout_seconds": timeout,
             "stdout_bytes": len(stdout.encode()), "stderr_bytes": len(stderr.encode()),
-            "stdout_tail": stdout[-65536:], "stderr_tail": stderr[-65536:],
+            "stdout_sha256": _output_digest(stdout), "stderr_sha256": _output_digest(stderr),
         })
         raise
     _write_log({
@@ -142,6 +152,6 @@ def run(command: str, timeout: int = 150) -> subprocess.CompletedProcess:
         "elapsed_seconds": time.monotonic() - tick, "host_key_alias": binding["host_key_alias"],
         "command_sha256": command_hash, "returncode": result.returncode,
         "stdout_bytes": len(result.stdout.encode()), "stderr_bytes": len(result.stderr.encode()),
-        "stdout_tail": result.stdout[-65536:], "stderr_tail": result.stderr[-65536:],
+        "stdout_sha256": _output_digest(result.stdout), "stderr_sha256": _output_digest(result.stderr),
     })
     return result
