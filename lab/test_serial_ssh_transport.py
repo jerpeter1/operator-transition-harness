@@ -1,4 +1,5 @@
 import importlib.util
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -102,6 +103,44 @@ class SerialSSHTransportTests(unittest.TestCase):
         log_path = max(self.module.LOG_DIR.glob("ssh-*.json"), key=lambda path: path.stat().st_mtime_ns)
         record = json.loads(log_path.read_text())
         self.assertEqual(record["command_sha256"], __import__("hashlib").sha256(command.encode()).hexdigest())
+
+    def test_run_does_not_persist_remote_output_contents(self):
+        stdout = "-----BEGIN OPENSSH PRIVATE KEY-----\nclient-key-data: fixture-secret\n"
+        stderr = "ghp_" + "x" * 40
+        result = subprocess.CompletedProcess(["ssh"], 0, stdout, stderr)
+        with mock.patch.object(self.module.subprocess, "run", return_value=result):
+            self.module.run("remote-secret-printer", timeout=23)
+
+        log_path = max(self.module.LOG_DIR.glob("ssh-*.json"), key=lambda path: path.stat().st_mtime_ns)
+        raw_log = log_path.read_text()
+        record = json.loads(raw_log)
+        self.assertNotIn("stdout_tail", record)
+        self.assertNotIn("stderr_tail", record)
+        for forbidden in (stdout, stderr, "PRIVATE KEY", "client-key-data", "ghp_"):
+            self.assertNotIn(forbidden, raw_log)
+        self.assertEqual(record["stdout_bytes"], len(stdout.encode()))
+        self.assertEqual(record["stderr_bytes"], len(stderr.encode()))
+        self.assertEqual(record["stdout_sha256"], hashlib.sha256(stdout.encode()).hexdigest())
+        self.assertEqual(record["stderr_sha256"], hashlib.sha256(stderr.encode()).hexdigest())
+
+    def test_timeout_does_not_persist_remote_output_contents(self):
+        stdout = "client-key-data: timeout-fixture-secret\n"
+        stderr = "AKIA" + "1" * 16
+        exc = subprocess.TimeoutExpired(["ssh"], 31, output=stdout, stderr=stderr)
+        with mock.patch.object(self.module.subprocess, "run", side_effect=exc):
+            with self.assertRaises(subprocess.TimeoutExpired):
+                self.module.run("remote-secret-timeout", timeout=31)
+
+        log_path = max(self.module.LOG_DIR.glob("ssh-*.json"), key=lambda path: path.stat().st_mtime_ns)
+        raw_log = log_path.read_text()
+        record = json.loads(raw_log)
+        self.assertEqual(record["status"], "timeout")
+        self.assertNotIn("stdout_tail", record)
+        self.assertNotIn("stderr_tail", record)
+        for forbidden in (stdout, stderr, "client-key-data", "AKIA"):
+            self.assertNotIn(forbidden, raw_log)
+        self.assertEqual(record["stdout_sha256"], hashlib.sha256(stdout.encode()).hexdigest())
+        self.assertEqual(record["stderr_sha256"], hashlib.sha256(stderr.encode()).hexdigest())
 
     def test_large_payload_runs_through_local_bash_stdin_without_ssh(self):
         payload = "# local bash stdin fixture\n" + ("# padding yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy\n" * 6000) + "printf 'local-stdin-ok\\n'\n"
