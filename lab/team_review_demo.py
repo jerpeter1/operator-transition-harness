@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import Any
 
 import shared_operator_contract as contract
+import shared_operator_lifecycle as lifecycle
 import shared_operator_live_attempt as live_attempt
 import shared_operator_reporting as reporting
 import shared_operator_smoke as smoke
@@ -26,7 +27,7 @@ import virtualization_readonly_adapter as virt_adapter
 LAB = Path(__file__).resolve().parent
 FIXTURES_DIR = LAB / "team_review_fixtures"
 
-DEMO_SCHEMA = "team-review-demo-v2"
+DEMO_SCHEMA = "team-review-demo-v3"
 RECORDED_DATE = "2026-11-19"  # date-only; original precise window not re-asserted as verified
 DEMO_GENERATED_AT = "2026-11-24"  # deterministic authoring date, not execution/publication time
 BUILD_MARKER = "2026-11-24-deterministic"
@@ -45,8 +46,13 @@ def _source_revision() -> str:
         "team_review_demo.py",
         "shared_operator_contract.py",
         "shared_operator_reporting.py",
+        "shared_operator_lifecycle.py",
         "shared_operator_live_attempt.py",
         "shared_operator_live_collector.py",
+        "shared_operator_phases.py",
+        "operator_lifecycle_evidence.py",
+        "operator_probe_capture.py",
+        "lvms_data_probe.py",
         "shared_operator_smoke.py",
         "virtualization_readonly_adapter.py",
         "storage_readonly_adapter.py",
@@ -176,7 +182,8 @@ def _run_all_present_via_live_attempt(output_dir: Path) -> tuple[dict[str, Any],
     result, manifest = live_attempt.run_live_attempt(summary, output_dir, run_id="synthetic-team-review-all-present-20261124", attempt_id="synthetic-team-review-all-present-20261124-attempt-001")
     return result, manifest
 
-def _build_html(source_revision: str, recorded_manifest: dict, smoke_manifest: dict, all_present_manifest: dict) -> str:
+def _build_html(source_revision: str, recorded_manifest: dict, smoke_manifest: dict, all_present_manifest: dict,
+                lifecycle_manifests: dict[str, dict[str, Any]]) -> str:
     def esc(s): return html.escape(str(s))
     # LVMS excerpt (sanitized summary) - static sanitized numbers
     lvms_excerpt = "LVMS continuity (sanitized summary): 10,554 files, 2,627,820 bytes, before/after SHA fd00ebe1... (sanitized excerpt, not raw receipt)"
@@ -230,6 +237,14 @@ def _build_html(source_revision: str, recorded_manifest: dict, smoke_manifest: d
         lines.append(f"<tr><td>{esc(c['case_id'])}</td><td>{esc(c['operator'])}</td><td>{esc(c['verdict'])}</td></tr>")
     lines.append("</table><p>Injected GitOps workload_before Failed, platform_condition Failed, workload_after Blocked preserved; JUnit failure + skipped counts must match.</p></section>")
 
+    # Lifecycle matrix
+    lines.append("<section class='synthetic'><h2>4) Shared Lifecycle Sequencer &mdash; SYNTHETIC</h2>")
+    lines.append("<p>Runs the real offline lifecycle sequencer for seven scenarios. No credentials, cluster, cloud, SSH, or runtime authorization are used.</p>")
+    lines.append("<table><tr><th>Scenario</th><th>Overall</th><th>Operation</th><th>Evidence</th><th>Safety</th><th>Cleanup</th><th>Manifest</th></tr>")
+    for scenario, manifest in lifecycle_manifests.items():
+        lines.append(f"<tr><td>{esc(scenario)}</td><td>{esc(manifest['overall'])}</td><td>{esc(manifest['operation_verdict'])}</td><td>{esc(manifest['evidence_outcome'])}</td><td>{esc(manifest['safety_outcome'])}</td><td>{esc(manifest['cleanup_outcome'])}</td><td><a href='lifecycle/{esc(scenario)}/lifecycle-manifest.json'>lifecycle-manifest.json</a></td></tr>")
+    lines.append("</table></section>")
+
     # All-present
     lines.append("<section class='synthetic'><h2>3) All-Present Wiring via live_attempt present selector — SYNTHETIC</h2>")
     lines.append(f"<p>Overall: <span class='badge blocked'>{esc(all_present_manifest['overall'])}</span> &mdash; Summary: {esc(str(all_present_manifest['summary']))} &mdash; Result SHA: <code>{esc(all_present_manifest['result_sha256'])}</code></p>")
@@ -271,7 +286,13 @@ def run_demo(output: Path) -> dict[str, Any]:
     all_present_dir = output / "all-present"
     all_present_dir.mkdir()
     _, all_present_manifest = _run_all_present_via_live_attempt(all_present_dir)
-    html_text = _build_html(source_revision, recorded_manifest, smoke_manifest, all_present_manifest)
+    lifecycle_root = output / "lifecycle"
+    lifecycle_root.mkdir()
+    lifecycle_manifests: dict[str, dict[str, Any]] = {}
+    for scenario in lifecycle.SCENARIOS:
+        lifecycle_manifests[scenario] = lifecycle.run_lifecycle(lifecycle_root / scenario, scenario)
+    html_text = _build_html(source_revision, recorded_manifest, smoke_manifest, all_present_manifest,
+                            lifecycle_manifests)
     (output / "index.html").write_text(html_text, encoding="utf-8")
     summary = {
         "schema": DEMO_SCHEMA,
@@ -284,6 +305,17 @@ def run_demo(output: Path) -> dict[str, Any]:
         "recorded": {"overall": recorded_manifest["overall"], "summary": recorded_manifest["summary"], "result_sha256": recorded_manifest["result_sha256"], "attempt_id": recorded_result["attempt_id"], "attempt_digest": recorded_result["attempt_digest"], "controller_revision": recorded_result["controller_revision"], "re_export": True},
         "synthetic_smoke": {"overall": smoke_manifest["overall"], "summary": smoke_manifest["summary"], "result_sha256": smoke_manifest["result_sha256"]},
         "all_present": {"overall": all_present_manifest["overall"], "summary": all_present_manifest["summary"], "result_sha256": all_present_manifest["result_sha256"]},
+        "lifecycle": {
+            scenario: {
+                "overall": manifest["overall"],
+                "operation_verdict": manifest["operation_verdict"],
+                "evidence_outcome": manifest["evidence_outcome"],
+                "safety_outcome": manifest["safety_outcome"],
+                "cleanup_outcome": manifest["cleanup_outcome"],
+                "attempt_id": manifest["attempt_id"],
+            }
+            for scenario, manifest in lifecycle_manifests.items()
+        },
         "limitations": "Recorded is reconstructed sanitized summary (LVMS Passed, SR-IOV Blocked, 3 Not run), not transition qualification. Window15-18 receipts unavailable. Synthetic sections labeled SYNTHETIC.",
     }
     _write_json(output / "summary.json", summary)

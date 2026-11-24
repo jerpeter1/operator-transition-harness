@@ -26,6 +26,25 @@ class TeamReviewDemoTests(unittest.TestCase):
             self.assertEqual(outs[-1], "Blocked")
             # all-present via live_attempt present selector: all five Passed
             self.assertEqual(summary1["all_present"]["overall"], "Passed")
+            # Real lifecycle sequencer runs all seven offline scenarios.
+            expected_lifecycle = {
+                "all-present": "Passed",
+                "mixed": "Failed",
+                "transition-fails": "Failed",
+                "stop-fails": "Failed",
+                "park": "Passed",
+                "missing-probe": "Blocked",
+                "witnessed-local": "Passed",
+            }
+            self.assertEqual(set(summary1["lifecycle"]), set(expected_lifecycle))
+            self.assertEqual({k: v["overall"] for k, v in summary1["lifecycle"].items()}, expected_lifecycle)
+            for scenario, expected in expected_lifecycle.items():
+                manifest_path = out1/"lifecycle"/scenario/"lifecycle-manifest.json"
+                manifest = json.loads(manifest_path.read_text())
+                self.assertEqual(manifest["overall"], expected)
+                self.assertFalse(manifest["runtime_allowed"])
+                self.assertEqual(manifest["scenario"], scenario)
+                self.assertTrue((out1/"lifecycle"/scenario/"execution-plan.json").is_file())
             self.assertEqual(summary1["all_present"]["summary"], {"Passed":5,"Failed":0,"Blocked":0,"Not run":0,"cleanup_failed":0,"safe_stop_failed":0})
             all_result=json.loads((out1/"all-present"/"result.json").read_text())
             self.assertTrue(all_result["attempt_id"].startswith("synthetic-"))
@@ -34,6 +53,9 @@ class TeamReviewDemoTests(unittest.TestCase):
             self.assertTrue((out1/"summary.json").exists())
             self.assertTrue((out1/"junit.xml").exists())
             html_text = (out1/"index.html").read_text()
+            self.assertIn("Shared Lifecycle Sequencer", html_text)
+            self.assertIn("transition-fails", html_text)
+            self.assertIn("witnessed-local", html_text)
             self.assertIn("2026-11-19", html_text)
             self.assertIn("SYNTHETIC", html_text)
             self.assertIn("RECORDED", html_text)
