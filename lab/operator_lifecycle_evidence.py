@@ -118,26 +118,33 @@ def virtualization(case: CaseEvidence) -> dict:
     })
 
 
-def local_disk_policy(setup: dict) -> tuple[dict, set[str]]:
+def local_disk_policy(setup: dict) -> tuple[dict, set[str], dict[str, str]]:
     """Check exact added-node allocation against the baseline and owned/denied devices."""
-    _fields(setup, "new_nodes", "allocated_disks", "lvms_disks", "excluded_disks", "existing_disk_id", "existing_node")
+    _fields(setup, "new_nodes", "allocated_disks", "allocated_paths", "lvms_disks", "excluded_disks",
+            "lvms_inventory_complete", "excluded_inventory_complete", "existing_disk_id", "existing_node")
     _need(_id(setup["existing_disk_id"]) and _id(setup["existing_node"]), "original disk/node not pinned")
-    nodes, allocations = setup["new_nodes"], setup["allocated_disks"]
+    nodes, allocations, paths = setup["new_nodes"], setup["allocated_disks"], setup["allocated_paths"]
     _need(isinstance(nodes, list) and nodes and all(_id(n) for n in nodes) and len(nodes) == len(set(nodes))
           and setup["existing_node"] not in nodes and isinstance(allocations, dict) and set(allocations) == set(nodes)
-          and all(_id(v) for v in allocations.values()) and len(set(allocations.values())) == len(nodes),
-          "added-node disk allowlist invalid")
-    for field in ("lvms_disks", "excluded_disks"):
-        _need(isinstance(setup[field], list) and all(_id(v) for v in setup[field]), "disk ownership inventory absent")
+          and all(_id(v) for v in allocations.values()) and len(set(allocations.values())) == len(nodes)
+          and isinstance(paths, dict) and set(paths) == set(nodes) and all(_id(v) for v in paths.values())
+          and len(set(paths.values())) == len(nodes),
+          "added-node disk or path allowlist invalid")
+    for field, complete in (("lvms_disks", "lvms_inventory_complete"),
+                            ("excluded_disks", "excluded_inventory_complete")):
+        _need(isinstance(setup[field], list) and all(_id(v) for v in setup[field])
+              and type(setup[complete]) is bool, "disk ownership inventory malformed")
+        if setup[complete] is not True:
+            raise EvidenceUnavailable(f"{field[:-6]} ownership inventory is incomplete")
     denied = set(setup["lvms_disks"] + setup["excluded_disks"])
     _need(not (denied | {setup["existing_disk_id"]}) & set(allocations.values()), "allowlisted disk overlaps existing or denied ownership")
-    return allocations, denied
+    return allocations, denied, paths
 
 
 def local_storage(case: CaseEvidence) -> dict:
     before_digest, after_digest = case.continuity()
     setup = _fields(case.body("setup"), "workload_uid")
-    allocations, denied = local_disk_policy(setup)
+    allocations, denied, allocated_paths = local_disk_policy(setup)
     before, after = (_fields(case.body(p), "pv_uid", "pvc_uid", "node", "path", "disk_id")
                      for p in ("checkpoint", "assert_after"))
     _need(before["pvc_uid"] == setup["workload_uid"] and all(_id(row[k]) for row in (before, after)
@@ -146,16 +153,27 @@ def local_storage(case: CaseEvidence) -> dict:
           "checkpoint does not match pinned original disk and node")
     discovered = after.get("discovered")
     _need(isinstance(discovered, dict), "per-node discovery evidence unavailable")
+    checkpoint_tick = case.phases["checkpoint"]["sample_tick"]
+    post_tick = case.phases["assert_after"]["sample_tick"]
     bound: list[dict] = []
+    writes_complete = True
     for node, sample in discovered.items():
-        _fields(sample, "disk_id", "pv_uid", "pvc_uid", "verified_write")
-        _need(all(_id(sample[k]) for k in ("disk_id", "pv_uid", "pvc_uid"))
-              and type(sample["verified_write"]) is bool, "new volume evidence malformed")
+        _fields(sample, "disk_id", "pv_uid", "pvc_uid", "path", "write_receipt")
+        write = _fields(sample["write_receipt"], "sample_tick", "data_sha256", "node", "path", "disk_id")
+        _need(all(_id(sample[k]) for k in ("disk_id", "pv_uid", "pvc_uid", "path"))
+              and node in allocations and sample["disk_id"] == allocations[node]
+              and sample["path"] == allocated_paths[node], "new volume is not bound to its allocated node, path or disk")
+        _need(all(_id(write[k]) for k in ("node", "path", "disk_id")) and _hash(write["data_sha256"])
+              and (write["node"], write["path"], write["disk_id"]) == (node, sample["path"], sample["disk_id"]),
+              "new-volume write receipt is not bound to the discovered volume")
+        _need(_uint(write["sample_tick"]) and checkpoint_tick < write["sample_tick"] <= post_tick,
+              "new-volume write receipt is outside the post-transition window")
+        writes_complete = writes_complete and True
         bound.append(sample)
     disjoint = (all(allocations.get(node) == sample["disk_id"] and sample["disk_id"] not in denied
                     for node, sample in discovered.items())
                 and all(len({before[key], *(x[key] for x in bound)}) == len(bound) + 1
-                        for key in ("disk_id", "pv_uid", "pvc_uid")))
+                        for key in ("disk_id", "pv_uid", "pvc_uid", "path")))
     # A restart is a distinct intervention after the baseline's post-check.
     restart = _fields(case.body("restart_compare"), "baseline_tick", "intervention_tick", "recovery_tick",
                       "baseline_lease", "recovered_lease", "provisioning_verified")
@@ -172,7 +190,7 @@ def local_storage(case: CaseEvidence) -> dict:
         "expected_pvc_uid": before["pvc_uid"], "observed_pvc_uid": after["pvc_uid"],
         "expected_node_affinity": locality(before), "observed_node_affinity": locality(after),
         "data_before_sha256": before_digest, "data_after_sha256": after_digest,
-        "new_node_discovered": set(discovered) == set(allocations) and all(x["verified_write"] for x in bound),
+        "new_node_discovered": set(discovered) == set(allocations) and writes_complete,
         "new_node_disk_disjoint_from_existing": disjoint,
         "controlled_restart_comparison_recorded": restart["provisioning_verified"],
     })

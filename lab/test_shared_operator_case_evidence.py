@@ -84,12 +84,38 @@ class CaseEvidenceTests(unittest.TestCase):
 
     def test_local_report_fails_replaced_path_and_unallocated_observed_disk(self):
         x = fixture("local_storage")
-        post = x["assert_after"]
-        post["path"] += "-replaced"
-        post["discovered"]["fixture-1"]["disk_id"] = x["setup"]["lvms_disks"][0]
+        x["assert_after"]["path"] += "-replaced"
         found = outcomes(storage, evidence.local_storage(bound("local_storage", x)))
-        self.assertEqual(found["disk_ownership_disjoint"], "Failed")
         self.assertEqual(found["volume_node_affinity"], "Failed")
+        x = fixture("local_storage")
+        x["assert_after"]["discovered"]["fixture-1"]["disk_id"] = x["setup"]["lvms_disks"][0]
+        with self.assertRaisesRegex(evidence.EvidenceUnavailable, "allocated node, path or disk"):
+            evidence.local_storage(bound("local_storage", x))
+
+    def test_local_storage_requires_complete_ownership_inventory(self):
+        x = fixture("local_storage")
+        x["setup"]["lvms_inventory_complete"] = False
+        with self.assertRaisesRegex(evidence.EvidenceUnavailable, "lvms ownership inventory is incomplete"):
+            evidence.local_storage(bound("local_storage", x))
+        x = fixture("local_storage")
+        x["setup"]["excluded_inventory_complete"] = False
+        with self.assertRaisesRegex(evidence.EvidenceUnavailable, "excluded ownership inventory is incomplete"):
+            evidence.local_storage(bound("local_storage", x))
+
+    def test_local_storage_write_receipt_is_bound_and_post_transition(self):
+        x = fixture("local_storage")
+        receipt = x["assert_after"]["discovered"]["fixture-1"]["write_receipt"]
+        receipt["node"] = "fixture-2"
+        with self.assertRaisesRegex(evidence.EvidenceUnavailable, "write receipt is not bound"):
+            evidence.local_storage(bound("local_storage", x))
+        x = fixture("local_storage")
+        x["assert_after"]["discovered"]["fixture-1"]["write_receipt"]["sample_tick"] = 10
+        with self.assertRaisesRegex(evidence.EvidenceUnavailable, "outside the post-transition window"):
+            evidence.local_storage(bound("local_storage", x))
+        x = fixture("local_storage")
+        x["assert_after"]["discovered"]["fixture-1"]["write_receipt"]["data_sha256"] = "not-a-hash"
+        with self.assertRaisesRegex(evidence.EvidenceUnavailable, "write receipt is not bound"):
+            evidence.local_storage(bound("local_storage", x))
 
     def test_local_cannot_infer_restart_from_baseline(self):
         x = fixture("local_storage")

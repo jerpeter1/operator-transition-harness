@@ -5,13 +5,27 @@
         "disk_id": "fixture-lso-b",
         "pv_uid": "fixture-new-pv-1",
         "pvc_uid": "fixture-new-pvc-1",
-        "verified_write": true
+        "path": "/fixture/volume-b",
+        "write_receipt": {
+          "sample_tick": 35,
+          "data_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "node": "fixture-1",
+          "path": "/fixture/volume-b",
+          "disk_id": "fixture-lso-b"
+        }
       },
       "fixture-2": {
         "disk_id": "fixture-lso-c",
         "pv_uid": "fixture-new-pv-2",
         "pvc_uid": "fixture-new-pvc-2",
-        "verified_write": true
+        "path": "/fixture/volume-c",
+        "write_receipt": {
+          "sample_tick": 36,
+          "data_sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "node": "fixture-2",
+          "path": "/fixture/volume-c",
+          "disk_id": "fixture-lso-c"
+        }
       }
     },
     "disk_id": "fixture-lso-a",
@@ -68,7 +82,13 @@
       "fixture-1",
       "fixture-2"
     ],
-    "workload_uid": "fixture-lso-pvc"
+    "workload_uid": "fixture-lso-pvc",
+    "allocated_paths": {
+      "fixture-1": "/fixture/volume-b",
+      "fixture-2": "/fixture/volume-c"
+    },
+    "lvms_inventory_complete": true,
+    "excluded_inventory_complete": true
   },
   "start_probes": {
     "first_sequence": 1,
