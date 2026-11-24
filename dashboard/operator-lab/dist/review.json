@@ -1,10 +1,10 @@
 {
   "schema": "team-review-v1",
-  "revision": 1,
+  "revision": 2,
   "reviewed_at": "2026-11-24T15:21:45.524241+00:00",
-  "published_at": "2026-11-24T15:21:45.524241+00:00",
+  "published_at": "2026-11-24T15:36:05.682029+00:00",
   "provenance": {
-    "source_revision": "b94e837 foundation; launch increment tracked in PR6",
+    "source_revision": "ff951af",
     "plan": "Team review launch plan — November 24, 2026",
     "source_pr": "https://github.com/jerpeter1/operator-transition-harness/pull/6"
   },
@@ -160,5 +160,6 @@
       "detail": "PR6 → PR5 → PR4. Repository access must be checked independently of Site access.",
       "url": "https://github.com/jerpeter1/operator-transition-harness/pull/6"
     }
-  ]
+  ],
+  "publication_note": "First engineering-preview publication was Site version 53. Record revision 2 corrects release-preparation metadata to that verified publication time; no evidence date or verdict changed."
 }

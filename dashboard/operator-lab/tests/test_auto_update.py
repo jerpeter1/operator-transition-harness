@@ -199,17 +199,17 @@ class ReviewOwnershipTests(unittest.TestCase):
 
     def test_newer_bundled_or_server_review_wins_over_older_previous_record(self):
         newer = copy.deepcopy(self.review)
-        newer['revision'] = 2
+        newer['revision'] = self.review['revision'] + 1
         newer['reviewed_at'] = '2026-11-24T15:00:00Z'
-        self.assertEqual(self.collect_with_stopped_host(self.review, newer)['review']['revision'], 2)
-        self.assertEqual(self.collect_with_stopped_host(self.review, self.review, newer)['review']['revision'], 2)
+        self.assertEqual(self.collect_with_stopped_host(self.review, newer)['review']['revision'], self.review['revision'] + 1)
+        self.assertEqual(self.collect_with_stopped_host(self.review, self.review, newer)['review']['revision'], self.review['revision'] + 1)
 
     def test_rollback_retains_newer_previously_published_review(self):
         newer = copy.deepcopy(self.review)
-        newer['revision'] = 2
+        newer['revision'] = self.review['revision'] + 1
         newer['reviewed_at'] = '2026-11-24T15:00:00Z'
         result = self.collect_with_stopped_host({'review': newer}, self.review)
-        self.assertEqual(result['review']['revision'], 2)
+        self.assertEqual(result['review']['revision'], self.review['revision'] + 1)
 
     def test_fetch_effective_review_reads_and_validates_server_record(self):
         class Response:

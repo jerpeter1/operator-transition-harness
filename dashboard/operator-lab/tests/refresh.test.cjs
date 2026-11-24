@@ -75,7 +75,7 @@ test('new reviewed revision updates status AND published/reviewed timestamps',as
   advance();await p.refresh();assert.equal(p.nodes.get('overall-status').textContent,updated.status);assert.notEqual(p.nodes.get('fresh-published').textContent,before);assert.match(p.nodes.get('refresh-message').textContent,/newer project record/);
 });
 test('regressive or same-revision tampering cannot replace accepted review',async()=>{
-  const newer=structuredClone(fixture);newer.revision=2;
+  const newer=structuredClone(fixture);newer.revision=fixture.revision+1;
   const tampered=structuredClone(newer);tampered.status='incorrect replacement';
   const {p,advance}=pageWithUpdates(status(newer),status(fixture),status(tampered));await p.load();
   advance();await p.refresh();assert.equal(p.nodes.get('overall-status').textContent,newer.status);assert.match(p.nodes.get('refresh-message').textContent,/regressive/);

@@ -15,7 +15,7 @@ class ReviewContractTests(unittest.TestCase):
     def test_bundled_team_review_contract_is_valid(self):
         reviewed = validate_review(REVIEW)
         self.assertEqual(reviewed['schema'], 'team-review-v1')
-        self.assertEqual(reviewed['revision'], 1)
+        self.assertEqual(reviewed['revision'], REVIEW['revision'])
         self.assertEqual(len(reviewed['coverage']), 5)
         self.assertIsNotNone(reviewed['reviewed_at'])
         self.assertIsNotNone(reviewed['published_at'])
@@ -64,10 +64,10 @@ class ReviewContractTests(unittest.TestCase):
     def test_higher_revision_wins_and_rollback_retains_newer_stored_review(self):
         older = copy.deepcopy(REVIEW)
         newer = copy.deepcopy(REVIEW)
-        newer['revision'] = 2
+        newer['revision'] = REVIEW['revision'] + 1
         newer['reviewed_at'] = '2026-11-24T15:00:00Z'
-        self.assertEqual(effective_review(newer, older)['revision'], 2)
-        self.assertEqual(effective_review(older, newer)['revision'], 2)
+        self.assertEqual(effective_review(newer, older)['revision'], REVIEW['revision'] + 1)
+        self.assertEqual(effective_review(older, newer)['revision'], REVIEW['revision'] + 1)
 
     def test_same_revision_must_have_canonical_content(self):
         mismatched = copy.deepcopy(REVIEW)

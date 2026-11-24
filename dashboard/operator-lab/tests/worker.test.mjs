@@ -135,7 +135,7 @@ test('rejects old-schema, lossy, tampered, and unexpected-field writers', async 
 
 test('newer bundled review beats older stored review and rollback retains newer stored review', async () => {
   const newer = structuredClone(review);
-  newer.revision = 2;
+  newer.revision = review.revision + 1;
   newer.reviewed_at = '2026-11-24T15:00:00Z';
   const olderAssets = {...reviewAssets, '/review.json': {body: JSON.stringify(review), type: 'application/json'}};
   const newerAssets = {...reviewAssets, '/review.json': {body: JSON.stringify(newer), type: 'application/json'}};
@@ -144,13 +144,13 @@ test('newer bundled review beats older stored review and rollback retains newer 
 
   const deployed = makeEnv(JSON.stringify(olderStored));
   const deployedResponse = await handle(new Request('https://site.example/review.json'), deployed.env, newerAssets);
-  assert.equal((await deployedResponse.json()).revision, 2);
+  assert.equal((await deployedResponse.json()).revision, review.revision + 1);
 
   const rollback = makeEnv(JSON.stringify(newerStored));
   const rollbackResponse = await handle(new Request('https://site.example/review.json'), rollback.env, olderAssets);
-  assert.equal((await rollbackResponse.json()).revision, 2);
+  assert.equal((await rollbackResponse.json()).revision, review.revision + 1);
   const statusResponse = await handle(new Request('https://site.example/status.json'), rollback.env, olderAssets);
-  assert.equal((await statusResponse.json()).review.revision, 2);
+  assert.equal((await statusResponse.json()).review.revision, review.revision + 1);
 });
 
 test('same-revision reordered review content is canonical and accepted', async () => {
