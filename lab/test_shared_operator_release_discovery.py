@@ -139,6 +139,53 @@ class ReleaseDiscoveryTests(unittest.TestCase):
         self.assertEqual(result["operators"]["SR-IOV"]["candidate"]["assessment"], "Unverified")
         self.assertEqual(result["operators"]["SR-IOV"]["transition_qualification"], "Not run")
 
+    def test_cli_end_to_end_uses_fake_oc_and_writes_private_evidence(self):
+        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        root.chmod(0o700)
+        kube = root / "kubeconfig"
+        kube.write_bytes(b"private-synthetic-config\n")
+        kube.chmod(0o600)
+        client = root / "oc"
+        client.write_bytes(b"fixed-synthetic-client")
+        client.chmod(0o700)
+        evidence = root / "evidence"
+        evidence.mkdir(mode=0o700)
+        raw = {
+            "attempt_id": "cli-e2e-attempt-001", "cluster_id": self.CLUSTER,
+            "payload_digest": self.DIGEST, "api_server": self.URL, "context": self.binding.context,
+            "kubeconfig": str(kube), "kubeconfig_sha256": survey.sha(kube.read_bytes()),
+            "oc": str(client), "oc_sha256": survey.sha(client.read_bytes()),
+        }
+        binding = root / "binding.json"
+        binding.write_text(json.dumps(raw))
+        binding.chmod(0o600)
+        self.cfg = kube
+        self.oc = client
+        original_discover = survey.discover
+        def discover_with_fake_oc(binding, *, deadline, export):
+            return original_discover(binding, deadline=deadline, export=export,
+                                     run=self.fake_oc, clock=lambda: self.clock)
+        survey.discover = discover_with_fake_oc
+        try:
+            output = io.StringIO()
+            with patch("sys.argv", ["shared_operator_release_discovery.py",
+                                   "--binding", str(binding), "--evidence-directory", str(evidence),
+                                   "--timeout-seconds", "30"]):
+                with contextlib.redirect_stdout(output):
+                    status = survey.main()
+        finally:
+            survey.discover = original_discover
+        self.assertEqual(status, 0)
+        self.assertIn("Discovery receipts captured privately", output.getvalue())
+        names = {path.name for path in evidence.iterdir()}
+        self.assertIn("discovery-report.json", names)
+        self.assertIn("platform.json", names)
+        self.assertIn("nodes.json", names)
+        report = json.loads((evidence / "discovery-report.json").read_text())
+        self.assertEqual(report["schema"], "ocpedge-retained-release-discovery-v1")
+        for name, digest in report["raw_receipt_sha256"].items():
+            self.assertEqual(survey.sha((evidence / f"{name}.json").read_bytes()), digest)
+
     def test_cli_success_path_uses_private_artifacts_and_returns_zero(self):
         root = Path(self.enterContext(tempfile.TemporaryDirectory()))
         root.chmod(0o700)
