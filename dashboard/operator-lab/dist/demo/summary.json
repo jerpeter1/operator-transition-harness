@@ -67,7 +67,7 @@
   },
   "recorded_date": "2026-11-19",
   "schema": "team-review-demo-v2",
-  "source_revision": "3330c4cc9db8a017ac391ec1236a5610b0080145f5eefe274e5dc2abcecf563a",
+  "source_revision": "822297dba47ab089a4302dced78ee7cf955537c0b23b4ff4249bff1d5fa91970",
   "synthetic_smoke": {
     "overall": "Failed",
     "result_sha256": "5cf2ef96ef221d44cf30bb5b34f118f5259c5a1385ebc4a0f544add134fbdbbd",

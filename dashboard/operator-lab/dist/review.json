@@ -1,7 +1,7 @@
 {
   "schema": "team-review-v1",
-  "revision": 3,
-  "reviewed_at": "2026-11-24T16:09:14.548107+00:00",
+  "revision": 4,
+  "reviewed_at": "2026-11-24T20:01:15.407441+00:00",
   "published_at": "2026-11-24T15:36:05.682029+00:00",
   "provenance": {
     "source_revision": "9a4deae4389806de75b1bdf920538c95765b5f99",
@@ -10,8 +10,8 @@
   },
   "purpose": "Can layered operators and their workloads survive an OpenShift SNO-to-three-node topology transition? We are building a repeatable harness that preserves failures, evidence and intervention history.",
   "status": "Engineering preview — shared harness implemented; full five-operator transition baseline incomplete.",
-  "now": "Engineering preview published; Jira feedback intake and a user-send invitation are ready.",
-  "next": "Confirm non-owner review-hub access and status understanding; capture case-linked feedback before choosing the next operator/case.",
+  "now": "Shared transition sequencing, evidence export and stop/park exercised offline; no new live qualification.",
+  "next": "Wire Virtualization and Local Storage lifecycle hooks, then validate the integrated offline batch and prepare a separately authorized live window.",
   "blocked": [
     "Non-owner Site and private-source access/status comprehension remain unconfirmed.",
     "Repository stays personal-owned and private per owner decision; no transfer or employee-wide access implemented.",
@@ -26,6 +26,12 @@
     "Synthetic adapter and failure demonstrations are not recorded live results."
   ],
   "milestones": [
+    {
+      "date": "2026-11-24",
+      "title": "Guarded shared lifecycle exercised offline",
+      "scope": "Synthetic only: authorization rejection, safety reserve, pre-stop evidence, and stop/park handling. Real operator observation adapters ran on fixtures; no lab action or live transition qualification.",
+      "url": "https://github.com/jerpeter1/operator-transition-harness/pull/6"
+    },
     {
       "date": "2026-11-24",
       "title": "Launch tracking and reviewer feedback intake ready",
@@ -137,7 +143,7 @@
   "demo": {
     "url": "/demo/index.html",
     "kind": "Recorded summary + SYNTHETIC executable demonstrations",
-    "source_revision": "3330c4cc9db8a017ac391ec1236a5610b0080145f5eefe274e5dc2abcecf563a",
+    "source_revision": "822297dba47ab089a4302dced78ee7cf955537c0b23b4ff4249bff1d5fa91970",
     "last_evidence_date": "2026-11-19",
     "command": "python3 lab/team_review_demo.py --output /tmp/team-review-demo-new",
     "source_url": "https://github.com/jerpeter1/operator-transition-harness/pull/6"
@@ -172,5 +178,5 @@
       "url": "https://github.com/jerpeter1/operator-transition-harness/pull/6"
     }
   ],
-  "publication_note": "Review revision 3 records completed Jira tracking, user-owned Slack distribution and the no-transfer decision. First preview publication remains November 24 at 15:36:05.682029 UTC; no run evidence date, verdict, limitation or demo source digest changed."
+  "publication_note": "Review revision 4 adds the synthetic lifecycle milestone. Historical run dates, verdicts, limitations, replay and first preview publication are unchanged."
 }
