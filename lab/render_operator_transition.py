@@ -60,7 +60,7 @@ def svg(s, pos, total):
     out += [text(972,507,s['metric'],23,accent,'700'),lines(972,605,s['value'],30,54,white,'700'),
             lines(972,705,s['detail'],55,27,dim),
             rect(78,862,1764,4,'#34475b',2),rect(78,862,1764*(pos+1)/total,4,accent,2),
-            text(78,909,'RECONSTRUCTED FROM LAB OBSERVATIONS  /  NOT LIVE FOOTAGE',22,dim),'</svg>']
+            text(78,848,'RECONSTRUCTED FROM LAB OBSERVATIONS  /  NOT LIVE FOOTAGE',22,dim),'</svg>']
     return ''.join(out)
 
 
