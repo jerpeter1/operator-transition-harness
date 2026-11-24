@@ -29,13 +29,13 @@ class BoundedLabTests(unittest.TestCase):
         self.lab = transport.LabBinding(TARGET, "us-east-1", "m6i.2xlarge", (GUEST,), (VOLUME,), "a" * 64)
         self.programs = {phase: f"# fixture phase={phase}\ntrue\n".encode() for phase in transport.PHASES}
         self.plan = phases.Plan("live", "fixture-attempt-001", TARGET, transport.backend_source_digest(),
-                                transport.inputs_digest(self.lab, self.programs), ("VIRT-01", "LSTR-01"), "stop", 120, 20, 30)
+                                transport.inputs_digest(self.lab, self.programs), ("VIRT-01", "LSTR-01", "SRIOV-01"), "stop", 120, 20, 30)
         self.ssh = Mock(side_effect=self.ssh_stub)
         self.aws = Mock(side_effect=self.aws_stub)
         self.cloud_state = "running"
         self.exported = {}
-        self.corrupt = False
-        self.missing = False
+        self.corrupt_case = None
+        self.missing_case = None
         self.timer_reset = False
         self.no_timer = False
         self.bad_volume = False
@@ -82,7 +82,8 @@ class BoundedLabTests(unittest.TestCase):
 
     def case_row(self, case, phase):
         operator = cases.CASES[case][0]
-        fixture = json.loads((FIXTURES / f"{operator}-phases.json").read_bytes())
+        fixture_name = {"sr_iov": "sr-iov"}.get(operator, operator)
+        fixture = json.loads((FIXTURES / f"{fixture_name}-phases.json").read_bytes())
         ticks = {"setup": 10, "start_probes": 20, "checkpoint": 30, "assert_after": 40, "restart_compare": 50}
         scope = {"attempt_id": self.plan.attempt_id, "target": TARGET, "case_id": case}
         row = {**scope, "phase": phase, "sample_tick": ticks[phase], "body": fixture[phase]}
@@ -97,11 +98,10 @@ class BoundedLabTests(unittest.TestCase):
                 data.append(record)
                 acks.append({"schema": probe.ACK_SCHEMA, "run_id": binding.run_id, "sequence": seq,
                              "checksum_sha256": record["checksum_sha256"], "restart_id": "fixture-writer", "acknowledged_at": timestamp})
-            if case == "VIRT-01" and phase == "assert_after":
-                if self.corrupt:
-                    data[1]["payload"] = "corrupted-fixture"
-                if self.missing:
-                    del acks[1]
+            if case == self.corrupt_case and phase == "assert_after":
+                data[1]["payload"] = "corrupted-fixture"
+            if case == self.missing_case and phase == "assert_after":
+                del acks[1]
             for key, rows in (("data", data), ("witness", acks)):
                 row[f"{key}_b64"] = base64.b64encode(b"".join(transport._json_bytes(x) for x in rows)).decode()
             row["boundary"] = n
@@ -145,6 +145,7 @@ class BoundedLabTests(unittest.TestCase):
         self.assertEqual(hashlib.sha256(self.exported["safety-receipt.json"]).hexdigest(), run["safety"]["receipt_sha256"])
         manifest = json.loads(self.exported["prestop-manifest.json"])
         self.assertIn("virt-01-checkpoint-witness.jsonl", manifest["artifacts"])
+        self.assertIn("sriov-01-checkpoint-witness.jsonl", manifest["artifacts"])
         self.assertNotIn("case-junit.xml", manifest["artifacts"])
         final = json.loads(self.exported["case-result.json"])
         self.assertEqual(final["summary"]["safe_stop_failed"], 0)
@@ -157,22 +158,31 @@ class BoundedLabTests(unittest.TestCase):
         self.assertEqual(self.aws.call_count, 4)
 
     def test_corruption_is_case_failed_and_other_operator_still_passes(self):
-        self.corrupt = True
+        self.corrupt_case = "VIRT-01"
         run = self.execute()
         self.assertEqual((run["overall"], run["safety_outcome"]), ("Failed", "Passed"))
         final = json.loads(self.exported["case-result.json"])
         by_id = {row["case_id"]: row["verdict"] for row in final["cases"]}
-        self.assertEqual(by_id, {"VIRT-01": "Failed", "LSTR-01": "Passed"})
+        self.assertEqual(by_id, {"VIRT-01": "Failed", "LSTR-01": "Passed", "SRIOV-01": "Passed"})
         self.assertTrue(all(row["diagnostics_outcome"] == "Passed" for row in final["cases"]))
 
     def test_missing_witness_is_not_loss_and_does_not_skip_other_operator(self):
-        self.missing = True
+        self.missing_case = "VIRT-01"
         run = self.execute()
         self.assertEqual((run["overall"], run["safety_outcome"]), ("Blocked", "Passed"))
         final = json.loads(self.exported["case-result.json"])
         by_id = {row["case_id"]: row["verdict"] for row in final["cases"]}
-        self.assertEqual(by_id, {"VIRT-01": "Blocked", "LSTR-01": "Passed"})
+        self.assertEqual(by_id, {"VIRT-01": "Blocked", "LSTR-01": "Passed", "SRIOV-01": "Passed"})
         self.assertEqual(final["overall"], "Blocked")
+
+    def test_sriov_missing_witness_is_blocked_and_other_cases_still_pass(self):
+        self.missing_case = "SRIOV-01"
+        run = self.execute()
+        self.assertEqual((run["overall"], run["safety_outcome"]), ("Blocked", "Passed"))
+        final = json.loads(self.exported["case-result.json"])
+        by_id = {row["case_id"]: row["verdict"] for row in final["cases"]}
+        self.assertEqual(by_id, {"VIRT-01": "Passed", "LSTR-01": "Passed", "SRIOV-01": "Blocked"})
+        self.assertIn("sriov-01-checkpoint-witness.jsonl", self.exported)
 
     def test_bad_timer_forbids_setup_or_ec2_stop(self):
         self.no_timer = True
@@ -192,7 +202,7 @@ class BoundedLabTests(unittest.TestCase):
         self.assertEqual(self.cloud_state, "running")
         final = json.loads(self.exported["case-result.json"])
         self.assertEqual(final["overall"], "Failed")
-        self.assertEqual(final["summary"]["safe_stop_failed"], 2)
+        self.assertEqual(final["summary"]["safe_stop_failed"], 3)
         self.assertTrue(all(row["verdict"] == "Failed" for row in final["cases"]))
 
     def test_park_retains_checkpoint_and_does_not_run_cleanup(self):

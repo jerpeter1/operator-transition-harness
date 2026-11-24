@@ -38,7 +38,7 @@ class Binding:
 
     @property
     def run_id(self) -> str:
-        if self.case_id not in {"VIRT-01", "LSTR-01"} or not all(
+        if self.case_id not in {"VIRT-01", "LSTR-01", "SRIOV-01"} or not all(
             isinstance(x, str) and IDENTITY.fullmatch(x) for x in asdict(self).values()
         ):
             raise ValueError("invalid workload probe binding")
