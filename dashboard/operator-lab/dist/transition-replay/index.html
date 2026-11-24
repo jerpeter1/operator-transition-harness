@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Operator transition — captioned replay</title>
+<meta name="description" content="Text-only captioned replay of a recorded operator topology transition. No audio, no autoplay.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <div class="head-main">
+    <a class="back" href="../index.html">← Operator Lab</a>
+    <p class="eyebrow">TEXT-ONLY CAPTIONED REPLAY</p>
+    <h1 id="replay-title">Operator transition replay</h1>
+    <p class="lede" id="replay-subtitle">Recorded operator topology transition with captions and a full transcript. Text only — no audio and no autoplay.</p>
+  </div>
+  <span class="badge">Recorded evidence</span>
+</header>
+
+<main id="main" tabindex="-1">
+  <div id="banner" class="banner error" role="alert" hidden></div>
+  <div id="issues-wrap" class="banner warn" hidden>
+    <strong>Data gaps in this replay</strong>
+    <ul id="issues"></ul>
+  </div>
+
+  <section class="player" aria-labelledby="player-h">
+    <h2 id="player-h" class="sr-only">Replay player</h2>
+
+    <div class="stage">
+      <div class="stage-visual">
+        <div class="phase-row">
+          <span class="phase" id="phase">Phase not loaded</span>
+          <span class="date" id="scene-date">Evidence date not recorded</span>
+        </div>
+        <ul class="nodes" id="nodes" aria-label="Operator nodes, 1 to 3"></ul>
+        <p id="run-lanes" class="run-lanes" hidden></p>
+        <div class="metric" role="group" aria-label="Scene metric">
+          <span class="metric-label" id="metric-label">Metric not recorded</span>
+          <strong class="metric-value" id="metric-value">—</strong>
+        </div>
+      </div>
+      <div class="stage-text">
+        <h3 id="scene-title">No scene loaded</h3>
+        <p id="scene-subtitle" class="muted"></p>
+        <p id="scene-detail" class="detail"></p>
+        <div class="scene-sources-wrap">
+          <p class="small muted" id="scene-sources-label">Scene sources</p>
+          <ul id="scene-sources" class="scene-sources"></ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="caption-box">
+      <div class="caption-head">
+        <span class="eyebrow">CAPTION</span>
+        <span id="position" class="small">Scene 0 of 0</span>
+      </div>
+      <p id="caption" class="caption">Scene data has not loaded yet.</p>
+      <p id="playback-state" class="small muted">Paused. Press Play to start. Nothing plays automatically.</p>
+    </div>
+
+    <div class="controls" role="group" aria-label="Playback controls">
+      <button id="prev" type="button" disabled>◀ Previous</button>
+      <button id="play" type="button" class="primary" aria-pressed="false" disabled>Play</button>
+      <button id="next" type="button" disabled>Next ▶</button>
+      <progress id="progress" max="1" value="0" aria-label="Replay progress"></progress>
+    </div>
+    <p class="small muted">Playback advances one scene at a time using the recorded scene duration. Replay is text only; no audio is generated or played.</p>
+  </section>
+
+  <section class="panel" aria-labelledby="chapters-h">
+    <h2 id="chapters-h">Chapters</h2>
+    <p class="small muted">Jump directly to a chapter. The current chapter is marked.</p>
+    <nav id="chapters" class="chapters" aria-label="Jump to chapter"></nav>
+  </section>
+
+  <section class="panel" aria-labelledby="transcript-h">
+    <h2 id="transcript-h">Transcript</h2>
+    <p class="small muted">Every scene caption, in order, with its chapter, evidence date and start time. Select an entry to jump to it.</p>
+    <ol id="transcript" class="transcript"></ol>
+  </section>
+
+  <section class="panel" aria-labelledby="sources-h">
+    <h2 id="sources-h">Sources</h2>
+    <ul id="sources" class="sources"></ul>
+    <p id="source-note" class="small muted"></p>
+  </section>
+
+  <p><button id="retry" type="button" hidden>Retry loading scene data</button></p>
+</main>
+
+<div id="live" class="sr-only" aria-live="polite"></div>
+<script src="app.js"></script>
+</body>
+</html>

@@ -28,8 +28,10 @@ jobs:
       - name: Python collector and evidence contracts
         run: python3 -m unittest discover -s tests -p 'test_*.py' -q
       - name: Source, browser renderer and packaged Worker regressions
-        run: node --test tests/worker.test.mjs tests/refresh.test.cjs tests/built-worker.test.mjs
+        run: node --test tests/worker.test.mjs tests/refresh.test.cjs tests/built-worker.test.mjs tests/transition-replay.test.cjs
       - name: Verify hosted demo matches current executable source byte for byte
         run: |
           python3 ../../lab/team_review_demo.py --output "$RUNNER_TEMP/team-review-source-demo"
           diff -r "$RUNNER_TEMP/team-review-source-demo" dist/demo
+      - name: Verify sanitized transition replay contract
+        run: python3 -m unittest discover -s ../../lab -p test_operator_transition_replay.py -q

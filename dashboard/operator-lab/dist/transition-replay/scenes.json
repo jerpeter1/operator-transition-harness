@@ -1,0 +1,351 @@
+{
+  "title": "One node to three: GitOps and LVMS",
+  "chapters": [
+    {
+      "id": "intro",
+      "label": "Opening"
+    },
+    {
+      "id": "gitops",
+      "label": "GitOps"
+    },
+    {
+      "id": "lvms",
+      "label": "LVMS"
+    },
+    {
+      "id": "close",
+      "label": "Recap"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "opening",
+      "chapter": "intro",
+      "duration_s": 16,
+      "date": "November 12–17, 2026 · two lab runs",
+      "title": "One node to three",
+      "subtitle": "An application serving traffic. A storage workload writing records.",
+      "phase": "OVERVIEW",
+      "node_count": 0,
+      "metric": "REPLAY OF RECORDED LAB EVIDENCE",
+      "value": "GitOps + LVMS",
+      "detail": "Separate historical runs · reconstructed visuals · elapsed time compressed",
+      "narration": "What happens to a running application and its data when OpenShift moves from one node to three? Watch GitOps and L V M S in two separate lab runs. These are time-compressed reconstructions of recorded observations, not live footage.",
+      "sources": [
+        "G09",
+        "L06"
+      ]
+    },
+    {
+      "id": "gitops-before",
+      "chapter": "gitops",
+      "duration_s": 18,
+      "date": "2026-11-12 · 21:44:36 UTC",
+      "title": "Start with an application on one node",
+      "subtitle": "The application is running at a pinned revision before any node is added.",
+      "phase": "BEFORE",
+      "node_count": 1,
+      "metric": "BASELINE HTTP PROBE",
+      "value": "600/600 successful",
+      "detail": "No failed, missed or duplicate samples in this baseline.",
+      "narration": "First, GitOps. The application is running on a single node at a pinned revision. A probe makes six hundred scheduled requests before the first addition. Every request succeeds. That is the baseline, not the result for the whole transition.",
+      "sources": [
+        "G01",
+        "G02"
+      ]
+    },
+    {
+      "id": "gitops-node2",
+      "chapter": "gitops",
+      "duration_s": 18,
+      "date": "2026-11-12 · 22:16:27 UTC",
+      "title": "Bring up the first addition",
+      "subtitle": "The first added node boots. The lab waits for a verified two-voter state.",
+      "phase": "DURING",
+      "node_count": 2,
+      "metric": "BEFORE THE NEXT BOOT",
+      "value": "2 healthy voters",
+      "detail": "Gate verified at 2026-11-12 · 22:42:30 UTC.",
+      "narration": "The first added node boots while the application observation continues. The lab does not start the next node just because the guest booted. It waits for a fresh health check confirming exactly two healthy voters in the cluster database.",
+      "sources": [
+        "G03",
+        "G04"
+      ]
+    },
+    {
+      "id": "gitops-confirm",
+      "chapter": "gitops",
+      "duration_s": 20,
+      "date": "2026-11-12 · 23:01:37 UTC",
+      "title": "Confirm the topology change",
+      "subtitle": "Final addition booted at 2026-11-12 · 22:42:48 UTC.",
+      "phase": "DURING",
+      "node_count": 3,
+      "metric": "ORIGINAL CONVERGENCE LIMIT",
+      "value": "30 minutes",
+      "detail": "One actual confirmation · configuration rollout follows · original deadline retained.",
+      "narration": "After the two-voter check, the second addition boots. The recorded confirmation starts the original thirty-minute convergence clock. The platform rolls out its configuration across the nodes. This view compresses time; it does not make the rollout instant or imply the application never dropped a request.",
+      "sources": [
+        "G04",
+        "G05",
+        "G06",
+        "G09"
+      ]
+    },
+    {
+      "id": "gitops-after",
+      "chapter": "gitops",
+      "duration_s": 22,
+      "date": "2026-11-12 · 23:24:31 UTC",
+      "title": "The pinned app is healthy after rollout",
+      "subtitle": "Three healthy voters, one serving endpoint, and the same revision Synced and Healthy.",
+      "phase": "AFTER",
+      "node_count": 3,
+      "metric": "CONFIRMATION TO FINAL VERIFICATION",
+      "value": "22m 55s",
+      "detail": "Exploratory transition check: Passed. Not an uptime verdict.",
+      "narration": "Final checks confirm three healthy voters, a serving endpoint and a healthy application at the same revision. The elapsed time from confirmation to final verification is about twenty-two minutes and fifty-five seconds, inside the original limit. That passes the exploratory transition check, not an availability target.",
+      "sources": [
+        "G06",
+        "G07",
+        "G08",
+        "G09",
+        "G11"
+      ]
+    },
+    {
+      "id": "gitops-http",
+      "chapter": "gitops",
+      "duration_s": 24,
+      "date": "2026-11-13 · 00:33:59 UTC",
+      "title": "Show the failed requests too",
+      "subtitle": "The original three-hour observation finished naturally without a clock reset.",
+      "phase": "AFTER",
+      "node_count": 3,
+      "metric": "FULL HTTP OBSERVATION",
+      "value": "10,641 OK  /  159 failed",
+      "detail": "Zero missed samples · availability not graded · harness interventions disclosed.",
+      "narration": "The full probe recorded ten thousand six hundred forty-one successes and one hundred fifty-nine failures, with no missed samples. Availability was not graded. The harness corrected bookkeeping and admission, and staged missing confirmation metadata. After verification the controller failed to report its update; independent readback confirmed it. Neither clock was reset.",
+      "sources": [
+        "G06",
+        "G09",
+        "G10",
+        "G12"
+      ]
+    },
+    {
+      "id": "lvms-before",
+      "chapter": "lvms",
+      "duration_s": 17,
+      "date": "2026-11-16 · 22:21:08 UTC",
+      "title": "Start a writer on the original volume",
+      "subtitle": "In a separate run, LVMS backs the volume used by a continuous writer.",
+      "phase": "BEFORE",
+      "node_count": 1,
+      "metric": "ORIGINAL DATASET",
+      "value": "One volume, one writer",
+      "detail": "Acknowledged writes are independently checked after the transition.",
+      "narration": "Now a different run. On one node, a writer writes numbered records to the original L V M S volume. The question is whether the same volume and its acknowledged data can be verified after the cluster changes topology.",
+      "sources": [
+        "L01",
+        "L06"
+      ]
+    },
+    {
+      "id": "lvms-node2",
+      "chapter": "lvms",
+      "duration_s": 19,
+      "date": "2026-11-16 · 22:42:49 UTC",
+      "title": "Add capacity without replacing the volume",
+      "subtitle": "First addition boots; the two-node snapshot passes before the final addition.",
+      "phase": "DURING",
+      "node_count": 2,
+      "metric": "TWO-NODE PREREQUISITE",
+      "value": "Passed",
+      "detail": "Recorded at 2026-11-16 · 23:23:23 UTC.",
+      "narration": "The first added node boots. A later snapshot verifies the two-node prerequisites, then the lab boots the final addition. The same writer observation spans those stages. The original volume remains the one to check after the change, rather than creating a replacement and calling that continuity.",
+      "sources": [
+        "L01",
+        "L02",
+        "L03",
+        "L04",
+        "L06"
+      ]
+    },
+    {
+      "id": "lvms-confirm",
+      "chapter": "lvms",
+      "duration_s": 18,
+      "date": "2026-11-16 · 23:43:07 UTC",
+      "title": "Request the three-node topology",
+      "subtitle": "The final addition booted at 2026-11-16 · 23:24:22 UTC.",
+      "phase": "DURING",
+      "node_count": 3,
+      "metric": "TOPOLOGY REQUEST",
+      "value": "Highly Available",
+      "detail": "Requested state recorded here; three-node health is a later observation.",
+      "narration": "The recorded confirmation requests the highly available topology. This is the request, not the finished state. The lab keeps the write observation running and checks topology, storage identity and the contents separately once the cluster has converged.",
+      "sources": [
+        "L04",
+        "L05",
+        "L06",
+        "L09"
+      ]
+    },
+    {
+      "id": "lvms-read",
+      "chapter": "lvms",
+      "duration_s": 25,
+      "date": "2026-11-17 · 01:21:53 UTC",
+      "title": "Read back the original data",
+      "subtitle": "Three Ready nodes. The original claim, persistent volume and storage handle match.",
+      "phase": "AFTER",
+      "node_count": 3,
+      "metric": "INDEPENDENT READ-ONLY ARCHIVE",
+      "value": "10,554 records verified",
+      "detail": "10,524 acknowledgements + 30 setup records · 276 transport failures · zero missed slots.",
+      "narration": "The final check sees three Ready nodes and the same claim, persistent volume and storage handle. An independent read-only archive verifies ten thousand five hundred fifty-four records: ten thousand five hundred twenty-four acknowledged during the run, plus thirty setup records. There were also two hundred seventy-six transport failures. Data continuity does not mean uninterrupted access.",
+      "sources": [
+        "L06",
+        "L07",
+        "L08",
+        "L09"
+      ]
+    },
+    {
+      "id": "lvms-added",
+      "chapter": "lvms",
+      "duration_s": 23,
+      "date": "2026-11-17 · 02:41:59 UTC",
+      "title": "Provision and read on both added nodes",
+      "subtitle": "After parking and resuming the same three-node cluster, verify two distinct added volumes.",
+      "phase": "AFTER",
+      "node_count": 3,
+      "metric": "DURABLE READBACK",
+      "value": "30 + 30 records",
+      "detail": "Independent readers passed · original resource sampling began 5,409.407 seconds late.",
+      "narration": "In a later continuation on the same cluster, independent readers verify thirty records on each of two new L V M S volumes, with durable write witnesses. The original run had an accepted resource-sampling gap of about ninety minutes. This replay does not fill it, grade storage timing, or show later cleanup.",
+      "sources": [
+        "L06",
+        "L10",
+        "L11"
+      ]
+    },
+    {
+      "id": "close",
+      "chapter": "close",
+      "duration_s": 20,
+      "date": "November 12–17, 2026 · two lab runs",
+      "title": "What made it through?",
+      "subtitle": "GitOps: same revision healthy. LVMS: same volume and data verified.",
+      "phase": "RECAP",
+      "node_count": 0,
+      "metric": "EXPLORATORY LAB RESULTS",
+      "value": "Two distinct proofs",
+      "detail": "No uptime SLA · no combined-run claim · later cleanup receipts not replayed.",
+      "narration": "The two proofs answer different questions. GitOps checked that the same application revision was healthy after topology changed. L V M S checked that the original data and volume identity survived, and that both added nodes could provision new volumes. Both runs measured interruptions. Neither is a promise of uninterrupted service.",
+      "sources": [
+        "G08",
+        "G09",
+        "L06",
+        "L10",
+        "L11"
+      ]
+    }
+  ],
+  "sources": {
+    "G01": {
+      "label": "GitOps initial pinned application",
+      "sha256": "3fff03ecca6fcf1461f3796a35946b80e33fa696dbdee6769f0eb21cc9688cd2"
+    },
+    "G02": {
+      "label": "GitOps baseline HTTP observation",
+      "sha256": "7176baaaec1f52a4c9471b83c9de35692de0a2bfa556b1c42c45d19f0a453230"
+    },
+    "G03": {
+      "label": "GitOps first addition boot",
+      "sha256": "d115693a70a459ed3699613dd5fd34a09c55db7e7edabf471876895cf2edbe84"
+    },
+    "G04": {
+      "label": "GitOps two-voter health observation",
+      "sha256": "644730c4c3ea966abebf6fa529c13e869939fd7c3ebc65dadee21b13d46dea7c"
+    },
+    "G05": {
+      "label": "GitOps second addition boot",
+      "sha256": "7460fabe7c44c08c1ecdaf0e0f5ac52bf06e531659dbde90a0cf0ce952885f7c"
+    },
+    "G06": {
+      "label": "GitOps topology confirmation",
+      "sha256": "e03a57be27e1c64ed3b66544912563dc6b4bcc5cffc223bdf4b4b1abf9113615"
+    },
+    "G07": {
+      "label": "GitOps final voter health observation",
+      "sha256": "84a568defedc7b1cc3ff8abdfaa8989a10879c22baa2c932519f869caf3bc098"
+    },
+    "G08": {
+      "label": "GitOps final pinned application qualification",
+      "sha256": "6fabcc79be8d82a4751d88a74eb04ab39f76436ac440c844106a5e64fa6e54dc"
+    },
+    "G09": {
+      "label": "GitOps transition evaluator and intervention record",
+      "sha256": "011f86079b1d25db0c752eed7ba0aa1feae84f6c372f0d48b3c8b8b0e60ca076"
+    },
+    "G10": {
+      "label": "GitOps natural HTTP observation finish",
+      "sha256": "bbc46a6c4d58b3a4e5e0deec651f5962caee9227e4c4edb975e3e3adb755eb87"
+    },
+    "G11": {
+      "label": "GitOps application serving endpoint snapshot",
+      "sha256": "245f32c6d60d7888052d68fba8388ee124b236bfd5f3623bf792c8a426020323"
+    },
+    "G12": {
+      "label": "GitOps post-verification delivery recovery",
+      "sha256": "39049f4bfc49874c9be91a65a89d14b6d1b52737bdf84dc9db34070e5009f8bc"
+    },
+    "L01": {
+      "label": "LVMS original writer baseline provenance",
+      "sha256": "cc91e6943992e463be3fdf110e87055061922bd863026de79408d5490822d81d"
+    },
+    "L02": {
+      "label": "LVMS first addition boot",
+      "sha256": "97fb1a5f3770a3c255b6494bc7dcd508e1949d36c185ca98fdc8a6ef30d9f329"
+    },
+    "L03": {
+      "label": "LVMS two-node prerequisite check",
+      "sha256": "f1b38d4daaef1bcd710a430a82ce9c94dda81bb2fefa55bb53ffac922bb26473"
+    },
+    "L04": {
+      "label": "LVMS second addition boot",
+      "sha256": "baf513c23f3cfb0e1fb8cd5b2e3f49bfd29cc3130e4eb7ee01d9c4c21f32c28f"
+    },
+    "L05": {
+      "label": "LVMS native topology request",
+      "sha256": "e29848b7339c3ceb7d23b201c4d16970b965216bd5f305c0b6b4d4f131e1e714"
+    },
+    "L06": {
+      "label": "LVMS final data, volume identity and resource assessment",
+      "sha256": "a8a094c9424ed09dd54a95f0824b4c13dc5b5675d239eae2f762e8c85fda2baa"
+    },
+    "L07": {
+      "label": "LVMS independent read-only archive binding",
+      "sha256": "ef3ebe4decf90d271a864836257540f2d7e08dc96da96d9561759e14fd3079cc"
+    },
+    "L08": {
+      "label": "LVMS read-only data archive (digest only)",
+      "sha256": "3b4a5c2d373b6e8d0ec6f3ba1ec6eb7c71c822f2be7ba516432246ec4915dd82"
+    },
+    "L09": {
+      "label": "LVMS three-node platform check",
+      "sha256": "6c13968fdcef5f75706ecb0b98b94a3a00a0b6d3e094dc84e7f54d95ce24c343"
+    },
+    "L10": {
+      "label": "LVMS added-node independent read and volume assessment",
+      "sha256": "4f5dac535d2e1b29ccbc8d31ba25d52bdea01e516d4be314b73b6b0501a6114b"
+    },
+    "L11": {
+      "label": "LVMS continuation after graceful parking",
+      "sha256": "ad7d232b11e4dc370aad082ca4f85f7af46c1aa993ba83d95affac04585f6a03"
+    }
+  }
+}

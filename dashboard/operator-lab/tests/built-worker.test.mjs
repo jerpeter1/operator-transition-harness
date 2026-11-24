@@ -63,3 +63,24 @@ test('real built entrypoint protects reviewed milestone through old writer, two 
   assert.equal((await get(app,env)).host.observed_at,'2026-11-19T19:00:00Z');
   assert.ok(rows.has('status.json'));
 });
+
+test('built Worker serves historical replay and engineering demo through collector refreshes', async () => {
+  const now = Date.now();
+  const {env}=environment(snapshot(now-10000));
+  const app=await worker();
+  const readText=async url=>{
+    const res=await app.fetch(new Request('https://local.invalid'+url),env);
+    assert.equal(res.status,200);
+    assert.equal(await res.text(),assets[url].body);
+  };
+  assert.match(assets['/index.html'].body,/href="\/transition-replay\/index.html">Watch the operator transition/);
+  for (const offset of [-9000,-8000]) {
+    assert.equal((await app.fetch(request({...snapshot(now+offset),review}),env)).status,200);
+    const replay=await get(app,env,'/transition-replay/scenes.json');
+    assert.equal(replay.scenes.length,12);
+    assert.equal(replay.scenes.reduce((sum,s)=>sum+s.duration_s,0),240);
+    for (const url of ['/transition-replay/index.html','/transition-replay/app.js',
+      '/transition-replay/style.css','/demo/index.html']) await readText(url);
+    assert.deepEqual((await get(app,env)).review,review);
+  }
+});
