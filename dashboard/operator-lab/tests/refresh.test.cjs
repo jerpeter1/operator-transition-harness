@@ -54,7 +54,7 @@ test('owner no-transfer decision and user-owned invitation are not presented as 
   assert.match(text(p.nodes.get('feedback-meta')),/Geri sends Slack/);
   assert.match(text(p.nodes.get('feedback-meta')),/distribution unobserved/);
   assert.match(text(p.nodes.get('feedback-received')),/None received/);
-  assert.match(text(p.nodes.get('milestones')),/OCPEDGE-3267–3270/);
+  assert.match(text(p.nodes.get('history-list')),/OCPEDGE-3267–3270.*review and access are not inferred/);
 });
 test('text content and project URL allowlist prevent markup/link injection',async()=>{
   const evil=structuredClone(fixture);evil.purpose='<img src=x onerror=alert(1)>';evil.milestones[0].url='https://evil.invalid';

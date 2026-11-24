@@ -1,7 +1,7 @@
 {
   "schema": "team-review-v1",
-  "revision": 5,
-  "reviewed_at": "2026-11-24T20:07:54.912045+00:00",
+  "revision": 6,
+  "reviewed_at": "2026-11-24T20:22:36.846027+00:00",
   "published_at": "2026-11-24T15:36:05.682029+00:00",
   "provenance": {
     "source_revision": "9a4deae4389806de75b1bdf920538c95765b5f99",
@@ -10,8 +10,8 @@
   },
   "purpose": "Can layered operators and their workloads survive an OpenShift SNO-to-three-node topology transition? We are building a repeatable harness that preserves failures, evidence and intervention history.",
   "status": "Engineering preview — shared harness implemented; full five-operator transition baseline incomplete.",
-  "now": "Virtualization and Local Storage evidence checks exercised on synthetic phase receipts; inventory alone cannot prove continuity.",
-  "next": "Wire real run-scoped capture and verification ports, keeping live execution behind separate approval and SR-IOV behind verified VF and peer prerequisites.",
+  "now": "Bounded VM/PVC phase transport and stop/park verification exercised with simulated transport replies. No new lab run.",
+  "next": "Review and seal the actual host programs and capture configuration before requesting a bounded live window.",
   "blocked": [
     "Non-owner Site and private-source access/status comprehension remain unconfirmed.",
     "Repository stays personal-owned and private per owner decision; no transfer or employee-wide access implemented.",
@@ -26,6 +26,12 @@
     "Synthetic adapter and failure demonstrations are not recorded live results."
   ],
   "milestones": [
+    {
+      "date": "2026-11-24",
+      "title": "Signed phase transport and safety closure exercised offline",
+      "scope": "Simulated SSH and EC2 replies only: changed or replayed scope rejected, missing or corrupt workload evidence reported per case, and safety proof verified independently. No real target was contacted.",
+      "url": "https://github.com/jerpeter1/operator-transition-harness/pull/6"
+    },
     {
       "date": "2026-11-24",
       "title": "Operator workload evidence checks exercised offline",
@@ -174,6 +180,11 @@
   },
   "history": [
     {
+      "title": "Launch tracking and follow-up scope",
+      "detail": "OCPEDGE-3267–3270 track preview and reviewer feedback. User owns distribution; review and access are not inferred.",
+      "url": "https://redhat.atlassian.net/browse/OCPEDGE-3270"
+    },
+    {
       "title": "Repository retained private — no transfer",
       "detail": "Owner declined repository transfer on November 24. Employee-wide source access is not implemented; the review hub and demo do not require cluster credentials. Site and source permissions are separate.",
       "url": "https://github.com/jerpeter1/operator-transition-harness/pull/6"
@@ -184,5 +195,5 @@
       "url": "https://github.com/jerpeter1/operator-transition-harness/pull/6"
     }
   ],
-  "publication_note": "Review revision 5 adds the offline operator-evidence milestone. Historical run dates, verdicts, limitations, replay and first preview publication are unchanged."
+  "publication_note": "Review revision 6 records the offline integration of signed approval, workload reporting and fail-closed stop/park. Prior results, preview, replay and audience are unchanged."
 }

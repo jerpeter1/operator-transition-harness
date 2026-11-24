@@ -76,6 +76,7 @@ jobs:
             --require-module test_shared_operator_case_evidence \
             --require-module test_shared_operator_probe_capture \
             --require-module test_shared_operator_approval \
+            --require-module test_shared_operator_lab_transport \
             --require-module test_shared_operator_reporting \
             --require-module test_shared_operator_smoke \
             --require-module test_virtualization_readonly_adapter \
