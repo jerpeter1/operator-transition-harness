@@ -78,6 +78,7 @@ jobs:
             --require-module test_shared_operator_approval \
             --require-module test_shared_operator_lab_transport \
             --require-module test_shared_operator_host_guard \
+            --require-module test_shared_operator_release_discovery \
             --require-module test_shared_operator_reporting \
             --require-module test_shared_operator_smoke \
             --require-module test_virtualization_readonly_adapter \

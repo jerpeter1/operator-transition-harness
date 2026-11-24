@@ -1,0 +1,137 @@
+import json
+from dataclasses import replace
+from pathlib import Path
+import subprocess
+import tempfile
+import unittest
+from unittest.mock import Mock
+
+import shared_operator_release_discovery as survey
+
+
+class ReleaseDiscoveryTests(unittest.TestCase):
+    DIGEST = "sha256:" + "a" * 64
+    URL = "https://api.example.invalid:6443"
+    CLUSTER = "fictional-cluster"
+
+    def setUp(self):
+        self.root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.cfg = self.root / "kubeconfig"
+        self.cfg.write_bytes(b"private-synthetic-config")
+        self.cfg.chmod(0o600)
+        self.oc = self.root / "oc"
+        self.oc.write_bytes(b"fixed-synthetic-client")
+        self.binding = survey.Binding("discovery-fixture", self.CLUSTER, self.DIGEST, self.URL, "lab",
+                                      self.cfg, survey.sha(self.cfg.read_bytes()), self.oc, survey.sha(self.oc.read_bytes()))
+        self.exported = {}
+        self.clients = Mock(side_effect=self.fake_oc)
+        self.server_id = self.CLUSTER
+        self.client_plugin = False
+        self.image = f"registry.example.invalid/platform@{self.DIGEST}"
+        self.actual_payload = self.image
+        self.source = survey.CATALOG
+        self.catalog_disabled = False
+        self.capture_expired = False
+        self.clock = 100
+
+    def fake_oc(self, argv, **kwargs):
+        self.assertEqual(argv[1], f"--kubeconfig={self.cfg}")
+        self.assertGreater(kwargs["timeout"], 0)
+        if argv[3] == "config":
+            self.assertEqual(argv[3:], ["config", "view", "--minify", "-o", "json"])
+            user = {"exec": {"command": "unsafe-fixture"}} if self.client_plugin else {"token": "REDACTED"}
+            raw = {"clusters": [{"name": "bound-cluster", "cluster": {"server": self.URL}}],
+                   "users": [{"name": "operator", "user": user}],
+                   "contexts": [{"name": "lab", "context": {"cluster": "bound-cluster", "user": "operator"}}]}
+        else:
+            self.assertIn("--insecure-skip-tls-verify=false", argv)
+            self.assertEqual(argv[6], "get")
+            resource = argv[7]
+            if resource == "clusterversions.config.openshift.io":
+                raw = {"spec": {"clusterID": self.server_id}, "status": {
+                    "desired": {"image": self.actual_payload, "version": "5.1.0-fixture"},
+                    "history": [{"state": "Completed", "image": self.actual_payload}],
+                }}
+            elif resource == "nodes":
+                raw = {"items": [{"status": {"allocatable": {"devices.kubevirt.io/kvm": "1"}}},
+                                 {"status": {"allocatable": {}}}]}
+            elif resource == "catalogsources.operators.coreos.com":
+                raw = {"metadata": {"name": survey.CATALOG, "namespace": survey.CATALOG_NS},
+                       "spec": {"image": "registry.example.invalid/redhat-catalog:mutable"},
+                       "status": {"connectionState": {"lastObservedState": "READY"}}}
+            elif resource == "packagemanifests.packages.operators.coreos.com":
+                if self.catalog_disabled:
+                    return subprocess.CompletedProcess(argv, 1, b"", b"no catalog")
+                package = argv[8]
+                raw = {"metadata": {"name": package}, "status": {
+                    "packageName": package, "catalogSource": self.source, "catalogSourceNamespace": survey.CATALOG_NS,
+                    "defaultChannel": "stable", "channels": [{"name": "stable", "currentCSV": package+".v1",
+                       "currentCSVDesc": {"relatedImages": [self.image, "registry.example.invalid/image:unresolved"]}}],
+                }}
+            elif resource == "subscriptions.operators.coreos.com":
+                raw = {"items": []}
+                if "openshift-cnv" in argv:
+                    raw["items"].append({"spec": {"name": "kubevirt-hyperconverged"},
+                                         "status": {"installedCSV": "kubevirt-hyperconverged.v0"}})
+            else:
+                self.assertEqual(resource, "clusterserviceversions.operators.coreos.com")
+                raw = {"metadata": {"name": argv[8]}, "status": {"phase": "Succeeded"},
+                       "spec": {"relatedImages": [{"image": self.image}]}}
+        if self.capture_expired:
+            self.clock = 1000
+        return subprocess.CompletedProcess(argv, 0, json.dumps(raw).encode(), b"")
+
+    def execute(self):
+        return survey.discover(self.binding, deadline=300, export=self.exported.__setitem__,
+                               run=self.clients, clock=lambda: self.clock)
+
+    def test_exact_read_only_commands_and_catalog_not_installed(self):
+        result = self.execute()
+        virt = result["operators"]["Virtualization"]
+        self.assertEqual(virt["candidate"]["csv"], "kubevirt-hyperconverged.v1")
+        self.assertEqual(virt["installed"]["csv"], "kubevirt-hyperconverged.v0")
+        self.assertEqual(virt["candidate"]["unresolved_image_reference_count"], 1)
+        self.assertEqual(virt["transition_qualification"], "Not run")
+        self.assertIsNone(result["catalog_source"]["image_digest"])
+        self.assertEqual(result["nodes"]["kvm_advertising_nodes"], 1)
+        self.assertFalse(result["runtime_mutation_authorized"])
+        for name, digest in result["raw_receipt_sha256"].items():
+            self.assertEqual(survey.sha(self.exported[name+".json"]), digest)
+        self.assertNotIn(b"REDACTED", b"".join(self.exported.values()))
+
+    def test_wrong_cluster_stops_before_any_operator_reads(self):
+        self.server_id = "different-cluster"
+        with self.assertRaisesRegex(survey.Unavailable, "cluster identity"):
+            self.execute()
+        self.assertEqual(self.clients.call_count, 2)
+
+    def test_release_drift_and_time_expiry_stop_before_operator_reads(self):
+        self.actual_payload = "registry.example.invalid/platform@sha256:" + "b" * 64
+        with self.assertRaisesRegex(survey.Unavailable, "retained release"):
+            self.execute()
+        self.assertEqual(self.clients.call_count, 2)
+        self.clients.reset_mock()
+        self.capture_expired = True
+        with self.assertRaisesRegex(survey.Unavailable, "time remains|bounded read|deadline|config scope"):
+            self.execute()
+        self.assertEqual(self.clients.call_count, 1)
+
+    def test_dynamic_credential_mechanism_and_source_drift_refused(self):
+        self.client_plugin = True
+        with self.assertRaisesRegex(survey.Unavailable, "dynamic credential"):
+            self.execute()
+        self.assertEqual(self.clients.call_count, 1)
+        self.clients.reset_mock()
+        self.binding = replace(self.binding, kubeconfig_sha256="0" * 64)
+        with self.assertRaisesRegex(survey.Unavailable, "scope changed"):
+            self.execute()
+        self.clients.assert_not_called()
+
+    def test_unexpected_or_unavailable_catalog_never_claims_ready(self):
+        self.source = "other-catalog"
+        result = self.execute()
+        self.assertEqual(result["operators"]["Local Storage"]["candidate"]["assessment"], "Unverified")
+        self.catalog_disabled = True
+        result = self.execute()
+        self.assertEqual(result["operators"]["SR-IOV"]["candidate"]["assessment"], "Unverified")
+        self.assertEqual(result["operators"]["SR-IOV"]["transition_qualification"], "Not run")
