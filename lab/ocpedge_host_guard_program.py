@@ -9,6 +9,7 @@ from pathlib import Path
 import re
 import subprocess
 import time
+import xml.etree.ElementTree as ET
 
 
 VIRSH = ("/usr/bin/virsh", "--connect", "qemu:///system")
@@ -32,6 +33,30 @@ def require(ok, reason):
 
 def canonical(obj):
     return (json.dumps(obj, sort_keys=True, separators=(",", ":")) + "\n").encode()
+
+
+def disk_sources(xml, volume_path):
+    """Match the retained lab parser's normalized file/volume disk inventory."""
+    domain = ET.fromstring(xml)
+    rows = []
+    for disk in domain.findall("./devices/disk"):
+        source = disk.find("source")
+        if source is None:
+            continue
+        kind, serial = disk.get("type"), disk.findtext("serial")
+        row = {"type": kind, "serial": serial}
+        if kind == "volume":
+            pool, volume = source.get("pool"), source.get("volume")
+            require(bool(pool and volume), "libvirt volume identity missing")
+            row.update(pool=pool, volume=volume, path=volume_path(pool, volume))
+        elif kind in {"file", "block"}:
+            row["path"] = source.get("file" if kind == "file" else "dev")
+        else:
+            raise ValueError("unqualified disk source type")
+        require(isinstance(row["path"], str) and Path(row["path"]).is_absolute(), "disk source is not an absolute retained path")
+        rows.append(row)
+    require(bool(rows), "retained domain has no bound disk sources")
+    return sorted(rows, key=lambda row: (row["path"], row["serial"] or ""))
 
 
 def execute(policy, phase, scope, *, command=subprocess.run, read=None,
@@ -97,8 +122,10 @@ def execute(policy, phase, scope, *, command=subprocess.run, read=None,
             info = cmd(*VIRSH, "dominfo", guest).decode()
             require(re.findall(r"^Autostart:\s*(\S+)\s*$", info, re.MULTILINE) == ["disable"], "guest autostart enabled or unknown")
             xml = cmd(*VIRSH, "dumpxml", guest, "--inactive")
-            blocks = cmd(*VIRSH, "domblklist", guest, "--inactive", "--details")
-            pins = {"xml_sha256": sha(xml), "block_map_sha256": sha(blocks)}
+            domain = ET.fromstring(xml)
+            require(domain.findtext("uuid", "").lower() == guest, "inactive XML guest identity differs")
+            blocks = disk_sources(xml, lambda pool, vol: cmd(*VIRSH, "vol-path", "--pool", pool, vol).decode().strip())
+            pins = {"xml_sha256": sha(xml), "block_map_sha256": sha(canonical(blocks))}
             require(pins == policy["domains"][guest], "retained guest configuration changed")
             out[guest] = pins
         return out
@@ -150,7 +177,7 @@ def main(policy, phase):
         require(bool(HEX.fullmatch(binding["plan_sha256"])), "invalid signed plan digest")
         print(json.dumps(execute(policy, phase, binding), sort_keys=True))
         return 0
-    except (OSError, ValueError, TypeError, KeyError, subprocess.SubprocessError) as error:
+    except (OSError, ValueError, TypeError, KeyError, ET.ParseError, subprocess.SubprocessError) as error:
         # Never echo host or credential-bearing data to the terminal.
         print(type(error).__name__, file=sys.stderr)
         return 1

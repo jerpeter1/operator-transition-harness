@@ -20,8 +20,8 @@ class HostGuardTests(unittest.TestCase):
     def setUp(self):
         self.lab = transport.LabBinding(self.INSTANCE, "us-east-1", "r7i.2xlarge", (self.GUEST,self.OLD),
                                         ("vol-0123456789abcdef0",), hashlib.sha256(self.UNIT).hexdigest())
-        pins = {guest: {"xml_sha256": guard.sha(f"XML {guest}".encode()),
-                        "block_map_sha256": guard.sha(f"BLOCKS {guest}".encode())}
+        pins = {guest: {"xml_sha256": guard.sha(self.xml(guest)),
+                        "block_map_sha256": guard.sha(guard.canonical(self.disks(guest)))}
                 for guest in self.lab.guest_uuids}
         self.policy = render.HostGuardPolicy(self.lab, (self.GUEST,), pins)
         self.ctx = {"attempt_id": "fixture-001", "target": self.INSTANCE, "plan_sha256": "a" * 64,
@@ -31,6 +31,14 @@ class HostGuardTests(unittest.TestCase):
         self.tick = 100.0
         self.shutdown_reason = "shutdown"
         self.timer_unit = self.UNIT
+
+    def xml(self, guest):
+        return (f'<domain><name>test-{guest}</name><uuid>{guest}</uuid><devices>'
+                f'<disk type="file"><source file="/retained/{guest}.qcow2"/></disk>'
+                '</devices></domain>').encode()
+
+    def disks(self, guest):
+        return [{"type": "file", "serial": None, "path": f"/retained/{guest}.qcow2"}]
 
     def clock(self):
         self.tick += 0.02
@@ -57,9 +65,7 @@ class HostGuardTests(unittest.TestCase):
             elif operation == "dominfo":
                 result = b"Name: fixture\nAutostart:      disable\n"
             elif operation == "dumpxml":
-                result = f"XML {guest}".encode()
-            elif operation == "domblklist":
-                result = f"BLOCKS {guest}".encode()
+                result = self.xml(guest)
             elif operation == "shutdown":
                 self.assertEqual(argv[-2:], ["--mode", "acpi"])
                 self.state[guest] = f"shut off ({self.shutdown_reason})"
@@ -116,3 +122,16 @@ class HostGuardTests(unittest.TestCase):
             source = raw.decode().split("\n", 1)[1].rsplit("\nOCPEDGE_HOST_GUARD", 1)[0]
             compile(source, "sealed-host-guard", "exec")
         self.assertNotEqual(bundle, render.build_programs(replace(self.policy, may_run=(self.OLD,))))
+
+    def test_imports_exact_archive_body_and_rejects_changed_disk_map(self):
+        archived = {"auto_stop_timer": {"active": True, "unit_sha256": self.lab.timer_sha256}, "domains": {
+            f"test-{guest}": {"state": "shut off", "uuid": guest, "disk_sources": self.disks(guest),
+                               "xml": {"inactive": {"xml": self.xml(guest).decode(), "sha256": guard.sha(self.xml(guest))}}}
+            for guest in self.lab.guest_uuids}}
+        body = guard.canonical(archived)
+        self.assertEqual(render.pins_from_historical_receipt(body, receipt_sha256=guard.sha(body), lab=self.lab),
+                         self.policy.inactive_pins)
+        archived["domains"][f"test-{self.GUEST}"]["disk_sources"][0]["path"] = "/unexpected/path"
+        changed = guard.canonical(archived)
+        with self.assertRaisesRegex(ValueError, "disk map"):
+            render.pins_from_historical_receipt(changed, receipt_sha256=guard.sha(changed), lab=self.lab)
