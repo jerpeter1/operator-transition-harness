@@ -30,6 +30,7 @@ PACKAGES = {
 }
 DIGEST = re.compile(r"sha256:[a-f0-9]{64}\Z")
 NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,127}\Z")
+CONTEXT = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.:/@-]{0,253}\Z")
 PINNED_IMAGE = re.compile(r"[A-Za-z0-9][A-Za-z0-9./:_-]{0,1023}@sha256:[a-f0-9]{64}\Z")
 MAX_RESPONSE = 4 * 1024 * 1024
 
@@ -78,7 +79,9 @@ class Binding:
     oc_sha256: str
 
     def validate(self) -> None:
-        _need(_named(self.attempt_id) and _named(self.cluster_id) and _named(self.context), "invalid discovery identity")
+        _need(_named(self.attempt_id) and _named(self.cluster_id) and isinstance(self.context, str)
+              and bool(CONTEXT.fullmatch(self.context)), "invalid discovery identity")
+        _need(isinstance(self.api_server, str) and not any(c.isspace() for c in self.api_server), "invalid API server text")
         url = urlsplit(self.api_server)
         _need(url.scheme == "https" and bool(url.hostname) and not url.username and not url.password
               and url.path in {"", "/"} and not url.query and not url.fragment, "invalid pinned API server")

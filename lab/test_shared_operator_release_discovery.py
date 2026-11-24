@@ -21,7 +21,7 @@ class ReleaseDiscoveryTests(unittest.TestCase):
         self.cfg.chmod(0o600)
         self.oc = self.root / "oc"
         self.oc.write_bytes(b"fixed-synthetic-client")
-        self.binding = survey.Binding("discovery-fixture", self.CLUSTER, self.DIGEST, self.URL, "lab",
+        self.binding = survey.Binding("discovery-fixture", self.CLUSTER, self.DIGEST, self.URL, "default/api.example.invalid:6443/operator",
                                       self.cfg, survey.sha(self.cfg.read_bytes()), self.oc, survey.sha(self.oc.read_bytes()))
         self.exported = {}
         self.clients = Mock(side_effect=self.fake_oc)
@@ -42,7 +42,7 @@ class ReleaseDiscoveryTests(unittest.TestCase):
             user = {"exec": {"command": "unsafe-fixture"}} if self.client_plugin else {"token": "REDACTED"}
             raw = {"clusters": [{"name": "bound-cluster", "cluster": {"server": self.URL}}],
                    "users": [{"name": "operator", "user": user}],
-                   "contexts": [{"name": "lab", "context": {"cluster": "bound-cluster", "user": "operator"}}]}
+                   "contexts": [{"name": self.binding.context, "context": {"cluster": "bound-cluster", "user": "operator"}}]}
         else:
             self.assertIn("--insecure-skip-tls-verify=false", argv)
             self.assertEqual(argv[6], "get")
