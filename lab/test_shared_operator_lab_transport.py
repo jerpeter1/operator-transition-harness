@@ -12,6 +12,7 @@ from unittest.mock import Mock, patch
 import lvms_data_probe as probe
 import operator_probe_capture as capture
 import shared_operator_approval as auth
+import shared_operator_reporting as reporting
 import shared_operator_lab_transport as transport
 import shared_operator_live_cases as cases
 import shared_operator_phases as phases
@@ -144,7 +145,13 @@ class BoundedLabTests(unittest.TestCase):
         self.assertEqual(hashlib.sha256(self.exported["safety-receipt.json"]).hexdigest(), run["safety"]["receipt_sha256"])
         manifest = json.loads(self.exported["prestop-manifest.json"])
         self.assertIn("virt-01-checkpoint-witness.jsonl", manifest["artifacts"])
-        self.assertIn("case-junit.xml", manifest["artifacts"])
+        self.assertNotIn("case-junit.xml", manifest["artifacts"])
+        final = json.loads(self.exported["case-result.json"])
+        self.assertEqual(final["summary"]["safe_stop_failed"], 0)
+        self.assertTrue(all(row["safe_stop_outcome"] == "Passed" for row in final["cases"]))
+        self.assertTrue(all(row["cleanup_outcome"] == "Passed" for row in final["cases"]))
+        self.assertEqual(run["reporting_outcome"], "Passed")
+        self.assertEqual(run["case_result_sha256"], reporting.result_sha256(final))
         with self.assertRaisesRegex(ValueError, "approval"):
             self.execute()
         self.assertEqual(self.aws.call_count, 4)
@@ -153,28 +160,40 @@ class BoundedLabTests(unittest.TestCase):
         self.corrupt = True
         run = self.execute()
         self.assertEqual((run["overall"], run["safety_outcome"]), ("Failed", "Passed"))
-        by_id = {row["case_id"]: row["verdict"] for row in json.loads(self.exported["case-result.json"])["cases"]}
+        final = json.loads(self.exported["case-result.json"])
+        by_id = {row["case_id"]: row["verdict"] for row in final["cases"]}
         self.assertEqual(by_id, {"VIRT-01": "Failed", "LSTR-01": "Passed"})
+        self.assertTrue(all(row["diagnostics_outcome"] == "Passed" for row in final["cases"]))
 
     def test_missing_witness_is_not_loss_and_does_not_skip_other_operator(self):
         self.missing = True
         run = self.execute()
         self.assertEqual((run["overall"], run["safety_outcome"]), ("Blocked", "Passed"))
-        by_id = {row["case_id"]: row["verdict"] for row in json.loads(self.exported["case-result.json"])["cases"]}
+        final = json.loads(self.exported["case-result.json"])
+        by_id = {row["case_id"]: row["verdict"] for row in final["cases"]}
         self.assertEqual(by_id, {"VIRT-01": "Blocked", "LSTR-01": "Passed"})
+        self.assertEqual(final["overall"], "Blocked")
 
     def test_bad_timer_forbids_setup_or_ec2_stop(self):
         self.no_timer = True
         run = self.execute()
-        self.assertEqual(run["operation_verdict"], "Blocked")
+        self.assertEqual((run["overall"], run["operation_verdict"]), ("Blocked", "Blocked"))
         self.assertEqual(self.aws.call_count, 1)
         self.assertEqual(self.ssh.call_count, 1)
+        final = json.loads(self.exported["case-result.json"])
+        self.assertEqual(final["overall"], "Not run")
+        self.assertTrue(all(row["verdict"] == "Not run" for row in final["cases"]))
+        self.assertTrue(all(row["safe_stop_outcome"] == "Not attempted" for row in final["cases"]))
 
     def test_timer_reset_after_setup_cannot_authorize_host_stop(self):
         self.timer_reset = True
         run = self.execute()
         self.assertEqual(run["safety_outcome"], "Failed")
         self.assertEqual(self.cloud_state, "running")
+        final = json.loads(self.exported["case-result.json"])
+        self.assertEqual(final["overall"], "Failed")
+        self.assertEqual(final["summary"]["safe_stop_failed"], 2)
+        self.assertTrue(all(row["verdict"] == "Failed" for row in final["cases"]))
 
     def test_park_retains_checkpoint_and_does_not_run_cleanup(self):
         self.plan = replace(self.plan, disposition="park")
@@ -182,6 +201,20 @@ class BoundedLabTests(unittest.TestCase):
         self.assertEqual((run["overall"], run["cleanup_outcome"]), ("Passed", "Not run"))
         self.assertIn("park-checkpoint.json", self.exported)
         self.assertNotIn("local-finalization.json", self.exported)
+        final = json.loads(self.exported["case-result.json"])
+        self.assertTrue(all(row["cleanup_outcome"] == "Not attempted" for row in final["cases"]))
+        self.assertEqual(final["summary"]["cleanup_failed"], 0)
+
+    def test_final_report_export_failure_cannot_claim_success_after_safe_stop(self):
+        def export(filename, raw):
+            if filename == "case-result.json":
+                raise OSError("fixture final report failure")
+            self.export(filename, raw)
+        run = self.execute(export=export)
+        self.assertEqual((self.cloud_state, run["safety_outcome"]), ("stopped", "Passed"))
+        self.assertEqual((run["reporting_outcome"], run["reporting_error"], run["overall"]),
+                         ("Failed", "OSError", "Failed"))
+        self.assertNotIn("case-result.json", self.exported)
 
     def test_disk_export_failure_does_not_keep_host_running(self):
         def export(filename, raw):

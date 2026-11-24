@@ -29,6 +29,7 @@ class LiveCaseObserver:
         self.plan, self.export = plan, export
         self.cases = {case_id: evidence.CaseEvidence(case_id, plan.attempt_id, plan.target) for case_id in plan.cases}
         self.outcomes: dict[str, tuple[str, list[dict], str | None]] = {}
+        self.finalized = False
 
     def _capture(self, case: evidence.CaseEvidence, phase: str, row: dict) -> None:
         stem = f"{case.case_id.lower()}-{phase}"
@@ -77,7 +78,7 @@ class LiveCaseObserver:
             verdict = "Failed" if workload_failed else "Blocked" if platform_failed else "Passed"
             self.outcomes[case_id] = (verdict, assertions, None)
 
-    def _result(self, phase: str) -> dict:
+    def _result(self) -> dict:
         rows = []
         counts = {key: 0 for key in ("Passed", "Failed", "Blocked", "Not run")}
         for case_id in self.plan.cases:
@@ -95,16 +96,55 @@ class LiveCaseObserver:
                 row["reason"] = reason
             rows.append(row)
         overall = next((key for key in ("Failed", "Blocked", "Not run") if counts[key]), "Passed")
-        result = {"schema": reporting.RESULT_SCHEMA, "attempt_id": self.plan.attempt_id,
-                  "controller_revision": self.plan.backend_sha256, "attempt_digest": self.plan.digest,
-                  "cases": rows, "overall": overall, "summary": {**counts, "cleanup_failed": 0, "safe_stop_failed": 0}}
-        if phase == "export_evidence":
-            artifacts = {}
-            for role, filename, raw in (("result", "case-result.json", transport._json_bytes(result)),
-                                        ("junit", "case-junit.xml", reporting.junit_xml(result))):
-                self.export(filename, raw)
-                artifacts[role] = {"path": filename, "sha256": transport._sha(raw)}
-            self.export("case-run-manifest.json", transport._json_bytes(reporting.run_manifest(result, artifacts)))
+        return {"schema": reporting.RESULT_SCHEMA, "attempt_id": self.plan.attempt_id,
+                "controller_revision": self.plan.backend_sha256, "attempt_digest": self.plan.digest,
+                "cases": rows, "overall": overall,
+                "summary": {**counts, "cleanup_failed": 0, "safe_stop_failed": 0}}
+
+    @staticmethod
+    def _hook_outcome(value: object) -> str:
+        # Reporting uses Not attempted for an unavailable hook. A Blocked hook is
+        # also unavailable evidence, never a successful diagnostic or stop.
+        if value == "Passed":
+            return "Passed"
+        if value == "Failed":
+            return "Failed"
+        return "Not attempted"
+
+    def finalize(self, run: dict) -> dict:
+        """Write the final per-case reports only after lifecycle safety is known."""
+        if self.finalized:
+            raise ValueError("case report finalization is single-use")
+        if run.get("plan_sha256") != self.plan.digest:
+            raise ValueError("lifecycle result belongs to a different plan")
+        result = self._result()
+        outcomes = {event.get("phase"): event.get("outcome") for event in run.get("events", [])}
+        diagnostics = self._hook_outcome(outcomes.get("diagnose"))
+        safety = self._hook_outcome(run.get("safety_outcome"))
+        cleanup = self._hook_outcome(run.get("cleanup_outcome"))
+        counts = {key: 0 for key in ("Passed", "Failed", "Blocked", "Not run")}
+        safe_stop_failed = cleanup_failed = 0
+        for row in result["cases"]:
+            row["diagnostics_outcome"] = diagnostics
+            row["safe_stop_outcome"] = safety
+            row["cleanup_outcome"] = cleanup
+            if row["verdict"] in {"Passed", "Blocked"} and (safety == "Failed" or cleanup == "Failed"):
+                row["verdict"] = "Failed"
+            counts[row["verdict"]] += 1
+            safe_stop_failed += row["safe_stop_outcome"] == "Failed"
+            cleanup_failed += row["cleanup_outcome"] == "Failed"
+            if row["diagnostics_outcome"] == "Failed":
+                row["evidence_completeness"] = "Unknown"
+        result["overall"] = next((key for key in ("Failed", "Blocked", "Not run") if counts[key]), "Passed")
+        result["summary"] = {**counts, "cleanup_failed": cleanup_failed, "safe_stop_failed": safe_stop_failed}
+        reporting.validate_result(result)
+        artifacts = {}
+        for role, filename, raw in (("result", "case-result.json", transport._json_bytes(result)),
+                                    ("junit", "case-junit.xml", reporting.junit_xml(result))):
+            self.export(filename, raw)
+            artifacts[role] = {"path": filename, "sha256": transport._sha(raw)}
+        self.export("case-run-manifest.json", transport._json_bytes(reporting.run_manifest(result, artifacts)))
+        self.finalized = True
         return result
 
     def __call__(self, phase: str, raw: bytes, ctx: phases.Context) -> str:
@@ -114,7 +154,9 @@ class LiveCaseObserver:
         if response.get("result") not in phases.VERDICTS:
             return "Failed"
         if phase == "export_evidence":
-            self._result(phase)
+            # Raw case bodies are already durable. Final result/JUnit/manifest
+            # are sealed after safe-stop/cleanup outcomes are known.
+            self._result()
         if response["result"] != "Passed" or phase not in {"setup", "start_probes", "checkpoint", "assert_after"}:
             return response["result"]
         rows = response.get("case_receipts")
@@ -131,7 +173,7 @@ class LiveCaseObserver:
             except (evidence.EvidenceUnavailable, ValueError, KeyError, TypeError, OSError):
                 self.outcomes[case_id] = ("Blocked", [], "Required run-scoped case evidence unavailable")
         if phase == "assert_after" or set(self.outcomes) == set(self.cases):
-            return self._result(phase)["overall"]
+            return self._result()["overall"]
         return "Passed"
 
 

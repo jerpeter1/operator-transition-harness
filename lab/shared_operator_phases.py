@@ -194,10 +194,21 @@ def execute(
                     events.append({"phase": "cleanup", "outcome": "Not run"})
 
     overall = operation
-    if "setup" in dispatched and (stop != "Passed" or (plan.disposition == "stop" and cleanup != "Passed")):
-        overall = "Failed"
-    elif "setup" in dispatched and (operation == "Not run" or export != "Passed" and operation == "Passed"):
-        overall = "Blocked"
+    if "setup" in dispatched:
+        # A blocked setup means the transition was not admitted; its missing
+        # safety/cleanup phases must not be rewritten into a transition failure.
+        # Once setup passed, any unmet safety/cleanup obligation remains Failed.
+        blocked_before_admission = operation in {"Blocked", "Not run"} and stop == "Not run" and cleanup == "Not run"
+        failed_closure = stop == "Failed" or (plan.disposition == "stop" and cleanup == "Failed")
+        if not blocked_before_admission and (failed_closure or stop != "Passed"
+                                             or (plan.disposition == "stop" and cleanup != "Passed")):
+            overall = "Failed"
+        elif operation == "Passed" and export != "Passed":
+            overall = "Blocked"
+        elif operation == "Not run":
+            # Setup was admitted, but the normal deadline reserve stopped the
+            # remaining transition work before completion.
+            overall = "Blocked"
     return {
         "attempt_id": plan.attempt_id, "plan_sha256": plan.digest,
         "overall": overall, "operation_verdict": operation, "observation_verdict": observed,

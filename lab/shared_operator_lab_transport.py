@@ -20,6 +20,7 @@ import time
 from typing import Callable, Mapping
 
 import shared_operator_phases as phases
+import shared_operator_reporting as reporting
 
 PHASES = ("preflight", *phases.WORK, "diagnose", "export_evidence", "safe_stop")
 MAX_PROGRAM = 256 * 1024
@@ -387,8 +388,25 @@ class ApprovedLabBackend:
             return phases.Evidence(_sha(sealed))
         return "Failed" if phase == "export_evidence" and verdict == "Passed" else verdict
 
+    def finalize(self, run: dict) -> dict:
+        """Seal per-case reports after lifecycle safety/cleanup outcomes exist."""
+        if self.observe_phase is None:
+            raise ValueError("trusted case observer must be installed before finalization")
+        try:
+            result = self.observe_phase.finalize(run)
+        except Exception as exc:
+            run["reporting_outcome"] = "Failed"
+            run["reporting_error"] = type(exc).__name__
+            if run.get("overall") != "Failed":
+                run["overall"] = "Failed"
+            return run
+        run["reporting_outcome"] = "Passed"
+        run["case_result_sha256"] = reporting.result_sha256(result)
+        return run
+
     def run(self, approval: phases.ConsumeApproval) -> dict:
         """The one live entrypoint in this backend; checks approval before any I/O."""
         if self.observe_phase is None:
             raise ValueError("trusted case observer must be installed before dispatch")
-        return phases.execute(self.transport.plan, self, consume_approval=approval, clock=self.transport.clock)
+        run = phases.execute(self.transport.plan, self, consume_approval=approval, clock=self.transport.clock)
+        return self.finalize(run)
