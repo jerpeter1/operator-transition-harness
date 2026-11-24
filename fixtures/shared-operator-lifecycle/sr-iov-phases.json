@@ -1,0 +1,47 @@
+{
+  "setup": {
+    "workload_uid": "fixture-vf-stream",
+    "expected_drain_policy": "fixture-drain",
+    "pf": "fixture-pf0",
+    "vf_resource": "fixture.invalid/vf",
+    "peer_fixture": "fixture-peer",
+    "peer_probe_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "new_node": "fixture-new-node"
+  },
+  "start_probes": {
+    "workload_uid": "fixture-vf-stream",
+    "probe_uid": "sr-iov-probe",
+    "first_sequence": 1,
+    "vf_pci": "0000:01:00.1",
+    "peer_node": "fixture-peer-node",
+    "peer_interface": "fixture-peer-if"
+  },
+  "checkpoint": {
+    "node": "fixture-node",
+    "vf_pci": "0000:01:00.1",
+    "probe": {
+      "probe_uid": "sr-iov-probe",
+      "first_sequence": 1,
+      "last_sequence": 10,
+      "missing": 0,
+      "prefix_end": 10,
+      "prefix_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  },
+  "assert_after": {
+    "node": "fixture-node",
+    "vf_pci": "0000:01:00.1",
+    "new_node_vf_pci": "0000:02:00.1",
+    "new_node_vf_allocated": true,
+    "new_node_vf_traffic_observed": true,
+    "observed_drain_policy": "fixture-drain",
+    "probe": {
+      "probe_uid": "sr-iov-probe",
+      "first_sequence": 1,
+      "last_sequence": 20,
+      "missing": 0,
+      "prefix_end": 10,
+      "prefix_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  }
+}

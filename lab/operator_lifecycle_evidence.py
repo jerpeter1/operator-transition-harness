@@ -9,6 +9,7 @@ import re
 from copy import deepcopy
 from typing import Any
 
+import sr_iov_readonly_adapter as sr_iov_adapter
 import storage_readonly_adapter as storage
 import virtualization_readonly_adapter as virt
 
@@ -174,6 +175,40 @@ def local_storage(case: CaseEvidence) -> dict:
         "new_node_discovered": set(discovered) == set(allocations) and all(x["verified_write"] for x in bound),
         "new_node_disk_disjoint_from_existing": disjoint,
         "controlled_restart_comparison_recorded": restart["provisioning_verified"],
+    })
+
+
+def sr_iov(case: CaseEvidence) -> dict:
+    """Evaluate witnessed SR-IOV traffic, new-node VF, and drain-policy evidence."""
+    before_digest, after_digest = case.continuity()
+    setup = _fields(case.body("setup"), "workload_uid", "expected_drain_policy", "pf",
+                    "vf_resource", "peer_fixture", "peer_probe_sha256", "new_node")
+    start = _fields(case.body("start_probes"), "probe_uid", "workload_uid", "first_sequence",
+                    "vf_pci", "peer_node", "peer_interface")
+    before = _fields(case.body("checkpoint"), "node", "vf_pci")
+    after = _fields(case.body("assert_after"), "node", "vf_pci", "new_node_vf_pci",
+                    "new_node_vf_allocated", "new_node_vf_traffic_observed", "observed_drain_policy")
+    _need(start["workload_uid"] == setup["workload_uid"]
+          and all(_id(start[k]) for k in ("probe_uid", "vf_pci", "peer_node", "peer_interface"))
+          and all(_id(setup[k]) for k in ("pf", "vf_resource", "peer_fixture", "new_node"))
+          and _hash(setup["peer_probe_sha256"]),
+          "SR-IOV traffic probe or peer fixture is not bound")
+    _need(before["vf_pci"] == start["vf_pci"] == after["vf_pci"]
+          and all(_id(row[k]) for row in (before, after) for k in ("node", "vf_pci"))
+          and _id(after["new_node_vf_pci"]),
+          "SR-IOV VF identity or node evidence is missing")
+    _need(type(after["new_node_vf_allocated"]) is bool
+          and type(after["new_node_vf_traffic_observed"]) is bool
+          and _id(setup["expected_drain_policy"]) and _id(after["observed_drain_policy"]),
+          "SR-IOV new-node or drain-policy evidence is invalid")
+    return sr_iov_adapter.validate_record({
+        "schema": sr_iov_adapter.SCHEMA,
+        "hardware_present": True,
+        "existing_vf_traffic_continuous": True,
+        "new_node_vf_allocated": after["new_node_vf_allocated"],
+        "new_node_vf_traffic_observed": after["new_node_vf_traffic_observed"],
+        "expected_drain_policy": setup["expected_drain_policy"],
+        "observed_drain_policy": after["observed_drain_policy"],
     })
 
 

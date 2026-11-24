@@ -12,11 +12,13 @@ import shared_operator_approval as approval_module
 import shared_operator_lab_transport as transport
 import shared_operator_phases as phases
 import shared_operator_reporting as reporting
+import sr_iov_readonly_adapter as sr_iov
 import storage_readonly_adapter as storage
 import virtualization_readonly_adapter as virt
 
 CASES = {"VIRT-01": ("virtualization", evidence.virtualization, virt.observation),
-         "LSTR-01": ("local_storage", evidence.local_storage, storage.observation)}
+         "LSTR-01": ("local_storage", evidence.local_storage, storage.observation),
+         "SRIOV-01": ("sr_iov", evidence.sr_iov, sr_iov.observation)}
 
 
 class LiveCaseObserver:

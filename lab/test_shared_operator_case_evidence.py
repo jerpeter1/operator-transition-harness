@@ -3,6 +3,9 @@ import unittest
 from pathlib import Path
 
 import operator_lifecycle_evidence as evidence
+import shared_operator_live_cases as live_cases
+import shared_operator_phases as phases
+import sr_iov_readonly_adapter as sr_iov
 import storage_readonly_adapter as storage
 import virtualization_readonly_adapter as virtualization
 
@@ -10,12 +13,15 @@ FIXTURES = Path(__file__).resolve().parents[1] / "fixtures/shared-operator-lifec
 
 
 def fixture(operator):
-    return json.loads((FIXTURES / f"{operator}-phases.json").read_text())
+    name = {"sr_iov": "sr-iov"}.get(operator, operator)
+    return json.loads((FIXTURES / f"{name}-phases.json").read_text())
 
 
 def receipts(operator, payload):
-    case_id = {"virtualization": "VIRT-01", "local_storage": "LSTR-01"}[operator]
-    parts = ("setup", "start_probes", "checkpoint", "assert_after", "restart_compare")
+    case_id = {"virtualization": "VIRT-01", "local_storage": "LSTR-01", "sr_iov": "SRIOV-01"}[operator]
+    parts = ("setup", "start_probes", "checkpoint", "assert_after")
+    if operator == "local_storage":
+        parts += ("restart_compare",)
     return [{"case_id": case_id, "attempt_id": "attempt-001", "target": "fixture", "phase": phase,
              "sample_tick": i * 10, "body": payload[phase]}
             for i, phase in enumerate(parts, 1) if phase in payload]
@@ -94,6 +100,38 @@ class CaseEvidenceTests(unittest.TestCase):
         x["restart_compare"]["intervention_tick"] = 39
         with self.assertRaisesRegex(evidence.EvidenceUnavailable, "separate restart"):
             evidence.local_storage(bound("local_storage", x))
+
+    def test_sriov_case_requires_witnessed_traffic_and_new_node_evidence(self):
+        x = fixture("sr_iov")
+        found = outcomes(sr_iov, evidence.sr_iov(bound("sr_iov", x)))
+        self.assertEqual(set(found), {key for key, _ in sr_iov.ASSERTIONS})
+        self.assertTrue(all(value == "Passed" for value in found.values()))
+
+    def test_sriov_case_fails_drain_policy_and_new_node_traffic(self):
+        x = fixture("sr_iov")
+        x["assert_after"]["observed_drain_policy"] = "different"
+        x["assert_after"]["new_node_vf_traffic_observed"] = False
+        found = outcomes(sr_iov, evidence.sr_iov(bound("sr_iov", x)))
+        self.assertEqual(found["drain_policy_change"], "Failed")
+        self.assertEqual(found["new_node_vf_traffic"], "Failed")
+        self.assertEqual(found["existing_vf_traffic_continuity"], "Passed")
+
+    def test_sriov_case_rejects_unbound_vf_or_missing_peer(self):
+        x = fixture("sr_iov")
+        x["assert_after"]["vf_pci"] = "0000:09:00.1"
+        with self.assertRaisesRegex(evidence.EvidenceUnavailable, "VF identity"):
+            evidence.sr_iov(bound("sr_iov", x))
+        x = fixture("sr_iov")
+        x["setup"]["peer_probe_sha256"] = None
+        with self.assertRaisesRegex(evidence.EvidenceUnavailable, "peer fixture"):
+            evidence.sr_iov(bound("sr_iov", x))
+
+    def test_live_case_observer_accepts_sriov_case(self):
+        plan = phases.Plan("live", "attempt-001", "fixture", "a" * 64, "b" * 64,
+                           ("SRIOV-01",), "stop", 120, 20, 30)
+        observer = live_cases.LiveCaseObserver(plan, lambda name, raw: None)
+        self.assertEqual(set(observer.cases), {"SRIOV-01"})
+        self.assertEqual(live_cases.CASES["SRIOV-01"][0], "sr_iov")
 
     def test_sriov_inventory_alone_and_incorrect_peer_binding_not_qualified(self):
         x = json.loads((FIXTURES / "sr-iov-preflight.json").read_text())
