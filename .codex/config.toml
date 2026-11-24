@@ -1,7 +1,7 @@
 # Project-scoped three-working-day coordination trial, starting 2026-11-24.
 # Does not alter provider, credentials, permissions, sandboxing, or global defaults.
-model = "gpt-6.2-sol"
-model_reasoning_effort = "medium"
+model = "rits/zai-org/glm-5-3"
+model_reasoning_effort = "high"
 
 [agents]
 default_subagent_model = "rits/deepseek-ai/DeepSeek-V4.1-Flash-1017"

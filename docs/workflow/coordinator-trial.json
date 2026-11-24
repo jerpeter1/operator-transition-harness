@@ -2,8 +2,8 @@
   "schema": "coordinator-trial-v1",
   "start_date": "2026-11-24",
   "working_days_target": 3,
-  "lead_model": "gpt-6.1-sol",
-  "reasoning_effort": "medium",
+  "lead_model": "rits/zai-org/glm-5-3",
+  "reasoning_effort": "high",
   "status": "in_progress",
   "days": [
     {
@@ -72,5 +72,18 @@
     "compute_cost_usd": null,
     "measurement_sources": [],
     "notes": "Null means not measured. Configuration does not prove the active chat model."
-  }
+  },
+  "configuration_interventions": [
+    {
+      "date": "2026-11-24",
+      "previous_configured_lead_model": "gpt-6.2-sol",
+      "previous_reasoning_effort": "medium",
+      "new_configured_lead_model": "rits/zai-org/glm-5-3",
+      "new_reasoning_effort": "high",
+      "reason": "User reports Sol 6.2 is too expensive; GLM default with bounded Sol 6.2 Medium escalation.",
+      "active_chat_switch_verified": false,
+      "cost_savings_usd": null,
+      "historical_attribution": "Preserve original day observations; model versions changed during workday1. No trial restart."
+    }
+  ]
 }
