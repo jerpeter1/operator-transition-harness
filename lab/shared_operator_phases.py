@@ -7,7 +7,7 @@ import math
 import re
 import time
 from dataclasses import asdict, dataclass
-from typing import Callable, Protocol
+from typing import Callable, Optional, Protocol
 
 
 _SHA = re.compile(r"[0-9a-f]{64}\Z")
@@ -94,7 +94,7 @@ class Backend(Protocol):
 
 # The trusted wiring must atomically verify and consume the grant in an external
 # registry; a caller-supplied receipt/flag is not a live admission mechanism.
-ConsumeApproval = Callable[[Plan, float], Approval | None]
+ConsumeApproval = Callable[[Plan, float], Optional[Approval]]
 
 
 def execute(

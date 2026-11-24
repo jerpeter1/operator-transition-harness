@@ -121,3 +121,9 @@ class SharedPhaseTests(unittest.TestCase):
         self.assertEqual(result["safety"]["disposition"], "park")
         self.assertEqual(result["overall"], "Passed")
         self.assertNotIn("cleanup", dict(self.backend.calls))
+
+    def test_approval_alias_source_stays_python39_compatible(self):
+        from pathlib import Path
+        source = Path(phases.__file__).read_text(encoding="utf-8")
+        self.assertIn("ConsumeApproval = Callable[[Plan, float], Optional[Approval]]", source)
+        self.assertNotIn("ConsumeApproval = Callable[[Plan, float], Approval | None]", source)

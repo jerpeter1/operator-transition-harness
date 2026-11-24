@@ -91,15 +91,21 @@ class Binding:
               "expected kubeconfig and oc digests must be pinned")
 
 
+def _file_sha(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
 def _validate_files(binding: Binding) -> None:
     _need(binding.kubeconfig.is_file() and not binding.kubeconfig.is_symlink(), "kubeconfig must be a private regular file")
     info = binding.kubeconfig.stat()
     _need(info.st_uid == os.getuid() and not stat.S_IMODE(info.st_mode) & 0o077
           and 0 < info.st_size <= MAX_RESPONSE, "kubeconfig must be bounded and owner-only")
     _need(sha(binding.kubeconfig.read_bytes()) == binding.kubeconfig_sha256, "kubeconfig scope changed")
-    with binding.oc.open("rb") as cli:
-        digest = hashlib.file_digest(cli, "sha256").hexdigest()
-    _need(digest == binding.oc_sha256, "discovery client source changed")
+    _need(_file_sha(binding.oc) == binding.oc_sha256, "discovery client source changed")
 
 
 def _candidate(row: dict, package: str) -> dict:
@@ -260,7 +266,12 @@ def main() -> int:
         binding = Binding(**{**fields, "oc": Path(fields["oc"]), "kubeconfig": Path(fields["kubeconfig"])})
         discover(binding, deadline=time.monotonic() + args.timeout_seconds, export=PrivateArtifacts(args.evidence_directory))
     except (ValueError, KeyError, TypeError, OSError, RecursionError, subprocess.SubprocessError) as exc:
-        print(f"Discovery stopped: {type(exc).__name__}; inspect private evidence if present.", file=sys.stderr)
+        # Keep the operator-facing reason bounded to one line. Collector checks
+        # intentionally avoid echoing raw command output or credential material.
+        reason = " ".join(str(exc).split())
+        if not reason:
+            reason = type(exc).__name__
+        print(f"Discovery stopped: {type(exc).__name__}: {reason}; inspect private evidence if present.", file=sys.stderr)
         return 2
     print("Discovery receipts captured privately; no transition qualification.")
     return 0

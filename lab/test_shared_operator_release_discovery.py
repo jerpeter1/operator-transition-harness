@@ -1,10 +1,12 @@
+import contextlib
+import io
 import json
 from dataclasses import replace
 from pathlib import Path
 import subprocess
 import tempfile
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 import shared_operator_release_discovery as survey
 
@@ -135,3 +137,36 @@ class ReleaseDiscoveryTests(unittest.TestCase):
         result = self.execute()
         self.assertEqual(result["operators"]["SR-IOV"]["candidate"]["assessment"], "Unverified")
         self.assertEqual(result["operators"]["SR-IOV"]["transition_qualification"], "Not run")
+
+    def test_cli_reports_bounded_failure_reason_and_python39_hash(self):
+        source = Path(survey.__file__).read_text(encoding="utf-8")
+        self.assertNotIn("hashlib.file_digest", source)
+        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        root.chmod(0o700)
+        kube = root / "kubeconfig"
+        kube.write_bytes(b"{}\n")
+        kube.chmod(0o600)
+        client = root / "oc"
+        client.write_bytes(b"client")
+        client.chmod(0o700)
+        evidence = root / "evidence"
+        evidence.mkdir(mode=0o700)
+        raw = {
+            "attempt_id": "cli-attempt-001", "cluster_id": self.CLUSTER,
+            "payload_digest": self.DIGEST, "api_server": self.URL, "context": self.binding.context,
+            "kubeconfig": str(kube), "kubeconfig_sha256": survey.sha(kube.read_bytes()),
+            "oc": str(client), "oc_sha256": survey.sha(client.read_bytes()),
+        }
+        binding = root / "binding.json"
+        binding.write_text(json.dumps(raw))
+        binding.chmod(0o600)
+        with patch.object(survey, "discover", side_effect=survey.Unavailable("fixture reason")):
+            errors = io.StringIO()
+            with patch("sys.argv", ["shared_operator_release_discovery.py",
+                                   "--binding", str(binding), "--evidence-directory", str(evidence),
+                                   "--timeout-seconds", "10"]):
+                with contextlib.redirect_stderr(errors):
+                    status = survey.main()
+        self.assertEqual(status, 2)
+        self.assertIn("Unavailable: fixture reason", errors.getvalue())
+        self.assertEqual(list(evidence.iterdir()), [])
