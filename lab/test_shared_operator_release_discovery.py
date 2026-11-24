@@ -8,6 +8,7 @@ import tempfile
 import unittest
 from unittest.mock import Mock, patch
 
+import shared_operator_lab_transport as transport
 import shared_operator_release_discovery as survey
 
 
@@ -137,6 +138,41 @@ class ReleaseDiscoveryTests(unittest.TestCase):
         result = self.execute()
         self.assertEqual(result["operators"]["SR-IOV"]["candidate"]["assessment"], "Unverified")
         self.assertEqual(result["operators"]["SR-IOV"]["transition_qualification"], "Not run")
+
+    def test_cli_success_path_uses_private_artifacts_and_returns_zero(self):
+        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        root.chmod(0o700)
+        kube = root / "kubeconfig"
+        kube.write_bytes(b"{}\n")
+        kube.chmod(0o600)
+        client = root / "oc"
+        client.write_bytes(b"client")
+        client.chmod(0o700)
+        evidence = root / "evidence"
+        evidence.mkdir(mode=0o700)
+        raw = {
+            "attempt_id": "cli-attempt-002", "cluster_id": self.CLUSTER,
+            "payload_digest": self.DIGEST, "api_server": self.URL, "context": self.binding.context,
+            "kubeconfig": str(kube), "kubeconfig_sha256": survey.sha(kube.read_bytes()),
+            "oc": str(client), "oc_sha256": survey.sha(client.read_bytes()),
+        }
+        binding = root / "binding.json"
+        binding.write_text(json.dumps(raw))
+        binding.chmod(0o600)
+        expected = {"schema": "fixture", "raw_receipt_sha256": {}}
+        with patch.object(survey, "discover", return_value=expected) as discover:
+            output = io.StringIO()
+            with patch("sys.argv", ["shared_operator_release_discovery.py",
+                                   "--binding", str(binding), "--evidence-directory", str(evidence),
+                                   "--timeout-seconds", "10"]):
+                with contextlib.redirect_stdout(output):
+                    status = survey.main()
+        self.assertEqual(status, 0)
+        self.assertIn("Discovery receipts captured privately", output.getvalue())
+        discover.assert_called_once()
+        self.assertEqual(discover.call_args.kwargs["deadline"] > 0, True)
+        self.assertIsInstance(discover.call_args.kwargs["export"], transport.PrivateArtifacts)
+        self.assertEqual(list(evidence.iterdir()), [])
 
     def test_cli_reports_bounded_failure_reason_and_python39_hash(self):
         source = Path(survey.__file__).read_text(encoding="utf-8")
