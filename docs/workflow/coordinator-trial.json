@@ -14,6 +14,22 @@
         {
           "artifact": "PR6 foundation commit b94e837",
           "scope": "Present/absent routing and redacted transport producer/consumer repairs; prior hosted CI passed. Launch hub/demo publication not yet accepted."
+        },
+        {
+          "artifact": "PR6 code commit9a4deae; dashboard CI45427920544; shared CI45427920471",
+          "scope": "Owner-accepted data ownership, producer/consumer repair and offline integration; no new live qualification."
+        },
+        {
+          "artifact": "Site54 / source89474870b0d14208e6c4b31e731bfd7837e32d25 / deploymentappgdep_6b05affb89f48191b248bb8b2e5da79f",
+          "scope": "Published responsive review hub with existing workspace audience; owner browser verified. Non-owner/team acceptance pending."
+        },
+        {
+          "artifact": "lab/team_review_demo.py; source digest3330c4cc9db8a017ac391ec1236a5610b0080145f5eefe274e5dc2abcecf563a",
+          "scope": "Deterministic credential-free recorded-result re-export + synthetic failure + all-five synthetic wiring; HTML/JSON/JUnit/manifests checked."
+        },
+        {
+          "artifact": "Two actual scheduled publications of final reviewrevision2 independently read back",
+          "scope": "Reviewed record, limitations and evidence clocks preserved; updater configuration/credential hashes unchanged."
         }
       ],
       "corrective_user_redirections": 1,
@@ -26,9 +42,13 @@
       "measurement_sources": [
         "Current main-chat turn_context metadata: gpt-6.1-sol / medium",
         "User requested reviewing/increasing GLM utilization during launch implementation",
-        "Local shared/demo guarded suite: 116 tests passed; dashboard Python 68 tests with 1 historical fixture skip; source/renderer/built Worker Node 27 tests passed"
+        "Local shared/demo guarded suite: 116 tests passed; dashboard Python 68 tests with 1 historical fixture skip; source/renderer/built Worker Node 27 tests passed",
+        "Final71 dashboard Python tests, zero skips; 27 Node tests; shared/demo116 unique guarded tests",
+        "Hosted CI45427920544 and45427920471 passed on9a4deae",
+        "Native Site54 deployment succeeded; access policy remains workspace_all revision2",
+        "Final reviewrevision2 observed through two distinct scheduled collector publications with independent authenticated hostedGET"
       ],
-      "notes": "Actual working day 1. Launch increments remain unpublished/unaccepted pending browser, hosted refresh, private PR and review gates. Helper allocation reviewed: GLM first choice for bounded implementation as well as analysis/planning; Muse selective. Pre-acceptance helper defects were caught and repaired; no controlled model comparison or cost/savings claim. Null means unknown/not measured; source/model attribution does not establish billing."
+      "notes": "Actual working day1; Sol Medium attribution verified. Engineering-preview increments owner-accepted, but full launch objective remains pending non-owner access, authorized Jira/outreach and actual feedback. GLM increased for bounded review, contract repair and isolated-checkout fixture implementation. Pre-publication failures/corrections retained. Historical evidence-export gaps disclosed; no new live window, so live-export metrics are not measured. Costs and comparative savings unknown. Null means unknown/not measured."
     }
   ],
   "metric_template": {

@@ -24,3 +24,8 @@ An engineering preview, **not** a completed five-operator transition baseline. E
 ## Remaining release/review gates
 
 Confirm final integrated checks and private PR delivery, publish the tested Site with audience unchanged, forward-port only tested updater code into the snapshotted dirty active checkout, and verify two actual scheduled refreshes preserve review facts/times. Then obtain non-owner confirmation and authorized distribution; triage actual replies into case/run-linked work. Keep the full launch objective active until those external gates are genuinely met.
+
+
+## Published acceptance record
+
+Private PR6 code `9a4deae`; final hosted CI45427920544/45427920471 passed. Site54 deployed successfully with unchanged workspace_all audience; first-preview publication timestamp is15:36:05.682029UTC on November24. Final reviewrevision2 survived two scheduled collector publications plus independent hostedGETs; credentials/config/cadence/permissions unchanged. No lab mutation or live window. Owner access/rendering verified; non-owner confirmation, authorized Jira submissions/distribution and actual feedback remain pending. No merge or team message.

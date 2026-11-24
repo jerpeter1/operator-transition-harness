@@ -123,17 +123,30 @@ Before sending: replace preview claims with actually accepted milestones, verify
 
 ## End-of-day acceptance checklist
 
-- [ ] One URL gives a correct 60-second overview and explicit incomplete baseline.
-- [ ] Current milestones survive background refresh and redeploy; evidence timestamps are not laundered by a fresh host heartbeat.
-- [ ] Five-operator matrix separates implementation, observation, transition and evidence completeness.
-- [ ] Five-minute demo works without lab access and labels synthetic/recorded data throughout.
-- [ ] New present-route and producer/consumer regressions run in CI.
+- [x] One URL gives a correct 60-second overview and explicit incomplete baseline.
+- [x] Current milestones survive background refresh and redeploy; evidence timestamps are not laundered by a fresh host heartbeat.
+- [x] Five-operator matrix separates implementation, observation, transition and evidence completeness.
+- [x] Five-minute demo works without lab access and labels synthetic/recorded data throughout.
+- [x] New present-route and producer/consumer regressions run in CI.
 - [ ] Private PR and Jira references resolve for intended reviewers; no unrequested merge or audience expansion.
 - [ ] At least one non-owner confirms access and can explain status correctly; if unavailable, record the check as pending, not passed.
 - [ ] Feedback request is distributed only after authorization; actual feedback and next actions are captured distinctly from outreach.
 - [ ] Lab state is checked if used and idle compute stopped; required evidence exports checked.
-- [ ] Trial metrics recorded; unknown costs remain unknown.
+- [x] Trial metrics recorded; unknown costs remain unknown.
 
 ## Trial measurement
 
 Use `coordinator-trial.json` for three actual working-day entries. Record accepted deliverables with artifacts, corrective user redirections, escaped integration defects, evidence-export successes/gaps, measured model spend and measured compute runtime/cost. Do not compare raw token counters or wall-clock session spans as if they were billing. Day 1 is November24; subsequent dates are filled only when work occurs. After day3 compare results and supervision burden before retaining or revising the coordinator assignment.
+
+
+## Implementation checkpoint — November 24, 2026, engineering preview published
+
+Milestones1–3 are owner-accepted within preview scope. Private PR6 code commit `9a4deae` is pushed, not merged. Final dashboard CI `45427920544` and shared/demo CI `45427920471` passed. The earlier dashboard CI `45424925032` failure is preserved: legacy monitor tests relied on external workspace files; seven synthetic, repository-local fixtures and an isolated-checkout check resolved it without weakening negative assertions. Final local dashboard suite:71 Python tests, zero skips;27 Node source/renderer/packaged tests. Shared/demo suite:116 unique guarded tests.
+
+Existing Site version54 is deployed, source `89474870b0d14208e6c4b31e731bfd7837e32d25`; workspace_all audience and access-policy revision2 unchanged. First engineering-preview publication occurred November24 at15:36:05.682029UTC (version53). Reviewrevision2 corrects publication metadata to that verified time; original review/run evidence dates and verdicts are unchanged. Owner desktop/mobile/keyboard/browser and demo entrypoint checks performed; this is not a non-owner access check.
+
+The final reviewed record survived two actual scheduled collector publications and independent hosted readbacks after redeployment. Credential/configuration/permission/cadence hashes unchanged. No live lab window, timer action or new transition qualification; therefore no new live evidence-export requirement arose. Historical Window15–18 receipt-body and absence-source-alias export gaps remain explicit, not repaired by this preview.
+
+Milestone4 is partial: source and Site published, but non-owner Site/private-repository access, action-time confirmation for Jira UI submissions and authorized recipients/channel remain pending. Milestone5 is not started: no actual feedback received or invented. Native Atlassian integration is disabled by administrator; Jira descriptions were read in browser and reconciliation/launch-work proposals prepared. No new Jira comment, subtask, issue closure, access grant or team announcement was submitted in this increment. The existing Jira comment already links PR6.
+
+Remaining unchecked checklist items are genuine gates, not implied passes. Trial day1 updated; costs and comparative savings remain unknown. Full launch goal remains active.
