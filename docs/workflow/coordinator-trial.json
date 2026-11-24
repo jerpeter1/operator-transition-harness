@@ -21,7 +21,7 @@
         },
         {
           "artifact": "Site54 / source89474870b0d14208e6c4b31e731bfd7837e32d25 / deploymentappgdep_6b05affb89f48191b248bb8b2e5da79f",
-          "scope": "Published responsive review hub with existing workspace audience; owner browser verified. Non-owner/team acceptance pending."
+          "scope": "Historical Site54 publication of responsive review hub with existing workspace audience; owner browser verified. Site55 subsequently deployed successfully; see current publication receipt below. Non-owner/team acceptance pending."
         },
         {
           "artifact": "lab/team_review_demo.py; source digest3330c4cc9db8a017ac391ec1236a5610b0080145f5eefe274e5dc2abcecf563a",
@@ -33,10 +33,14 @@
         },
         {
           "artifact": "OCPEDGE-3187 restricted milestone; OCPEDGE-3267\u20133270 created",
-          "scope": "User-authorized launch tracking; all To Do/unassigned, scoped restricted acceptance comments. Non-owner access/feedback pending; user owns Slack distribution."
+          "scope": "User-authorized launch tracking; children all To Do/unassigned with restricted acceptance comments, while parent OCPEDGE-3187 has a restricted milestone comment but is not itself a restricted issue. Non-owner access, hub/PR comprehension and feedback pending; user owns sending Slack from the chat invitation; actual distribution unobserved."
+        },
+        {
+          "artifact": "Site55 / reviewrevision3 / sourcea7049a37a4d90a1cdbb40b444f91501b49709a0f",
+          "scope": "No-transfer decision and scoped Jira feedback intake published with existing audience; historical evidence and demo unchanged. Non-owner acceptance pending."
         }
       ],
-      "corrective_user_redirections": 1,
+      "corrective_user_redirections": 2,
       "escaped_integration_defects": null,
       "evidence_exports_verified": null,
       "evidence_export_gaps": null,
@@ -51,9 +55,9 @@
         "Hosted CI45427920544 and45427920471 passed on9a4deae",
         "Native Site54 deployment succeeded; access policy remains workspace_all revision2",
         "Final reviewrevision2 observed through two distinct scheduled collector publications with independent authenticated hostedGET",
-        "Latest implementation/checkpoint head1586893 CI45429376368/45429376532 passed; browser-verified restricted Jira writes"
+        "Latest implementation/checkpoint head1586893 CI45429376368/45429376532 passed; browser-verified restricted Jira writes. Later documentation checkpoint538a5c6 CI45432791714/45432791439 passed; executable code9a4deae unchanged"
       ],
-      "notes": "Actual working day1; Sol Medium attribution verified. Engineering-preview increments owner-accepted, but full launch objective remains pending non-owner access, repository access mechanism and user-owned distribution and actual feedback. GLM increased for bounded review, contract repair and isolated-checkout fixture implementation. Pre-publication failures/corrections retained. Historical evidence-export gaps disclosed; no new live window, so live-export metrics are not measured. Costs and comparative savings unknown. Null means unknown/not measured."
+      "notes": "Actual working day1; Sol Medium attribution verified. Engineering-preview increments owner-accepted, but full launch objective remains pending intended-reviewer source access, non-owner hub/PR comprehension and feedback. User decided not to transfer the personal/private repository; no public or write fallback, Red Hat employee-wide access is not implemented, and source access remains unconfirmed. User owns sending Slack from the chat invitation; actual distribution is unobserved. GLM increased for bounded review, contract repair and isolated-checkout fixture implementation. Pre-publication failures/corrections retained. Historical evidence-export gaps disclosed; no new live window, so live-export metrics are not measured. Costs and comparative savings unknown. Null means unknown/not measured."
     }
   ],
   "metric_template": {

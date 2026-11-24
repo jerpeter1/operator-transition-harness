@@ -32,7 +32,7 @@ test('complete first screen, five operators and primary links render',async()=>{
   assert.equal(p.nodes.get('milestones').children.length,3);
   assert.equal(p.nodes.get('coverage-body').children.length,5);
   assert.equal(p.nodes.get('btn-demo').href,'/demo/index.html');
-  assert.match(p.nodes.get('btn-feedback').href,/OCPEDGE-3187$/);
+  assert.equal(p.nodes.get('btn-feedback').href,'https://redhat.atlassian.net/browse/OCPEDGE-3270');
 });
 test('recorded scope, unknown time, precision, interventions and missing receipts are visible',async()=>{
   const p=makePage(async()=>response(status()));await p.load();const all=text(p.nodes.get('runs'));
@@ -45,6 +45,16 @@ test('feedback is explicitly not received and fields/questions are usable',async
   assert.match(text(p.nodes.get('feedback-received')),/None received/);
   assert.equal(p.nodes.get('feedback-fields').children.length,fixture.feedback.fields.length);
   assert.equal(p.nodes.get('questions').children.length,3);
+});
+test('owner no-transfer decision and user-owned invitation are not presented as access or feedback',async()=>{
+  const p=makePage(async()=>response(status()));await p.load();
+  assert.match(text(p.nodes.get('blocked')),/personal-owned and private/);
+  assert.match(text(p.nodes.get('blocked')),/no transfer or employee-wide access implemented/);
+  assert.match(text(p.nodes.get('history-list')),/Owner declined repository transfer/);
+  assert.match(text(p.nodes.get('feedback-meta')),/Geri sends Slack/);
+  assert.match(text(p.nodes.get('feedback-meta')),/distribution unobserved/);
+  assert.match(text(p.nodes.get('feedback-received')),/None received/);
+  assert.match(text(p.nodes.get('milestones')),/OCPEDGE-3267–3270/);
 });
 test('text content and project URL allowlist prevent markup/link injection',async()=>{
   const evil=structuredClone(fixture);evil.purpose='<img src=x onerror=alert(1)>';evil.milestones[0].url='https://evil.invalid';

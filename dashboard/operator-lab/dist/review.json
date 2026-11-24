@@ -1,21 +1,21 @@
 {
   "schema": "team-review-v1",
-  "revision": 2,
-  "reviewed_at": "2026-11-24T15:21:45.524241+00:00",
+  "revision": 3,
+  "reviewed_at": "2026-11-24T16:09:14.548107+00:00",
   "published_at": "2026-11-24T15:36:05.682029+00:00",
   "provenance": {
-    "source_revision": "ff951af",
+    "source_revision": "9a4deae4389806de75b1bdf920538c95765b5f99",
     "plan": "Team review launch plan — November 24, 2026",
     "source_pr": "https://github.com/jerpeter1/operator-transition-harness/pull/6"
   },
   "purpose": "Can layered operators and their workloads survive an OpenShift SNO-to-three-node topology transition? We are building a repeatable harness that preserves failures, evidence and intervention history.",
   "status": "Engineering preview — shared harness implemented; full five-operator transition baseline incomplete.",
-  "now": "Review the evidence labels and reproducible offline demonstration.",
-  "next": "Select one missing operator/case for the next separately authorized bounded live window.",
+  "now": "Engineering preview published; Jira feedback intake and a user-send invitation are ready.",
+  "next": "Confirm non-owner review-hub access and status understanding; capture case-linked feedback before choosing the next operator/case.",
   "blocked": [
-    "Non-owner Site and private PR access confirmation pending.",
-    "Distribution channel and recipients require Geri’s authorization.",
-    "No actual team feedback received in this launch increment."
+    "Non-owner Site and private-source access/status comprehension remain unconfirmed.",
+    "Repository stays personal-owned and private per owner decision; no transfer or employee-wide access implemented.",
+    "Invitation supplied to Geri for Slack; distribution and actual reviewer feedback have not been observed."
   ],
   "decision": "Which observable invariant must your operator preserve before you would trust its topology-transition result?",
   "limitations": [
@@ -26,6 +26,12 @@
     "Synthetic adapter and failure demonstrations are not recorded live results."
   ],
   "milestones": [
+    {
+      "date": "2026-11-24",
+      "title": "Launch tracking and reviewer feedback intake ready",
+      "scope": "Scoped Jira subtasks OCPEDGE-3267–3270 created with Red Hat Employee–restricted acceptance comments. Geri owns Slack distribution. No reviewer acceptance or source-access grant claimed.",
+      "url": "https://redhat.atlassian.net/browse/OCPEDGE-3270"
+    },
     {
       "date": "2026-11-24",
       "title": "Adapter routing, evidence transport and team-review launch",
@@ -137,8 +143,8 @@
     "source_url": "https://github.com/jerpeter1/operator-transition-harness/pull/6"
   },
   "feedback": {
-    "url": "https://redhat.atlassian.net/browse/OCPEDGE-3187",
-    "audience": "Existing workspace Site audience; no team message sent.",
+    "url": "https://redhat.atlassian.net/browse/OCPEDGE-3270",
+    "audience": "Existing workspace Site audience unchanged. Invitation supplied in chat; Geri sends Slack. No assistant team message; actual distribution unobserved.",
     "questions": [
       "Acceptance: Which observable invariant or failure condition is missing before you would trust your operator’s topology-transition result?",
       "Evidence: Can you distinguish a real transition pass, a read-only observation, a synthetic demonstration and missing evidence without asking the author?",
@@ -156,10 +162,15 @@
   },
   "history": [
     {
+      "title": "Repository retained private — no transfer",
+      "detail": "Owner declined repository transfer on November 24. Employee-wide source access is not implemented; the review hub and demo do not require cluster credentials. Site and source permissions are separate.",
+      "url": "https://github.com/jerpeter1/operator-transition-harness/pull/6"
+    },
+    {
       "title": "Private stacked PR chain (not merged)",
       "detail": "PR6 → PR5 → PR4. Repository access must be checked independently of Site access.",
       "url": "https://github.com/jerpeter1/operator-transition-harness/pull/6"
     }
   ],
-  "publication_note": "First engineering-preview publication was Site version 53. Record revision 2 corrects release-preparation metadata to that verified publication time; no evidence date or verdict changed."
+  "publication_note": "Review revision 3 records completed Jira tracking, user-owned Slack distribution and the no-transfer decision. First preview publication remains November 24 at 15:36:05.682029 UTC; no run evidence date, verdict, limitation or demo source digest changed."
 }
