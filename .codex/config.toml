@@ -1,6 +1,6 @@
 # Project-scoped three-working-day coordination trial, starting 2026-11-24.
 # Does not alter provider, credentials, permissions, sandboxing, or global defaults.
-model = "gpt-6.1-sol"
+model = "gpt-6.2-sol"
 model_reasoning_effort = "medium"
 
 [agents]
