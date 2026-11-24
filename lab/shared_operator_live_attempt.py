@@ -217,7 +217,10 @@ def _build_attempt(root: Path, summary: Mapping[str, Any], *, run_id: str = RUN_
     }
 
 
-def run_live_attempt(summary: Mapping[str, Any], output_dir: Path | str, *, run_id: str = RUN_ID, attempt_id: str = ATTEMPT_ID) -> tuple[dict[str, Any], dict[str, Any]]:
+def run_live_attempt(
+    summary: Mapping[str, Any], output_dir: Path | str, *, run_id: str = RUN_ID,
+    attempt_id: str = ATTEMPT_ID, export_attempt_inputs: bool = False,
+) -> tuple[dict[str, Any], dict[str, Any]]:
     """Build and execute one presence-driven attempt from a live summary."""
     with tempfile.TemporaryDirectory() as directory:
         root = Path(directory)
@@ -233,6 +236,11 @@ def run_live_attempt(summary: Mapping[str, Any], output_dir: Path | str, *, run_
             elif op_name == "sr_iov" and st == "blocked" and "sr_iov" in summary.get("records", {}):
                 hooks[op_name] = sr_iov.adapter()
         result = contract.run_attempt(config, hooks)
+        if export_attempt_inputs:
+            exported = {artifact["path"] for artifact in built["artifacts"].values()}
+            for index, (path, raw) in enumerate(sorted(config.snapshot.items())):
+                if path not in exported:
+                    built["artifacts"][f"snapshot_{index}"] = {"path": path, "bytes": raw}
         manifest = reporting.write_reports(
             result,
             output_dir,

@@ -71,6 +71,7 @@ jobs:
             --pattern 'test_*live_collector*.py' \
             --pattern 'test_team_review_demo.py' \
             --require-module test_shared_operator_contract \
+            --require-module test_shared_operator_lifecycle \
             --require-module test_shared_operator_reporting \
             --require-module test_shared_operator_smoke \
             --require-module test_virtualization_readonly_adapter \
@@ -96,6 +97,17 @@ jobs:
             --min-tests 14 \
             --summary-json "$ARTIFACT_DIR/transport-consumer-summary.json" \
             2>&1 | tee "$ARTIFACT_DIR/transport-consumer.log"
+
+      - name: Exercise the synthetic lifecycle CLI
+        run: |
+          set -euo pipefail
+          python3 shared_operator_lifecycle.py --scenario all-present --output "$ARTIFACT_DIR/lifecycle-all-present"
+          for scenario in mixed transition-fails stop-fails; do
+            status=0
+            python3 shared_operator_lifecycle.py --scenario "$scenario" --output "$ARTIFACT_DIR/lifecycle-$scenario" || status=$?
+            test "$status" = 1
+            test -f "$ARTIFACT_DIR/lifecycle-$scenario/lifecycle-manifest.json"
+          done
 
       - name: Generate deterministic smoke reports
         run: |
