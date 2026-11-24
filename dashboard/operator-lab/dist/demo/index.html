@@ -1,6 +1,6 @@
 <!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'><title>Team Review Demo — Transition Readiness</title>
 <style>body{font-family:system-ui,sans-serif;max-width:900px;margin:2rem auto;padding:0 1rem;overflow-wrap:break-word}pre{white-space:pre-wrap;word-break:break-word;background:#f6f6f6;padding:0.5rem;overflow-x:auto}table{border-collapse:collapse;width:100%}th,td{border:1px solid #ccc;padding:0.4rem;text-align:left} .badge{display:inline-block;padding:0.2rem 0.5rem;border-radius:4px;font-weight:600} .passed{background:#d4edda} .failed{background:#f8d7da} .blocked{background:#ffeeba} .notrun{background:#e2e3e5} .synthetic{border:1px dashed #888;padding:0.5rem} .recorded{border:1px solid #2c7;padding:0.5rem}</style></head><body>
-<h1>Team Review Demo</h1><p>Demo authored: 2026-11-24 &mdash; Build marker: <code>2026-11-24-deterministic</code> &mdash; Source revision (content digest): <code>a4e7a0fd4249</code> (a4e7a0fd4249f5f24b0550dcedd83b06031dfd3e492271c49038636959dd7960)</p>
+<h1>Team Review Demo</h1><p>Demo authored: 2026-11-24 &mdash; Build marker: <code>2026-11-24-deterministic</code> &mdash; Source revision (content digest): <code>069bd492192e</code> (069bd492192ee1de9188f5bf2e0dfbef36555e0cabf5a19f8a12cf550a9fffb4)</p>
 <p>Provenance: docs/shared-five-operator-live-qualification-20261119.md via PR4 commit 7974d18 &mdash; Historical reported IDs shown as reported field only, not asserted as verified.</p>
 <p><strong>Purpose:</strong> Five-operator harness preview; not transition qualification.</p>
 <section><h2>Five-minute demo script</h2><ol>
@@ -51,6 +51,17 @@
 <tr><td>LSTR-01</td><td>local_storage</td><td>Passed</td></tr>
 <tr><td>SRIOV-01</td><td>sr_iov</td><td>Blocked</td></tr>
 </table><p>Injected GitOps workload_before Failed, platform_condition Failed, workload_after Blocked preserved; JUnit failure + skipped counts must match.</p></section>
+<section class='synthetic'><h2>4) Shared Lifecycle Sequencer &mdash; SYNTHETIC</h2>
+<p>Runs the real offline lifecycle sequencer for seven scenarios. No credentials, cluster, cloud, SSH, or runtime authorization are used.</p>
+<table><tr><th>Scenario</th><th>Overall</th><th>Operation</th><th>Evidence</th><th>Safety</th><th>Cleanup</th><th>Manifest</th></tr>
+<tr><td>all-present</td><td>Passed</td><td>Passed</td><td>Passed</td><td>Passed</td><td>Passed</td><td><a href='lifecycle/all-present/lifecycle-manifest.json'>lifecycle-manifest.json</a></td></tr>
+<tr><td>mixed</td><td>Failed</td><td>Failed</td><td>Passed</td><td>Passed</td><td>Passed</td><td><a href='lifecycle/mixed/lifecycle-manifest.json'>lifecycle-manifest.json</a></td></tr>
+<tr><td>transition-fails</td><td>Failed</td><td>Failed</td><td>Passed</td><td>Passed</td><td>Passed</td><td><a href='lifecycle/transition-fails/lifecycle-manifest.json'>lifecycle-manifest.json</a></td></tr>
+<tr><td>stop-fails</td><td>Failed</td><td>Passed</td><td>Passed</td><td>Failed</td><td>Not run</td><td><a href='lifecycle/stop-fails/lifecycle-manifest.json'>lifecycle-manifest.json</a></td></tr>
+<tr><td>park</td><td>Passed</td><td>Passed</td><td>Passed</td><td>Passed</td><td>Not run</td><td><a href='lifecycle/park/lifecycle-manifest.json'>lifecycle-manifest.json</a></td></tr>
+<tr><td>missing-probe</td><td>Blocked</td><td>Blocked</td><td>Passed</td><td>Passed</td><td>Passed</td><td><a href='lifecycle/missing-probe/lifecycle-manifest.json'>lifecycle-manifest.json</a></td></tr>
+<tr><td>witnessed-local</td><td>Passed</td><td>Passed</td><td>Passed</td><td>Passed</td><td>Passed</td><td><a href='lifecycle/witnessed-local/lifecycle-manifest.json'>lifecycle-manifest.json</a></td></tr>
+</table></section>
 <section class='synthetic'><h2>3) All-Present Wiring via live_attempt present selector — SYNTHETIC</h2>
 <p>Overall: <span class='badge blocked'>Passed</span> &mdash; Summary: {&#x27;Passed&#x27;: 5, &#x27;Failed&#x27;: 0, &#x27;Blocked&#x27;: 0, &#x27;Not run&#x27;: 0, &#x27;cleanup_failed&#x27;: 0, &#x27;safe_stop_failed&#x27;: 0} &mdash; Result SHA: <code>aebe9f405a65c994c61c5096ea14c9e8c5712a1852cea6427fdd0ea803929566</code></p>
 <p>All five real adapters wired via <code>shared_operator_live_attempt</code> present selector (not direct adapter dict). Not live qualification.</p>
@@ -70,4 +81,4 @@
 </table></section>
 <h2>Run</h2><pre>python3 lab/team_review_demo.py --output NEWDIR</pre><p>Relative links ensure relocation to Site dist/demo works.</p>
 <h2>Limitations</h2><ul><li>Recorded is reconstructed sanitized summary, not original receipts; Window15-18 unavailable.</li><li>Synthetic sections labeled SYNTHETIC.</li><li>No live cluster used.</li></ul>
-<footer><p>Source revision (content digest): a4e7a0fd4249f5f24b0550dcedd83b06031dfd3e492271c49038636959dd7960 &mdash; Schema: team-review-demo-v2 &mdash; History: <a href='summary.json'>summary.json</a> &amp; <a href='junit.xml'>junit.xml</a></p></footer></body></html>
+<footer><p>Source revision (content digest): 069bd492192ee1de9188f5bf2e0dfbef36555e0cabf5a19f8a12cf550a9fffb4 &mdash; Schema: team-review-demo-v3 &mdash; History: <a href='summary.json'>summary.json</a> &amp; <a href='junit.xml'>junit.xml</a></p></footer></body></html>

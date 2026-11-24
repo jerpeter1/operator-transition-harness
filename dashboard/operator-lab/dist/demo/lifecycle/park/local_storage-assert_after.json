@@ -1,0 +1,50 @@
+{
+  "attempt_id": "synthetic-3187-lifecycle-park-attempt-001",
+  "body": {
+    "discovered": {
+      "fixture-1": {
+        "disk_id": "fixture-lso-b",
+        "path": "/fixture/volume-b",
+        "pv_uid": "fixture-new-pv-1",
+        "pvc_uid": "fixture-new-pvc-1",
+        "write_receipt": {
+          "data_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "disk_id": "fixture-lso-b",
+          "node": "fixture-1",
+          "path": "/fixture/volume-b",
+          "sample_tick": 35
+        }
+      },
+      "fixture-2": {
+        "disk_id": "fixture-lso-c",
+        "path": "/fixture/volume-c",
+        "pv_uid": "fixture-new-pv-2",
+        "pvc_uid": "fixture-new-pvc-2",
+        "write_receipt": {
+          "data_sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "disk_id": "fixture-lso-c",
+          "node": "fixture-2",
+          "path": "/fixture/volume-c",
+          "sample_tick": 36
+        }
+      }
+    },
+    "disk_id": "fixture-lso-a",
+    "node": "fixture-0",
+    "path": "/fixture/volume-a",
+    "probe": {
+      "first_sequence": 1,
+      "last_sequence": 20,
+      "missing": 0,
+      "prefix_end": 10,
+      "prefix_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "probe_uid": "local_storage-probe"
+    },
+    "pv_uid": "fixture-lso-pv",
+    "pvc_uid": "fixture-lso-pvc"
+  },
+  "case_id": "LSTR-01",
+  "phase": "assert_after",
+  "sample_tick": 40,
+  "target": "synthetic-fixtures"
+}

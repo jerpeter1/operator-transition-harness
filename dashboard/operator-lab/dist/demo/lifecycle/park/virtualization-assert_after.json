@@ -1,0 +1,35 @@
+{
+  "attempt_id": "synthetic-3187-lifecycle-park-attempt-001",
+  "body": {
+    "boot_id": "fixture-boot-1",
+    "hco": {
+      "observed_pdb": 1,
+      "ready_placements": [
+        "fixture-0",
+        "fixture-1",
+        "fixture-2"
+      ],
+      "ready_replicas": 3,
+      "roles": {
+        "api": true,
+        "controller": true,
+        "web": true
+      }
+    },
+    "heartbeat_age": 10,
+    "probe": {
+      "first_sequence": 1,
+      "last_sequence": 20,
+      "missing": 0,
+      "prefix_end": 10,
+      "prefix_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "probe_uid": "virtualization-probe"
+    },
+    "restart_count": 2,
+    "vm_uid": "fixture-vm-uid"
+  },
+  "case_id": "VIRT-01",
+  "phase": "assert_after",
+  "sample_tick": 40,
+  "target": "synthetic-fixtures"
+}

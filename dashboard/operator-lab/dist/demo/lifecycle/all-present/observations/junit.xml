@@ -1,0 +1,82 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuite name="operator-transition-synthetic-3187-lifecycle-all-present-attempt-001" tests="5" failures="0" skipped="0" errors="0">
+  <testcase classname="operator.gitops" name="GITOPS-01">
+    <properties>
+      <property name="verdict" value="Passed" />
+      <property name="platform_condition" value="Passed" />
+      <property name="evidence_completeness" value="Complete" />
+      <property name="diagnostics_outcome" value="Not required" />
+      <property name="safe_stop_outcome" value="Not required" />
+      <property name="cleanup_outcome" value="Not required" />
+      <property name="assertion.workload_before" value="Passed" />
+      <property name="assertion.platform_condition" value="Passed" />
+      <property name="assertion.workload_after" value="Passed" />
+    </properties>
+  </testcase>
+  <testcase classname="operator.lvms" name="LVMS-01">
+    <properties>
+      <property name="verdict" value="Passed" />
+      <property name="platform_condition" value="Passed" />
+      <property name="evidence_completeness" value="Complete" />
+      <property name="diagnostics_outcome" value="Not required" />
+      <property name="safe_stop_outcome" value="Not required" />
+      <property name="cleanup_outcome" value="Not required" />
+      <property name="assertion.volume_identity" value="Passed" />
+      <property name="assertion.volume_data_integrity" value="Passed" />
+      <property name="assertion.volume_node_affinity" value="Passed" />
+      <property name="assertion.new_node_discovery" value="Passed" />
+      <property name="assertion.disk_ownership_disjoint" value="Passed" />
+      <property name="assertion.controlled_restart_comparison" value="Passed" />
+    </properties>
+  </testcase>
+  <testcase classname="operator.virtualization" name="VIRT-01">
+    <properties>
+      <property name="verdict" value="Passed" />
+      <property name="platform_condition" value="Passed" />
+      <property name="evidence_completeness" value="Complete" />
+      <property name="diagnostics_outcome" value="Not required" />
+      <property name="safe_stop_outcome" value="Not required" />
+      <property name="cleanup_outcome" value="Not required" />
+      <property name="assertion.vm_identity" value="Passed" />
+      <property name="assertion.vm_heartbeat" value="Passed" />
+      <property name="assertion.vm_restart_accounting" value="Passed" />
+      <property name="assertion.vm_data_integrity" value="Passed" />
+      <property name="assertion.hco_ha_detection" value="Passed" />
+      <property name="assertion.hco_replica_readiness" value="Passed" />
+      <property name="assertion.hco_pdb_budget" value="Passed" />
+      <property name="assertion.hco_placement" value="Passed" />
+      <property name="assertion.hco_role_readiness" value="Passed" />
+    </properties>
+  </testcase>
+  <testcase classname="operator.local_storage" name="LSTR-01">
+    <properties>
+      <property name="verdict" value="Passed" />
+      <property name="platform_condition" value="Passed" />
+      <property name="evidence_completeness" value="Complete" />
+      <property name="diagnostics_outcome" value="Not required" />
+      <property name="safe_stop_outcome" value="Not required" />
+      <property name="cleanup_outcome" value="Not required" />
+      <property name="assertion.volume_identity" value="Passed" />
+      <property name="assertion.volume_data_integrity" value="Passed" />
+      <property name="assertion.volume_node_affinity" value="Passed" />
+      <property name="assertion.new_node_discovery" value="Passed" />
+      <property name="assertion.disk_ownership_disjoint" value="Passed" />
+      <property name="assertion.controlled_restart_comparison" value="Passed" />
+    </properties>
+  </testcase>
+  <testcase classname="operator.sr_iov" name="SRIOV-01">
+    <properties>
+      <property name="verdict" value="Passed" />
+      <property name="platform_condition" value="Passed" />
+      <property name="evidence_completeness" value="Complete" />
+      <property name="diagnostics_outcome" value="Not required" />
+      <property name="safe_stop_outcome" value="Not required" />
+      <property name="cleanup_outcome" value="Not required" />
+      <property name="assertion.hardware_availability" value="Passed" />
+      <property name="assertion.existing_vf_traffic_continuity" value="Passed" />
+      <property name="assertion.new_node_vf_allocation" value="Passed" />
+      <property name="assertion.new_node_vf_traffic" value="Passed" />
+      <property name="assertion.drain_policy_change" value="Passed" />
+    </properties>
+  </testcase>
+</testsuite>

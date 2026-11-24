@@ -1,0 +1,18 @@
+{
+  "attempt_id": "synthetic-3187-lifecycle-mixed-attempt-001",
+  "backend_sha256": "9e3f625123025ddbef16aab3eaa23872eaa178fd8f0b89cae2e71e14e34e0af3",
+  "cases": [
+    "GITOPS-01",
+    "LVMS-01",
+    "VIRT-01",
+    "LSTR-01",
+    "SRIOV-01"
+  ],
+  "disposition": "stop",
+  "inputs_sha256": "89badcc200c74a8a2ff45cdd743966ec909d894f2a7ac7f7db4cbd6431052f95",
+  "mode": "offline",
+  "operation_seconds": 15,
+  "safety_reserve_seconds": 30,
+  "target": "synthetic-fixtures",
+  "window_seconds": 120
+}

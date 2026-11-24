@@ -13,6 +13,64 @@
   },
   "authored_on": "2026-11-24",
   "build_marker": "2026-11-24-deterministic",
+  "lifecycle": {
+    "all-present": {
+      "attempt_id": "synthetic-3187-lifecycle-all-present-attempt-001",
+      "cleanup_outcome": "Passed",
+      "evidence_outcome": "Passed",
+      "operation_verdict": "Passed",
+      "overall": "Passed",
+      "safety_outcome": "Passed"
+    },
+    "missing-probe": {
+      "attempt_id": "synthetic-3187-lifecycle-missing-probe-attempt-001",
+      "cleanup_outcome": "Passed",
+      "evidence_outcome": "Passed",
+      "operation_verdict": "Blocked",
+      "overall": "Blocked",
+      "safety_outcome": "Passed"
+    },
+    "mixed": {
+      "attempt_id": "synthetic-3187-lifecycle-mixed-attempt-001",
+      "cleanup_outcome": "Passed",
+      "evidence_outcome": "Passed",
+      "operation_verdict": "Failed",
+      "overall": "Failed",
+      "safety_outcome": "Passed"
+    },
+    "park": {
+      "attempt_id": "synthetic-3187-lifecycle-park-attempt-001",
+      "cleanup_outcome": "Not run",
+      "evidence_outcome": "Passed",
+      "operation_verdict": "Passed",
+      "overall": "Passed",
+      "safety_outcome": "Passed"
+    },
+    "stop-fails": {
+      "attempt_id": "synthetic-3187-lifecycle-stop-fails-attempt-001",
+      "cleanup_outcome": "Not run",
+      "evidence_outcome": "Passed",
+      "operation_verdict": "Passed",
+      "overall": "Failed",
+      "safety_outcome": "Failed"
+    },
+    "transition-fails": {
+      "attempt_id": "synthetic-3187-lifecycle-transition-fails-attempt-001",
+      "cleanup_outcome": "Passed",
+      "evidence_outcome": "Passed",
+      "operation_verdict": "Failed",
+      "overall": "Failed",
+      "safety_outcome": "Passed"
+    },
+    "witnessed-local": {
+      "attempt_id": "synthetic-3187-lifecycle-witnessed-local-attempt-001",
+      "cleanup_outcome": "Passed",
+      "evidence_outcome": "Passed",
+      "operation_verdict": "Passed",
+      "overall": "Passed",
+      "safety_outcome": "Passed"
+    }
+  },
   "limitations": "Recorded is reconstructed sanitized summary (LVMS Passed, SR-IOV Blocked, 3 Not run), not transition qualification. Window15-18 receipts unavailable. Synthetic sections labeled SYNTHETIC.",
   "observed_at": "2026-11-19",
   "provenance": {
@@ -66,8 +124,8 @@
     }
   },
   "recorded_date": "2026-11-19",
-  "schema": "team-review-demo-v2",
-  "source_revision": "a4e7a0fd4249f5f24b0550dcedd83b06031dfd3e492271c49038636959dd7960",
+  "schema": "team-review-demo-v3",
+  "source_revision": "069bd492192ee1de9188f5bf2e0dfbef36555e0cabf5a19f8a12cf550a9fffb4",
   "synthetic_smoke": {
     "overall": "Failed",
     "result_sha256": "5cf2ef96ef221d44cf30bb5b34f118f5259c5a1385ebc4a0f544add134fbdbbd",

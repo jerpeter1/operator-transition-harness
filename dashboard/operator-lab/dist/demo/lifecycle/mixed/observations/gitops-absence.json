@@ -1,0 +1,6 @@
+{
+  "operator": "gitops",
+  "reason": "synthetic operator absence",
+  "schema": "operator-absence-v1",
+  "status": "not_run"
+}

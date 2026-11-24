@@ -1,0 +1,76 @@
+{
+  "presence": {
+    "gitops": {
+      "reason": "synthetic fixture",
+      "status": "present"
+    },
+    "local_storage": {
+      "reason": "synthetic fixture",
+      "status": "present"
+    },
+    "lvms": {
+      "reason": "synthetic fixture",
+      "status": "present"
+    },
+    "sr_iov": {
+      "reason": "synthetic fixture",
+      "status": "present"
+    },
+    "virtualization": {
+      "reason": "probe has missing samples; availability unknown",
+      "status": "absent_unhealthy"
+    }
+  },
+  "records": {
+    "gitops": {
+      "expected_revision": "v1.2.3",
+      "observed_revision": "v1.2.3",
+      "observed_revision_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "platform_available": true,
+      "platform_revision_matches": true,
+      "schema": "gitops-readonly-observation-v1",
+      "workload_after_health": "Healthy",
+      "workload_after_sync": "Synced",
+      "workload_before_health": "Healthy",
+      "workload_before_sync": "Synced"
+    },
+    "local_storage": {
+      "controlled_restart_comparison_recorded": true,
+      "data_after_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "data_before_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "expected_node_affinity": "fixture-0:/fixture/volume-a:fixture-lso-a",
+      "expected_pv_uid": "fixture-lso-pv",
+      "expected_pvc_uid": "fixture-lso-pvc",
+      "new_node_discovered": true,
+      "new_node_disk_disjoint_from_existing": true,
+      "observed_node_affinity": "fixture-0:/fixture/volume-a:fixture-lso-a",
+      "observed_pv_uid": "fixture-lso-pv",
+      "observed_pvc_uid": "fixture-lso-pvc",
+      "schema": "storage-readonly-observation-v1"
+    },
+    "lvms_storage": {
+      "controlled_restart_comparison_recorded": true,
+      "data_after_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "data_before_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "expected_node_affinity": "master-0",
+      "expected_pv_uid": "lvms-pv-demo",
+      "expected_pvc_uid": "lvms-pvc-demo",
+      "new_node_discovered": true,
+      "new_node_disk_disjoint_from_existing": true,
+      "observed_node_affinity": "master-0",
+      "observed_pv_uid": "lvms-pv-demo",
+      "observed_pvc_uid": "lvms-pvc-demo",
+      "schema": "storage-readonly-observation-v1"
+    },
+    "sr_iov": {
+      "existing_vf_traffic_continuous": true,
+      "expected_drain_policy": "none",
+      "hardware_present": true,
+      "new_node_vf_allocated": true,
+      "new_node_vf_traffic_observed": true,
+      "observed_drain_policy": "none",
+      "schema": "sr-iov-readonly-observation-v1"
+    }
+  },
+  "schema": "shared-operator-live-collection-v1"
+}

@@ -1,0 +1,20 @@
+{
+  "attempt_id": "synthetic-3187-lifecycle-all-present-attempt-001",
+  "body": {
+    "expected_pdb": 1,
+    "expected_replicas": 3,
+    "expected_restarts": 0,
+    "heartbeat_limit": 60,
+    "required_roles": [
+      "api",
+      "controller",
+      "web"
+    ],
+    "topology_key": "kubernetes.io/hostname",
+    "workload_uid": "fixture-vm-uid"
+  },
+  "case_id": "VIRT-01",
+  "phase": "setup",
+  "sample_tick": 10,
+  "target": "synthetic-fixtures"
+}

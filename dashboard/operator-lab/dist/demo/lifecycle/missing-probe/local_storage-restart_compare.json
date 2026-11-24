@@ -1,0 +1,15 @@
+{
+  "attempt_id": "synthetic-3187-lifecycle-missing-probe-attempt-001",
+  "body": {
+    "baseline_lease": "fixture-lease-a",
+    "baseline_tick": 40,
+    "intervention_tick": 41,
+    "provisioning_verified": true,
+    "recovered_lease": "fixture-lease-b",
+    "recovery_tick": 45
+  },
+  "case_id": "LSTR-01",
+  "phase": "restart_compare",
+  "sample_tick": 50,
+  "target": "synthetic-fixtures"
+}

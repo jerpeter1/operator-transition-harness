@@ -1,0 +1,130 @@
+{
+  "artifacts": {
+    "absent_operator_source": {
+      "path": "gitops_absent_source.py",
+      "sha256": "9c0145ef7a8076ed32c028a0b56db5fbadf8636b9ae4a0e357d35e505863fe61"
+    },
+    "attempt": {
+      "path": "attempt.json",
+      "sha256": "8f21a3bf1a9db3133a13d90de2b2a84b287740c3fc3df12bf386583a1a6718ba"
+    },
+    "collected_summary": {
+      "path": "live-collected-summary.json",
+      "sha256": "84dfd350e7e8f32bbe78b451494fc3d48a9d7bf2ba3b24b06bf47e3f6288c6c4"
+    },
+    "gitops_adapter_source": {
+      "path": "gitops_adapter.py",
+      "sha256": "8c2b856bc6e5f67fdf7a4bcbbd8b53ba8a0ecfdcee447f63c89c56ff110f098c"
+    },
+    "gitops_input": {
+      "path": "gitops.json",
+      "sha256": "fd651331fe782feaf3e665ec832a5eb15ce10e83713f05dc5e5a8da3fa5c55c0"
+    },
+    "junit": {
+      "path": "junit.xml",
+      "sha256": "dc5bb79bdd849a53741a36032b8e81efdb08c8ec5ffc1b73bed83f0c03385cf0"
+    },
+    "local_storage_input": {
+      "path": "local-storage.json",
+      "sha256": "e6008aa71c8f0568ff58d00581fba4da9d941ce1da4d472e2898187047aa04f9"
+    },
+    "lvms_storage_adapter_source": {
+      "path": "lvms_storage_adapter.py",
+      "sha256": "7f39d9a99d1e0e93a504ca15bccb47b896fa26199aed4ac67f0d483c50270d65"
+    },
+    "lvms_storage_input": {
+      "path": "lvms-storage.json",
+      "sha256": "7c13127dae7244b50353cd9462b060ccccea3266d08f3de08946d556cfa7f8b8"
+    },
+    "result": {
+      "path": "result.json",
+      "sha256": "e3dcc35a5b0c54b9017a55aca10d588278e4b40ff65812796e385fe0f3d1bb86"
+    },
+    "snapshot_0": {
+      "path": "controller.py",
+      "sha256": "7dcf5699c49444921358794dd0781f62d5d8a431dc8d722e38136bb56f5db010"
+    },
+    "sr_iov_adapter_source": {
+      "path": "sr_iov_adapter.py",
+      "sha256": "1c1171c295a457c01ccdec0f4230801367125ea6b8be4045e72fb5de3b7f4a73"
+    },
+    "sr_iov_input": {
+      "path": "sr-iov.json",
+      "sha256": "3077cf710f8ca2d37eb997c36f4a34cd8825b80115d7608b9fc691b2515b5f7e"
+    },
+    "virtualization_adapter_source": {
+      "path": "virtualization_adapter.py",
+      "sha256": "252b354f5e5c7379e83b6a45b7ceddebbfb6a4eea4d4e7470dc63ff8764883f8"
+    },
+    "virtualization_input": {
+      "path": "virtualization.json",
+      "sha256": "b64cdcc729f1e0adf527b832a2ede2fafbb2b8f161ff03ad7d514cea4060a3d1"
+    }
+  },
+  "attempt_digest": "855f483f2cbfc5fb2e0f3e2a1ba8105af731e81990fe746227c312d1feac7eb9",
+  "attempt_id": "synthetic-3187-lifecycle-witnessed-local-attempt-001",
+  "cases": [
+    {
+      "case_id": "GITOPS-01",
+      "cleanup_outcome": "Not required",
+      "diagnostics_outcome": "Not required",
+      "evidence_completeness": "Complete",
+      "operator": "gitops",
+      "platform_condition": "Passed",
+      "safe_stop_outcome": "Not required",
+      "verdict": "Passed"
+    },
+    {
+      "case_id": "LVMS-01",
+      "cleanup_outcome": "Not required",
+      "diagnostics_outcome": "Not required",
+      "evidence_completeness": "Complete",
+      "operator": "lvms",
+      "platform_condition": "Passed",
+      "safe_stop_outcome": "Not required",
+      "verdict": "Passed"
+    },
+    {
+      "case_id": "VIRT-01",
+      "cleanup_outcome": "Not required",
+      "diagnostics_outcome": "Not required",
+      "evidence_completeness": "Complete",
+      "operator": "virtualization",
+      "platform_condition": "Passed",
+      "safe_stop_outcome": "Not required",
+      "verdict": "Passed"
+    },
+    {
+      "case_id": "LSTR-01",
+      "cleanup_outcome": "Not required",
+      "diagnostics_outcome": "Not required",
+      "evidence_completeness": "Complete",
+      "operator": "local_storage",
+      "platform_condition": "Passed",
+      "safe_stop_outcome": "Not required",
+      "verdict": "Passed"
+    },
+    {
+      "case_id": "SRIOV-01",
+      "cleanup_outcome": "Not required",
+      "diagnostics_outcome": "Not required",
+      "evidence_completeness": "Complete",
+      "operator": "sr_iov",
+      "platform_condition": "Passed",
+      "safe_stop_outcome": "Not required",
+      "verdict": "Passed"
+    }
+  ],
+  "controller_revision": "7dcf5699c49444921358794dd0781f62d5d8a431dc8d722e38136bb56f5db010",
+  "overall": "Passed",
+  "result_sha256": "7fbb46bc05c40eac536bf1e85c1b6262809ad7ef38d6d2299d948f312c3f7a51",
+  "schema": "operator-transition-run-manifest-v1",
+  "summary": {
+    "Blocked": 0,
+    "Failed": 0,
+    "Not run": 0,
+    "Passed": 5,
+    "cleanup_failed": 0,
+    "safe_stop_failed": 0
+  }
+}

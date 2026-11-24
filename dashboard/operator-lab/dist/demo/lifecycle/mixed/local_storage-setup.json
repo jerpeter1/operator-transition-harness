@@ -1,0 +1,32 @@
+{
+  "attempt_id": "synthetic-3187-lifecycle-mixed-attempt-001",
+  "body": {
+    "allocated_disks": {
+      "fixture-1": "fixture-lso-b",
+      "fixture-2": "fixture-lso-c"
+    },
+    "allocated_paths": {
+      "fixture-1": "/fixture/volume-b",
+      "fixture-2": "/fixture/volume-c"
+    },
+    "excluded_disks": [
+      "fixture-reserved"
+    ],
+    "excluded_inventory_complete": true,
+    "existing_disk_id": "fixture-lso-a",
+    "existing_node": "fixture-0",
+    "lvms_disks": [
+      "fixture-lvms-b"
+    ],
+    "lvms_inventory_complete": true,
+    "new_nodes": [
+      "fixture-1",
+      "fixture-2"
+    ],
+    "workload_uid": "fixture-lso-pvc"
+  },
+  "case_id": "LSTR-01",
+  "phase": "setup",
+  "sample_tick": 10,
+  "target": "synthetic-fixtures"
+}

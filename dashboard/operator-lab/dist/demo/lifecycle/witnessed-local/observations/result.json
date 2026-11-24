@@ -1,0 +1,222 @@
+{
+  "attempt_digest": "855f483f2cbfc5fb2e0f3e2a1ba8105af731e81990fe746227c312d1feac7eb9",
+  "attempt_id": "synthetic-3187-lifecycle-witnessed-local-attempt-001",
+  "cases": [
+    {
+      "assertions": [
+        {
+          "id": "workload_before",
+          "outcome": "Passed",
+          "scope": "workload"
+        },
+        {
+          "id": "platform_condition",
+          "outcome": "Passed",
+          "scope": "platform"
+        },
+        {
+          "id": "workload_after",
+          "outcome": "Passed",
+          "scope": "workload"
+        }
+      ],
+      "case_id": "GITOPS-01",
+      "cleanup_outcome": "Not required",
+      "diagnostics_outcome": "Not required",
+      "evidence_completeness": "Complete",
+      "operator": "gitops",
+      "platform_condition": "Passed",
+      "safe_stop_outcome": "Not required",
+      "verdict": "Passed"
+    },
+    {
+      "assertions": [
+        {
+          "id": "volume_identity",
+          "outcome": "Passed",
+          "scope": "workload"
+        },
+        {
+          "id": "volume_data_integrity",
+          "outcome": "Passed",
+          "scope": "workload"
+        },
+        {
+          "id": "volume_node_affinity",
+          "outcome": "Passed",
+          "scope": "workload"
+        },
+        {
+          "id": "new_node_discovery",
+          "outcome": "Passed",
+          "scope": "platform"
+        },
+        {
+          "id": "disk_ownership_disjoint",
+          "outcome": "Passed",
+          "scope": "platform"
+        },
+        {
+          "id": "controlled_restart_comparison",
+          "outcome": "Passed",
+          "scope": "workload"
+        }
+      ],
+      "case_id": "LVMS-01",
+      "cleanup_outcome": "Not required",
+      "diagnostics_outcome": "Not required",
+      "evidence_completeness": "Complete",
+      "operator": "lvms",
+      "platform_condition": "Passed",
+      "safe_stop_outcome": "Not required",
+      "verdict": "Passed"
+    },
+    {
+      "assertions": [
+        {
+          "id": "vm_identity",
+          "outcome": "Passed",
+          "scope": "workload"
+        },
+        {
+          "id": "vm_heartbeat",
+          "outcome": "Passed",
+          "scope": "workload"
+        },
+        {
+          "id": "vm_restart_accounting",
+          "outcome": "Passed",
+          "scope": "workload"
+        },
+        {
+          "id": "vm_data_integrity",
+          "outcome": "Passed",
+          "scope": "workload"
+        },
+        {
+          "id": "hco_ha_detection",
+          "outcome": "Passed",
+          "scope": "platform"
+        },
+        {
+          "id": "hco_replica_readiness",
+          "outcome": "Passed",
+          "scope": "platform"
+        },
+        {
+          "id": "hco_pdb_budget",
+          "outcome": "Passed",
+          "scope": "platform"
+        },
+        {
+          "id": "hco_placement",
+          "outcome": "Passed",
+          "scope": "platform"
+        },
+        {
+          "id": "hco_role_readiness",
+          "outcome": "Passed",
+          "scope": "workload"
+        }
+      ],
+      "case_id": "VIRT-01",
+      "cleanup_outcome": "Not required",
+      "diagnostics_outcome": "Not required",
+      "evidence_completeness": "Complete",
+      "operator": "virtualization",
+      "platform_condition": "Passed",
+      "safe_stop_outcome": "Not required",
+      "verdict": "Passed"
+    },
+    {
+      "assertions": [
+        {
+          "id": "volume_identity",
+          "outcome": "Passed",
+          "scope": "workload"
+        },
+        {
+          "id": "volume_data_integrity",
+          "outcome": "Passed",
+          "scope": "workload"
+        },
+        {
+          "id": "volume_node_affinity",
+          "outcome": "Passed",
+          "scope": "workload"
+        },
+        {
+          "id": "new_node_discovery",
+          "outcome": "Passed",
+          "scope": "platform"
+        },
+        {
+          "id": "disk_ownership_disjoint",
+          "outcome": "Passed",
+          "scope": "platform"
+        },
+        {
+          "id": "controlled_restart_comparison",
+          "outcome": "Passed",
+          "scope": "workload"
+        }
+      ],
+      "case_id": "LSTR-01",
+      "cleanup_outcome": "Not required",
+      "diagnostics_outcome": "Not required",
+      "evidence_completeness": "Complete",
+      "operator": "local_storage",
+      "platform_condition": "Passed",
+      "safe_stop_outcome": "Not required",
+      "verdict": "Passed"
+    },
+    {
+      "assertions": [
+        {
+          "id": "hardware_availability",
+          "outcome": "Passed",
+          "scope": "platform"
+        },
+        {
+          "id": "existing_vf_traffic_continuity",
+          "outcome": "Passed",
+          "scope": "workload"
+        },
+        {
+          "id": "new_node_vf_allocation",
+          "outcome": "Passed",
+          "scope": "workload"
+        },
+        {
+          "id": "new_node_vf_traffic",
+          "outcome": "Passed",
+          "scope": "workload"
+        },
+        {
+          "id": "drain_policy_change",
+          "outcome": "Passed",
+          "scope": "platform"
+        }
+      ],
+      "case_id": "SRIOV-01",
+      "cleanup_outcome": "Not required",
+      "diagnostics_outcome": "Not required",
+      "evidence_completeness": "Complete",
+      "operator": "sr_iov",
+      "platform_condition": "Passed",
+      "safe_stop_outcome": "Not required",
+      "verdict": "Passed"
+    }
+  ],
+  "controller_revision": "7dcf5699c49444921358794dd0781f62d5d8a431dc8d722e38136bb56f5db010",
+  "overall": "Passed",
+  "schema": "operator-transition-result-v1",
+  "summary": {
+    "Blocked": 0,
+    "Failed": 0,
+    "Not run": 0,
+    "Passed": 5,
+    "cleanup_failed": 0,
+    "safe_stop_failed": 0
+  }
+}

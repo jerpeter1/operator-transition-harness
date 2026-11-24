@@ -1,0 +1,12 @@
+{
+  "attempt_id": "synthetic-3187-lifecycle-witnessed-local-attempt-001",
+  "body": {
+    "first_sequence": 1,
+    "probe_uid": "local_storage-probe",
+    "workload_uid": "fixture-lso-pvc"
+  },
+  "case_id": "LSTR-01",
+  "phase": "start_probes",
+  "sample_tick": 20,
+  "target": "synthetic-fixtures"
+}

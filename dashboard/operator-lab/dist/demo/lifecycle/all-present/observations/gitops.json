@@ -1,0 +1,12 @@
+{
+  "expected_revision": "v1.2.3",
+  "observed_revision": "v1.2.3",
+  "observed_revision_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "platform_available": true,
+  "platform_revision_matches": true,
+  "schema": "gitops-readonly-observation-v1",
+  "workload_after_health": "Healthy",
+  "workload_after_sync": "Synced",
+  "workload_before_health": "Healthy",
+  "workload_before_sync": "Synced"
+}

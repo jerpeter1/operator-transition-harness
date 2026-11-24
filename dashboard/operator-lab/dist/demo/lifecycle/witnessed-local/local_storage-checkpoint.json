@@ -1,0 +1,26 @@
+{
+  "attempt_id": "synthetic-3187-lifecycle-witnessed-local-attempt-001",
+  "body": {
+    "disk_id": "fixture-lso-a",
+    "node": "fixture-0",
+    "path": "/fixture/volume-a",
+    "probe": {
+      "first_sequence": 1,
+      "last_sequence": 3,
+      "missing": 0,
+      "prefix_end": 3,
+      "prefix_sha256": "2848ae1bbce3385375d117c071beba2667c0e593770611d9dc884e53eb6b2bcf",
+      "probe_uid": "local_storage-probe"
+    },
+    "pv_uid": "fixture-lso-pv",
+    "pvc_uid": "fixture-lso-pvc"
+  },
+  "captures": {
+    "data_sha256": "2848ae1bbce3385375d117c071beba2667c0e593770611d9dc884e53eb6b2bcf",
+    "witness_sha256": "2104e570eb1c4977d62299a933453fc55f3a35f5538a06bfc1714b33be797bb4"
+  },
+  "case_id": "LSTR-01",
+  "phase": "checkpoint",
+  "sample_tick": 30,
+  "target": "synthetic-fixtures"
+}

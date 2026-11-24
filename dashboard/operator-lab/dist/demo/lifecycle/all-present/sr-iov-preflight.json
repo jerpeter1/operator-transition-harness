@@ -1,0 +1,9 @@
+{
+  "attempt_id": "synthetic-3187-lifecycle-all-present-attempt-001",
+  "peer_fixture": "fixture-peer",
+  "peer_probe_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+  "pf": "fixture-pf0",
+  "target": "synthetic-fixtures",
+  "vf_available": 2,
+  "vf_resource": "fixture.invalid/vf"
+}
