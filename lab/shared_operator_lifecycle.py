@@ -7,6 +7,7 @@ Synthetic phase receipts demonstrate ordering and unwind, not runtime actions.
 from __future__ import annotations
 
 import argparse
+import os
 import hashlib
 import json
 from dataclasses import asdict
@@ -15,6 +16,8 @@ from pathlib import Path
 import shared_operator_live_attempt as observation
 import shared_operator_phases as phases
 import operator_lifecycle_evidence as evidence
+import operator_probe_capture as capture
+import lvms_data_probe as data_probe
 
 LAB = Path(__file__).resolve().parent
 FIXTURES = LAB / "team_review_fixtures"
@@ -24,7 +27,7 @@ SOURCES = {
     "sr_iov": "sr_iov_pass.json",
 }
 SCHEMA = "synthetic-shared-operator-lifecycle-v1"
-SCENARIOS = ("all-present", "mixed", "transition-fails", "stop-fails", "park", "missing-probe")
+SCENARIOS = ("all-present", "mixed", "transition-fails", "stop-fails", "park", "missing-probe", "witnessed-local")
 EVIDENCE_FIXTURES = LAB.parent / "fixtures/shared-operator-lifecycle"
 CASE_IDS = {"virtualization": "VIRT-01", "local_storage": "LSTR-01"}
 
@@ -49,6 +52,40 @@ class SyntheticTransition:
         self.case_evidence: dict[str, evidence.CaseEvidence] = {}
         self.missing_case_evidence = False
 
+    def _local_durable_probe(self, case: evidence.CaseEvidence, phase: str, tick: int, metadata: dict) -> dict:
+        """Fixture only: fsync local data before a separate witness; never launch a guest."""
+        name = case.case_id.lower()
+        data_path = self.output / f"{name}-workload.jsonl"
+        witness_path = self.output / f"{name}-witness.jsonl"
+        setup = case.body("setup")
+        start = case.body("start_probes")
+        binding = capture.Binding(case.attempt_id, case.target, case.case_id, setup["workload_uid"], start["probe_uid"])
+        first, stop = (1, 4) if phase == "checkpoint" else (4, 7)
+        mode = "xb" if phase == "checkpoint" else "ab"
+        with data_path.open(mode) as data, witness_path.open(mode) as witness:
+            for seq in range(first, stop):
+                record = data_probe.record_for(binding.run_id, seq)
+                record["written_at"] = f"2026-11-24T12:00:{seq:02d}+00:00"
+                data.write(data_probe.canonical(record) + b"\n")
+                data.flush()
+                os.fsync(data.fileno())
+                ack = {"schema": data_probe.ACK_SCHEMA, "run_id": binding.run_id, "sequence": seq,
+                       "checksum_sha256": record["checksum_sha256"], "acknowledged_at": record["written_at"],
+                       "restart_id": "local-writer-synthetic"}
+                witness.write(data_probe.canonical(ack) + b"\n")
+                witness.flush()
+                os.fsync(witness.fileno())
+        data_probe.fsync_directory(self.output)
+        data_snapshot = self.output / f"{name}-{phase}-data.jsonl"
+        ack_snapshot = self.output / f"{name}-{phase}-witness.jsonl"
+        for original, snapshot in ((data_path, data_snapshot), (witness_path, ack_snapshot)):
+            with snapshot.open("xb") as stream:
+                stream.write(original.read_bytes())
+                stream.flush()
+                os.fsync(stream.fileno())
+        metadata = {key: value for key, value in metadata.items() if key != "probe"}
+        return capture.add_phase(case, phase, metadata, tick, data_snapshot, ack_snapshot, boundary=stop-1)
+
     def _capture_cases(self, phase: str, plan: phases.Plan, tick: int) -> None:
         for name, case_id in CASE_IDS.items():
             if phase == "restart_compare" and name != "local_storage":
@@ -67,7 +104,10 @@ class SyntheticTransition:
                     body["probe"]["missing"] = 1
             receipt = {"case_id": case_id, "attempt_id": plan.attempt_id, "target": plan.target,
                        "phase": phase, "sample_tick": tick, "body": body}
-            self.case_evidence[name].add(phase, receipt)
+            if self.scenario == "witnessed-local" and phase in {"checkpoint", "assert_after"}:
+                receipt = self._local_durable_probe(self.case_evidence[name], phase, tick, body)
+            else:
+                self.case_evidence[name].add(phase, receipt)
             _write_json(self.output / f"{name}-{phase}.json", receipt)
 
     def _prepare_observations(self, plan: phases.Plan) -> None:
@@ -149,6 +189,10 @@ def run_lifecycle(output: Path, scenario: str, *, runtime_allowed: bool = False)
     (inputs / "lifecycle.py").write_bytes(Path(__file__).read_bytes())
     (inputs / "phases.py").write_bytes(Path(phases.__file__).read_bytes())
     (inputs / "operator_lifecycle_evidence.py").write_bytes(Path(evidence.__file__).read_bytes())
+    if scenario == "witnessed-local":
+        for module in (capture, data_probe):
+            source = Path(module.__file__)
+            (inputs / source.name).write_bytes(source.read_bytes())
     for filename in ("virtualization-phases.json", "local_storage-phases.json", "sr-iov-preflight.json"):
         (inputs / filename).write_bytes((EVIDENCE_FIXTURES / filename).read_bytes())
     for filename in SOURCES.values():
