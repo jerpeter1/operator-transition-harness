@@ -11,7 +11,8 @@ from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 REPO_ROOT = next(
-    (candidate for candidate in (ROOT, *ROOT.parents)
+    (candidate for ancestor in (ROOT, *ROOT.parents)
+     for candidate in (ancestor, ancestor / "repos/transition-readiness")
      if (candidate / '.github/scripts/run_offline_unittest.py').is_file()
      and (candidate / 'lab').is_dir()),
     ROOT.parents[1],
