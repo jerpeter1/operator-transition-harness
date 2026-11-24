@@ -1,5 +1,12 @@
+import contextlib
 import copy
+import io
+import json
+import os
+from pathlib import Path
+import tempfile
 import unittest
+from unittest.mock import patch
 
 import shared_operator_release_readiness as readiness
 
@@ -99,6 +106,47 @@ class ReleaseReadinessTests(unittest.TestCase):
         result = readiness.evaluate(verified_report(), evidence)
         self.assertEqual(result["operators"]["Local Storage"]["status"], "Blocked")
         self.assertTrue(any(reason.startswith("fixture evidence is invalid:") for reason in result["operators"]["Local Storage"]["reasons"]))
+
+    def test_cli_writes_new_owner_only_decision_and_rejects_reuse(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            report_path = root / "report.json"
+            report_path.write_text(json.dumps(report()))
+            report_path.chmod(0o600)
+            output = root / "decision.json"
+            with patch("sys.argv", ["shared_operator_release_readiness.py",
+                                    "--report", str(report_path), "--output", str(output)]):
+                status = readiness.main()
+            self.assertEqual(status, 0)
+            self.assertEqual(output.stat().st_mode & 0o777, 0o600)
+            decision = json.loads(output.read_text())
+            self.assertEqual(decision["overall"], "Blocked")
+            with patch("sys.argv", ["shared_operator_release_readiness.py",
+                                    "--report", str(report_path), "--output", str(output)]):
+                errors = io.StringIO()
+                with contextlib.redirect_stderr(errors):
+                    status = readiness.main()
+            self.assertEqual(status, 2)
+            self.assertIn("output already exists", errors.getvalue())
+
+    def test_cli_prints_decision_and_accepts_fixture_evidence(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            report_path = root / "report.json"
+            report_path.write_text(json.dumps(verified_report()))
+            report_path.chmod(0o600)
+            fixtures_path = root / "fixtures.json"
+            fixtures_path.write_text(json.dumps(fixtures()))
+            fixtures_path.chmod(0o600)
+            output = io.StringIO()
+            with patch("sys.argv", ["shared_operator_release_readiness.py",
+                                    "--report", str(report_path),
+                                    "--fixtures", str(fixtures_path)]):
+                with contextlib.redirect_stdout(output):
+                    status = readiness.main()
+            self.assertEqual(status, 0)
+            decision = json.loads(output.getvalue())
+            self.assertEqual(decision["overall"], "Ready for separate authorization")
 
     def test_report_contract_is_strict(self):
         bad = report(); bad["schema"] = "wrong"; self.assertRaisesRegex(readiness.ReadinessError, "scope", readiness.evaluate, bad)

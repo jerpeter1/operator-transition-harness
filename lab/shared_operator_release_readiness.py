@@ -8,7 +8,12 @@ authorized transition; it is never a transition result.
 from __future__ import annotations
 
 from dataclasses import dataclass
+import argparse
+import json
+import os
+from pathlib import Path
 import re
+import sys
 from typing import Mapping, Optional
 
 SCHEMA = "ocpedge-retained-release-discovery-v1"
@@ -188,3 +193,64 @@ def evaluate(report: Mapping[str, object], fixture_evidence: Optional[Mapping[st
         "runtime_mutation_authorized": False,
         "assessment": "Decision packet only; no transition was executed or qualified",
     }
+
+
+
+def _unique(pairs):
+    value = {}
+    for key, item in pairs:
+        if key in value:
+            raise ReadinessError(f"duplicate JSON key: {key}")
+        value[key] = item
+    return value
+
+
+def _load(path: Path, label: str) -> dict:
+    if not path.is_file() or path.is_symlink():
+        raise ReadinessError(f"{label} must be a regular file")
+    raw = path.read_bytes()
+    if not raw or len(raw) > 1024 * 1024:
+        raise ReadinessError(f"{label} must be bounded and nonempty")
+    value = json.loads(raw, object_pairs_hook=_unique)
+    if not isinstance(value, dict):
+        raise ReadinessError(f"{label} must be a JSON object")
+    return value
+
+
+def _write_exclusive(path: Path, raw: bytes) -> None:
+    if path.exists():
+        raise ReadinessError(f"output already exists: {path}")
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    with os.fdopen(fd, "wb") as stream:
+        stream.write(raw)
+        stream.flush()
+        os.fsync(stream.fileno())
+
+
+def main() -> int:
+    """Offline CLI; never queries a cluster or authorizes a transition."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--report", type=Path, required=True,
+                        help="private discovery-report JSON file")
+    parser.add_argument("--fixtures", type=Path,
+                        help="optional operator fixture-evidence JSON file")
+    parser.add_argument("--output", type=Path,
+                        help="new owner-only decision JSON file; omit to print to stdout")
+    args = parser.parse_args()
+    try:
+        report = _load(args.report, "discovery report")
+        fixtures = _load(args.fixtures, "fixture evidence") if args.fixtures is not None else None
+        decision = evaluate(report, fixtures)
+        raw = (json.dumps(decision, indent=2, sort_keys=True) + "\n").encode()
+        if args.output is not None:
+            _write_exclusive(args.output, raw)
+        else:
+            sys.stdout.write(raw.decode("utf-8"))
+    except (ReadinessError, OSError, json.JSONDecodeError) as exc:
+        print(f"Readiness stopped: {type(exc).__name__}: {exc}", file=sys.stderr)
+        return 2
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

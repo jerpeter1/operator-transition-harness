@@ -30,3 +30,16 @@ The private decision packet and receipt are retained under `lab/private/ocpedge-
 - Strict report-contract rejection.
 
 No live lab action is required for this decision.
+
+## Offline CLI
+
+Run the evaluator against a private discovery report and optional fixture-evidence JSON:
+
+```sh
+python3 lab/shared_operator_release_readiness.py \
+  --report /private/discovery-report.json \
+  --fixtures /private/operator-fixtures.json \
+  --output /private/release-readiness-decision.json
+```
+
+The report and optional fixture input are parsed with duplicate-key rejection. A new `--output` file is created exclusively with mode `0600`; omit `--output` to print the decision JSON to stdout. The CLI never queries a cluster, starts a host, or authorizes a transition.
