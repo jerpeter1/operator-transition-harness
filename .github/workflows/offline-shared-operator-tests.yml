@@ -83,6 +83,18 @@ jobs:
             --summary-json "$ARTIFACT_DIR/unittest-summary.json" \
             2>&1 | tee "$ARTIFACT_DIR/unittest.log"
 
+      - name: Verify redacted transport producer and evidence consumer
+        run: |
+          set -euo pipefail
+          python3 ../.github/scripts/run_offline_unittest.py \
+            test_http_start_evidence \
+            test_serial_ssh_transport.SerialSSHTransportTests.test_run_does_not_persist_remote_output_contents \
+            test_serial_ssh_transport.SerialSSHTransportTests.test_timeout_does_not_persist_remote_output_contents \
+            test_serial_ssh_transport.SerialSSHTransportTests.test_large_remote_script_is_stdin_not_an_argv_item_and_hash_is_logged \
+            --min-tests 14 \
+            --summary-json "$ARTIFACT_DIR/transport-consumer-summary.json" \
+            2>&1 | tee "$ARTIFACT_DIR/transport-consumer.log"
+
       - name: Generate deterministic smoke reports
         run: |
           set -euo pipefail

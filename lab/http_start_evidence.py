@@ -126,6 +126,64 @@ def validate_execution_identity(argv, remote_root, fixture):
         if index + 1 >= len(argv) or argv[index + 1] != value:
             raise ValueError('Worker execution identity differs: ' + flag)
 
+def _is_hex64(value):
+    return isinstance(value, str) and re.fullmatch('[0-9a-f]{64}', value) is not None
+
+def _canonical_stdout(observed):
+    return json.dumps(observed, sort_keys=True, separators=(',', ':')).encode()
+
+def _validate_transport_matches_observed(transport, observed):
+    if not isinstance(transport, dict):
+        raise ValueError('Transport record must be an object')
+    if 'stdout_tail' in transport or 'stderr_tail' in transport:
+        tail = transport.get('stdout_tail')
+        if not isinstance(tail, str):
+            raise ValueError('stdout_tail must be text')
+        try:
+            parsed = json.loads(tail)
+        except ValueError:
+            raise ValueError('stdout_tail is not valid JSON')
+        if parsed != observed:
+            raise ValueError('Transport stdout_tail does not match observed output')
+        if 'stdout_sha256' in transport:
+            if transport['stdout_sha256'] != hashlib.sha256(tail.encode()).hexdigest():
+                raise ValueError('Transport stdout_sha256 does not match stdout_tail')
+        if 'stdout_bytes' in transport:
+            if transport['stdout_bytes'] != len(tail.encode()):
+                raise ValueError('Transport stdout_bytes does not match stdout_tail')
+        return True
+    sha = transport.get('stdout_sha256')
+    nbytes = transport.get('stdout_bytes')
+    if not _is_hex64(sha):
+        raise ValueError('Transport stdout_sha256 missing or malformed')
+    if type(nbytes) is not int or nbytes < 0:
+        raise ValueError('Transport stdout_bytes missing or malformed')
+    exp = _canonical_stdout(observed)
+    if nbytes != len(exp) or sha != hashlib.sha256(exp).hexdigest():
+        # allow trailing newline variant for robustness without weakening binding
+        alt = exp + b'\n'
+        if nbytes != len(alt) or sha != hashlib.sha256(alt).hexdigest():
+            raise ValueError('Transport stdout hash/length does not match observed output')
+    for k in ('stderr_sha256', 'stderr_bytes'):
+        if k in transport:
+            if k.endswith('sha256'):
+                if not _is_hex64(transport[k]):
+                    raise ValueError('Transport stderr_sha256 malformed')
+            elif type(transport[k]) is not int or transport[k] < 0:
+                raise ValueError('Transport stderr_bytes malformed')
+    return True
+
+def _transport_matches_for_search(transport, observed):
+    if type(transport.get('returncode')) is not int or transport['returncode'] != 0:
+        return False
+    if not _is_hex64(transport.get('command_sha256')):
+        return False
+    try:
+        _validate_transport_matches_observed(transport, observed)
+        return True
+    except ValueError:
+        return False
+
 
 def resolve_http_start(directory):
     p, protocol, launch = context(directory)
@@ -212,10 +270,12 @@ def resolve_http_start(directory):
         require(accepted.get('verification_transport_sha256') == digest(raw(p, transport_name)),
                 'Verification transport digest differs')
         transport = read(p, transport_name)
-        require(type(transport.get('returncode')) is int and transport['returncode'] == 0
-                and json.loads(transport['stdout_tail']) == observed
-                and transport['command_sha256'] == accepted.get('verification_command_sha256')
-                and re.fullmatch('[0-9a-f]{64}', transport['command_sha256']),
+        require(type(transport.get('returncode')) is int and transport['returncode'] == 0,
+                'Actual ownership verification transport did not succeed')
+        require(transport.get('command_sha256') == accepted.get('verification_command_sha256')
+                and _is_hex64(transport.get('command_sha256')),
+                'Actual ownership verification transport did not succeed')
+        require(_validate_transport_matches_observed(transport, observed),
                 'Actual ownership verification transport did not succeed')
         if (p / 'http-continuous.jsonl').exists():
             require(digest(raw(p, 'http-continuous.jsonl').splitlines()[0]) == digest(header_raw),
@@ -284,18 +344,14 @@ boot=int(next(l.split()[1] for l in pathlib.Path('/proc/stat').read_text().split
 assert not(b/'first-mutation.json').exists()
 for name in ['gobase_master_1','gobase_master_2','ostest_master_0','ostest_master_1','ostest_master_2']:
  assert subprocess.check_output(['sudo','virsh','domstate',name],text=True,timeout=10).strip()=='shut off'
-print(json.dumps({{'verified_utc':datetime.datetime.now(datetime.timezone.utc).isoformat(),'proof':proof,'process_started_unix_seconds':process_start,'raw_header_base64':base64.b64encode(header).decode(),'raw_header_sha256':hashlib.sha256(header).hexdigest(),'live_process_verified':True,'other_guests_off':True,'worker_restarted':False,'clock_reset':False}}))
+print(json.dumps({{'verified_utc':datetime.datetime.now(datetime.timezone.utc).isoformat(),'proof':proof,'process_started_unix_seconds':process_start,'raw_header_base64':base64.b64encode(header).decode(),'raw_header_sha256':hashlib.sha256(header).hexdigest(),'live_process_verified':True,'other_guests_off':True,'worker_restarted':False,'clock_reset':False}}, sort_keys=True, separators=(',', ':')))
 '''
     common = importlib.import_module('common')
     observed = common.host_python(script, 90)
     matches = []
     for path in sorted((p / 'transport-logs').glob('ssh-*.json'), key=lambda f: f.stat().st_mtime_ns, reverse=True):
         item = read(p, 'transport-logs/' + path.name)
-        try:
-            same = json.loads(item.get('stdout_tail', '')) == observed
-        except ValueError:
-            same = False
-        if item.get('returncode') == 0 and same:
+        if _transport_matches_for_search(item, observed):
             matches.append(path)
             break
     require(len(matches) == 1, 'Actual verification transport receipt unavailable')

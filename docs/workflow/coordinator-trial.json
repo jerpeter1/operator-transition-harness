@@ -1,0 +1,22 @@
+{
+  "schema": "coordinator-trial-v1",
+  "start_date": "2026-11-24",
+  "working_days_target": 3,
+  "lead_model": "gpt-6.1-sol",
+  "reasoning_effort": "medium",
+  "status": "configured_not_yet_measured",
+  "days": [],
+  "metric_template": {
+    "date": null,
+    "accepted_deliverables": [],
+    "corrective_user_redirections": null,
+    "escaped_integration_defects": null,
+    "evidence_exports_verified": null,
+    "evidence_export_gaps": null,
+    "model_cost_usd": null,
+    "compute_runtime_minutes": null,
+    "compute_cost_usd": null,
+    "measurement_sources": [],
+    "notes": "Null means not measured. Configuration does not prove the active chat model."
+  }
+}

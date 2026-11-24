@@ -910,6 +910,13 @@ def collect_from_live_snapshot(snapshot_path: Path | str, continuity_path: Path 
         ],
     }
 
+    # GitOps: single snapshot cannot satisfy paired before/after contract — mark absent_unhealthy explicitly
+    if presence.get("gitops", {}).get("status") == "present":
+        reason = "GitOps installed but paired before/after evidence unavailable from single snapshot (no fabricated before/after)"
+        presence["gitops"] = {"status": "absent_unhealthy", "reason": reason}
+        summary["presence"] = presence
+        summary["gitops_health_details"] = {"healthy": False, "reason": reason}
+
     # LVMS: derive real record only if healthy
     if presence.get("lvms", {}).get("status") == "present":
         try:
