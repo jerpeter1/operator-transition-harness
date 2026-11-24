@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Operator Lab — Team Review</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<aside aria-label="Primary">
+  <a class="brand" href="#overview"><span class="logo" aria-hidden="true">▦</span> Operator Lab</a>
+  <div class="eyebrow">TEAM REVIEW — NOV 24</div>
+  <nav aria-label="Sections">
+    <a href="#overview">Overview</a>
+    <a href="#demo">Demo</a>
+    <a href="#coverage">Coverage &amp; evidence</a>
+    <a href="#decisions">Decisions</a>
+    <a href="#history">History</a>
+  </nav>
+  <div class="aside-bottom">
+    <div><span class="dot"></span> <span id="aside-mode">Published record</span></div>
+    <small id="aside-revision"></small><br>
+    <a id="aside-pr" href="#" rel="noopener" target="_blank">Source PR</a>
+  </div>
+</aside>
+<main id="main" tabindex="-1">
+  <header>
+    <div>
+      <div class="eyebrow" id="header-eyebrow">REVIEW RECORD — TEAM-REVIEW-V1</div>
+      <h1 id="page-title">Operator topology transition — team review hub</h1>
+      <p class="muted" id="purpose"></p>
+    </div>
+    <div class="header-actions">
+      <a id="btn-demo" class="btn primary" href="/demo/index.html">Run demo</a>
+      <a id="btn-feedback" class="btn" href="https://redhat.atlassian.net/browse/OCPEDGE-3187" rel="noopener" target="_blank">Give feedback</a>
+    </div>
+  </header>
+
+  <div id="banner" class="callout" role="status" hidden></div>
+  <div id="refresh-message" class="callout" role="status" hidden></div>
+
+  <section class="panel" id="overview" aria-labelledby="overview-h">
+    <div class="section-head">
+      <div><div class="eyebrow">60-SECOND READ</div><h2 id="overview-h">Purpose · status · recent change · next decision</h2></div>
+      <span id="status-pill" class="pill amber"></span>
+    </div>
+    <p id="overall-status" class="lead"></p>
+
+    <div class="two-col">
+      <div>
+        <h3>Recent milestones</h3>
+        <ul id="milestones"></ul>
+        <h3>Now / Next / Blocked</h3>
+        <dl class="kv">
+          <div><dt>Now</dt><dd id="now"></dd></div>
+          <div><dt>Next</dt><dd id="next"></dd></div>
+          <div><dt>Blocked</dt><dd><ul id="blocked"></ul></dd></div>
+        </dl>
+      </div>
+      <div class="callout decision">
+        <strong>Decision needed</strong>
+        <p id="decision"></p>
+        <p class="caption">Answer via Jira — include case/run, impact and proposed acceptance test.</p>
+      </div>
+    </div>
+
+    <div class="freshness-grid" aria-label="Freshness">
+      <div><label>Published</label><span id="fresh-published"></span></div>
+      <div><label>Reviewed</label><span id="fresh-reviewed"></span></div>
+      <div><label>Run observed</label><span id="fresh-run"></span></div>
+      <div><label>Host observed</label><span id="fresh-host"></span></div>
+      <div><label>Jira observed</label><span id="fresh-jira"></span></div>
+      <div><button id="refresh" type="button">Refresh host status</button></div>
+    </div>
+    <p class="caption" id="freshness-note">Each timestamp comes from its own source; a host refresh does not change evidence dates.</p>
+  </section>
+
+  <section class="panel" id="demo" aria-labelledby="demo-h">
+    <div class="section-head"><div><div class="eyebrow">DEMO</div><h2 id="demo-h">Reproducible demonstration</h2></div><span class="pill">Offline — no lab required</span></div>
+    <p id="demo-kind" class="muted"></p>
+    <div class="two-col">
+      <div>
+        <h3>Recorded vs synthetic</h3>
+        <ul>
+          <li><strong>Recorded:</strong> sanitized Nov 19 read-only observation — LVMS Passed (continuity), 3 Not run, SR-IOV Blocked. Not a transition pass.</li>
+          <li><strong>Synthetic:</strong> offline failure injection — expected overall Failed demonstrates reporting preserves failures.</li>
+        </ul>
+        <p class="caption">Modes are labeled throughout the demo output.</p>
+        <p>Command: <code id="demo-command"></code></p>
+        <p class="caption">Source revision <span id="demo-revision"></span> · last evidence <span id="demo-evidence-date"></span> · <a id="demo-source" href="#">source PR</a></p>
+        <a id="demo-link" class="btn primary" href="/demo/index.html">Open demo</a>
+      </div>
+      <div class="callout">
+        <strong>What the demo does not do</strong>
+        <p>It does not start the lab, run a transition, or grant credentials.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="coverage" aria-labelledby="coverage-h">
+    <div class="section-head"><div><div class="eyebrow">COVERAGE &amp; EVIDENCE</div><h2 id="coverage-h">Five-operator matrix</h2></div><span id="coverage-note" class="pill"></span></div>
+    <div class="table-wrap">
+      <table aria-label="Five-operator coverage">
+        <thead><tr><th>Operator</th><th>Implementation</th><th>Offline</th><th>Live observation</th><th>Transition</th><th>Evidence completeness</th><th>Next gap</th></tr></thead>
+        <tbody id="coverage-body"></tbody>
+      </table>
+    </div>
+    <p class="caption" id="coverage-caption"></p>
+    <div id="runs" class="run-grid"></div>
+  </section>
+
+  <section class="panel" id="decisions" aria-labelledby="decisions-h">
+    <div class="section-head"><div><div class="eyebrow">DECISIONS</div><h2 id="decisions-h">Limitations &amp; review questions</h2></div></div>
+    <ul id="limitations"></ul>
+    <h3>Review questions</h3>
+    <ol id="questions"></ol>
+    <p class="caption" id="feedback-meta"></p>
+    <h3>Received feedback</h3>
+    <ul id="feedback-received"></ul>
+    <h3>Expected fields</h3>
+    <ul id="feedback-fields"></ul>
+  </section>
+
+  <section class="panel" id="history" aria-labelledby="history-h">
+    <div class="section-head"><div><div class="eyebrow">HISTORY</div><h2 id="history-h">PR chain &amp; evidence</h2></div></div>
+    <ul id="history-list"></ul>
+    <details id="provenance-details"><summary>Provenance</summary><p id="provenance"></p></details>
+  </section>
+
+  <footer>
+    <p class="caption">This page renders the authored review record first. Host/Jira observations are shown separately and never overwrite reviewed verdicts or evidence dates. Refresh preserves the dated record; failed refresh keeps the prior host timestamp.</p>
+  </footer>
+</main>
+<script src="app.js"></script>
+</body>
+</html>

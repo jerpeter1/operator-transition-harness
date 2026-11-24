@@ -4,8 +4,33 @@
   "working_days_target": 3,
   "lead_model": "gpt-6.1-sol",
   "reasoning_effort": "medium",
-  "status": "configured_not_yet_measured",
-  "days": [],
+  "status": "in_progress",
+  "days": [
+    {
+      "date": "2026-11-24",
+      "coordinator_model_observed": "gpt-6.1-sol",
+      "reasoning_effort_observed": "medium",
+      "accepted_deliverables": [
+        {
+          "artifact": "PR6 foundation commit b94e837",
+          "scope": "Present/absent routing and redacted transport producer/consumer repairs; prior hosted CI passed. Launch hub/demo publication not yet accepted."
+        }
+      ],
+      "corrective_user_redirections": 1,
+      "escaped_integration_defects": null,
+      "evidence_exports_verified": null,
+      "evidence_export_gaps": null,
+      "model_cost_usd": null,
+      "compute_runtime_minutes": null,
+      "compute_cost_usd": null,
+      "measurement_sources": [
+        "Current main-chat turn_context metadata: gpt-6.1-sol / medium",
+        "User requested reviewing/increasing GLM utilization during launch implementation",
+        "Local shared/demo guarded suite: 116 tests passed; dashboard Python 68 tests with 1 historical fixture skip; source/renderer/built Worker Node 27 tests passed"
+      ],
+      "notes": "Actual working day 1. Launch increments remain unpublished/unaccepted pending browser, hosted refresh, private PR and review gates. Helper allocation reviewed: GLM first choice for bounded implementation as well as analysis/planning; Muse selective. Pre-acceptance helper defects were caught and repaired; no controlled model comparison or cost/savings claim. Null means unknown/not measured; source/model attribution does not establish billing."
+    }
+  ],
   "metric_template": {
     "date": null,
     "accepted_deliverables": [],

@@ -1,0 +1,39 @@
+{
+  "hco": {
+    "desired_replicas": 3,
+    "expected_pdb_max_unavailable": 1,
+    "observed_pdb_max_unavailable": 1,
+    "placement_topology_key": "kubernetes.io/hostname",
+    "ready_placement_values": [
+      "master-0",
+      "master-1",
+      "master-2"
+    ],
+    "ready_replicas": 3,
+    "roles": [
+      {
+        "name": "api",
+        "ready": true
+      },
+      {
+        "name": "controller",
+        "ready": true
+      },
+      {
+        "name": "web",
+        "ready": true
+      }
+    ]
+  },
+  "schema": "virtualization-readonly-observation-v1",
+  "vm": {
+    "data_after_sha256": "3d4f8a32c1a9d0b1d3f48b39b01f3bb8f2ee2a2ebd1bf9c9a5b8e3c0ec0a4c6f",
+    "data_before_sha256": "3d4f8a32c1a9d0b1d3f48b39b01f3bb8f2ee2a2ebd1bf9c9a5b8e3c0ec0a4c6f",
+    "expected_restart_count": 1,
+    "expected_uid": "demo-virt-uid",
+    "heartbeat_age_seconds": 10,
+    "heartbeat_max_age_seconds": 600,
+    "observed_restart_count": 1,
+    "observed_uid": "demo-virt-uid"
+  }
+}

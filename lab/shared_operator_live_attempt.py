@@ -103,7 +103,7 @@ def _operator_entry(
     }
 
 
-def _build_attempt(root: Path, summary: Mapping[str, Any]) -> dict[str, Any]:
+def _build_attempt(root: Path, summary: Mapping[str, Any], *, run_id: str = RUN_ID, attempt_id: str = ATTEMPT_ID) -> dict[str, Any]:
     _validate_summary(summary)
     presence = summary["presence"]
     records = summary["records"]
@@ -186,8 +186,8 @@ def _build_attempt(root: Path, summary: Mapping[str, Any]) -> dict[str, Any]:
         "mode": "offline",
         "identity": {
             "harness": contract.HARNESS,
-            "run_id": RUN_ID,
-            "attempt_id": ATTEMPT_ID,
+            "run_id": run_id,
+            "attempt_id": attempt_id,
             "controller_revision": controller["sha256"],
         },
         "controller": {"name": contract.CONTROLLER_NAME, "source": controller},
@@ -217,11 +217,11 @@ def _build_attempt(root: Path, summary: Mapping[str, Any]) -> dict[str, Any]:
     }
 
 
-def run_live_attempt(summary: Mapping[str, Any], output_dir: Path | str) -> tuple[dict[str, Any], dict[str, Any]]:
+def run_live_attempt(summary: Mapping[str, Any], output_dir: Path | str, *, run_id: str = RUN_ID, attempt_id: str = ATTEMPT_ID) -> tuple[dict[str, Any], dict[str, Any]]:
     """Build and execute one presence-driven attempt from a live summary."""
     with tempfile.TemporaryDirectory() as directory:
         root = Path(directory)
-        built = _build_attempt(root, summary)
+        built = _build_attempt(root, summary, run_id=run_id, attempt_id=attempt_id)
         config = contract.load_attempt_config(root / "attempt.json")
         # Hooks must match presence that wired real adapters; blocked only for sr_iov.
         hooks: dict[str, dict[str, Any]] = {}
@@ -246,9 +246,11 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--summary", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path)
+    parser.add_argument("--run-id", default=RUN_ID)
+    parser.add_argument("--attempt-id", default=ATTEMPT_ID)
     args = parser.parse_args()
     summary = json.loads(args.summary.read_text(encoding="utf-8"))
-    result, manifest = run_live_attempt(summary, args.output)
+    result, manifest = run_live_attempt(summary, args.output, run_id=args.run_id, attempt_id=args.attempt_id)
     print(json.dumps({
         "output": str(args.output.resolve()),
         "overall": result["overall"],

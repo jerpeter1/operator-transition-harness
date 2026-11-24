@@ -69,6 +69,7 @@ jobs:
             --pattern 'test_shared_operator_*.py' \
             --pattern 'test_*readonly_adapter*.py' \
             --pattern 'test_*live_collector*.py' \
+            --pattern 'test_team_review_demo.py' \
             --require-module test_shared_operator_contract \
             --require-module test_shared_operator_reporting \
             --require-module test_shared_operator_smoke \
@@ -79,6 +80,7 @@ jobs:
             --require-module test_virt_local_storage_live_collector \
             --require-module test_shared_operator_live_attempt \
             --require-module test_shared_operator_audit_gaps \
+            --require-module test_team_review_demo \
             --min-tests 100 \
             --summary-json "$ARTIFACT_DIR/unittest-summary.json" \
             2>&1 | tee "$ARTIFACT_DIR/unittest.log"
@@ -169,6 +171,39 @@ jobs:
               f"operators={sorted(covered)} overall={result['overall']} "
               f"result_sha256={manifest['result_sha256']}"
           )
+          PY
+
+
+      - name: Generate and verify team-review demo bundle
+        run: |
+          set -euo pipefail
+          python3 team_review_demo.py --output "$ARTIFACT_DIR/team-review-demo" 2>&1 | tee "$ARTIFACT_DIR/team-review-demo.json"
+          python3 - "$ARTIFACT_DIR/team-review-demo" <<'PY'
+          import json, sys
+          from pathlib import Path
+          root = Path(sys.argv[1])
+          assert (root/"index.html").exists()
+          assert (root/"summary.json").exists()
+          assert (root/"junit.xml").exists()
+          summary = json.loads((root/"summary.json").read_text())
+          assert summary["recorded"]["overall"] == "Blocked"
+          assert summary["recorded"]["summary"] == {"Blocked":1,"Failed":0,"Not run":3,"Passed":1,"cleanup_failed":0,"safe_stop_failed":0}
+          assert summary["synthetic_smoke"]["overall"] == "Failed"
+          assert summary["all_present"]["overall"] == "Passed"
+          assert len(summary["source_revision"]) == 64
+          assert "2026-11-19" in (root/"index.html").read_text()
+          print("team-review demo verified")
+          PY
+          # fresh-dir determinism
+          python3 team_review_demo.py --output "$ARTIFACT_DIR/team-review-demo-2"
+          python3 - "$ARTIFACT_DIR/team-review-demo" "$ARTIFACT_DIR/team-review-demo-2" <<'PY'
+          import hashlib, sys
+          from pathlib import Path
+          a=Path(sys.argv[1])
+          b=Path(sys.argv[2])
+          for rel in ["summary.json","recorded/result.json","all-present/result.json","synthetic-smoke/result.json"]:
+              assert hashlib.sha256((a/rel).read_bytes()).hexdigest()==hashlib.sha256((b/rel).read_bytes()).hexdigest(), rel
+          print("determinism verified")
           PY
 
       - name: Upload deterministic smoke reports

@@ -1,0 +1,83 @@
+{
+  "all_present": {
+    "overall": "Passed",
+    "result_sha256": "aebe9f405a65c994c61c5096ea14c9e8c5712a1852cea6427fdd0ea803929566",
+    "summary": {
+      "Blocked": 0,
+      "Failed": 0,
+      "Not run": 0,
+      "Passed": 5,
+      "cleanup_failed": 0,
+      "safe_stop_failed": 0
+    }
+  },
+  "authored_on": "2026-11-24",
+  "build_marker": "2026-11-24-deterministic",
+  "limitations": "Recorded is reconstructed sanitized summary (LVMS Passed, SR-IOV Blocked, 3 Not run), not transition qualification. Window15-18 receipts unavailable. Synthetic sections labeled SYNTHETIC.",
+  "observed_at": "2026-11-19",
+  "provenance": {
+    "caveat": "Window15-18 receipt bodies unavailable; qualification reproducibility UNVERIFIABLE. Original live evidence not rewritten. Re-export is new demo manifest, not live manifest.",
+    "note": "Re-export of sanitized recorded result; NOT original manifest/receipts.",
+    "original_evidence_completeness": "LVMS Complete for read-only scope (original result); demo export completeness unavailable original private raw receipts",
+    "recorded_original": {
+      "attempt_digest": "37e3f4bfbeee75567b7920ee95ae0e79e58ab5f2c21c33eaa116a0d5ca117bc6",
+      "attempt_id": "shared-live-20261119-attempt-001",
+      "canonical_result_sha256": "7883295793ea28c25fe65d799d960156ef6e68f6134a1a9296349dc6d4192891",
+      "capture_at": "2026-11-19T18:07:25Z",
+      "controller_revision": "7dcf5699c49444921358794dd0781f62d5d8a431dc8d722e38136bb56f5db010",
+      "disk_result_bytes_sha256": "be5d6a9a9c9534fdcb011f991a6494089761317ce6792800a9b80a81af40de44",
+      "historical_verification": {
+        "check_recorded_at": "2026-11-24T15:00:31Z",
+        "limitations": [
+          "Two absence-adapter source aliases were not separately materialized in the original source tree.",
+          "Window15\u201318 receipt bodies remain unavailable; this November19 inventory does not repair them."
+        ],
+        "original_manifest_file_hashes_verified": 12,
+        "performed_by_current_demo": false,
+        "schema": "historical-private-inventory-verification-summary-v1",
+        "scope": "Historical verification of 12 original manifested file-byte digests. Original private files are not included or rechecked by this demo. The current demo verifies only its re-export artifacts.",
+        "source": "Independent local manifest/file inventory check; sanitized summary of coordinator-reviewed private verification receipt revision 2",
+        "source_receipt_sha256": "f371ecc10225764c61540982ff6e4543fef05e1e6c8830c13c786b865a3042e1"
+      },
+      "mode": "offline",
+      "observed_date": "2026-11-19",
+      "runtime_allowed": false,
+      "source_commit": "7974d18",
+      "source_doc": "docs/shared-five-operator-live-qualification-20261119.md",
+      "source_pr": "PR4"
+    },
+    "schema": "team-review-demo-provenance-v1",
+    "source_alias_gap": "Original manifest references virtualization_absent_source.py/local_storage_absent_source.py aliases absent on disk; Original source bytes were stored under one shared absence role. This demo does not include original source/input bodies and is not an exact replay of that source tree."
+  },
+  "recorded": {
+    "attempt_digest": "37e3f4bfbeee75567b7920ee95ae0e79e58ab5f2c21c33eaa116a0d5ca117bc6",
+    "attempt_id": "shared-live-20261119-attempt-001",
+    "controller_revision": "7dcf5699c49444921358794dd0781f62d5d8a431dc8d722e38136bb56f5db010",
+    "overall": "Blocked",
+    "re_export": true,
+    "result_sha256": "7883295793ea28c25fe65d799d960156ef6e68f6134a1a9296349dc6d4192891",
+    "summary": {
+      "Blocked": 1,
+      "Failed": 0,
+      "Not run": 3,
+      "Passed": 1,
+      "cleanup_failed": 0,
+      "safe_stop_failed": 0
+    }
+  },
+  "recorded_date": "2026-11-19",
+  "schema": "team-review-demo-v2",
+  "source_revision": "a520b71062a6b44c904b080c8134c242796a99f64f6a7c291c96a8ab367d6213",
+  "synthetic_smoke": {
+    "overall": "Failed",
+    "result_sha256": "5cf2ef96ef221d44cf30bb5b34f118f5259c5a1385ebc4a0f544add134fbdbbd",
+    "summary": {
+      "Blocked": 1,
+      "Failed": 1,
+      "Not run": 0,
+      "Passed": 3,
+      "cleanup_failed": 0,
+      "safe_stop_failed": 0
+    }
+  }
+}

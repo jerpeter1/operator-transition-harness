@@ -1,0 +1,13 @@
+{
+  "schema": "historical-private-inventory-verification-summary-v1",
+  "check_recorded_at": "2026-11-24T15:00:31Z",
+  "source": "Independent local manifest/file inventory check; sanitized summary of coordinator-reviewed private verification receipt revision 2",
+  "source_receipt_sha256": "f371ecc10225764c61540982ff6e4543fef05e1e6c8830c13c786b865a3042e1",
+  "original_manifest_file_hashes_verified": 12,
+  "performed_by_current_demo": false,
+  "scope": "Historical verification of 12 original manifested file-byte digests. Original private files are not included or rechecked by this demo. The current demo verifies only its re-export artifacts.",
+  "limitations": [
+    "Two absence-adapter source aliases were not separately materialized in the original source tree.",
+    "Window15\u201318 receipt bodies remain unavailable; this November19 inventory does not repair them."
+  ]
+}
