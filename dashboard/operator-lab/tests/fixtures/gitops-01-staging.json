@@ -1,0 +1,37 @@
+{
+  "synthetic": true,
+  "case_status": "Not run",
+  "status": "Boot staged; join gated",
+  "observed_at": "2026-11-05T19:30:00Z",
+  "csr_approvals_issued": 0,
+  "topology_confirmed": false,
+  "nodes": [
+    {
+      "name": "master-1",
+      "created": true,
+      "state": "Shut off",
+      "kvm_verified": true
+    },
+    {
+      "name": "master-2",
+      "created": true,
+      "state": "Shut off",
+      "kvm_verified": true
+    }
+  ],
+  "blockers": [
+    "Synthetic node key binding and separate CSR authorization"
+  ],
+  "resource_scope": "Synthetic boot headroom only; full runtime capacity unqualified",
+  "detail": "Two synthetic guests staged; topology still SingleReplica",
+  "topology_detail": "Two added synthetic guests staged; topology still SingleReplica",
+  "next_action": "Review synthetic identity evidence; confirmation remains closed",
+  "http": {
+    "recorded_samples": 5,
+    "successful_samples": 5,
+    "failed_requests": 0,
+    "content_mismatches": 0,
+    "missed_schedule_slots": 0,
+    "closure": "Synthetic planned window intentionally ended early; incomplete"
+  }
+}

@@ -5,18 +5,37 @@ import importlib.util
 import json
 import os
 from pathlib import Path
-import shutil
 import tempfile
 import unittest
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
-WORKSPACE_ROOT = next((candidate for candidate in (ROOT, *ROOT.parents)
-                       if (candidate / 'lab').is_dir() and (candidate / 'repos').is_dir()),
-                      ROOT.parents[1])
+REPO_ROOT = next(
+    (candidate for candidate in (ROOT, *ROOT.parents)
+     if (candidate / '.github/scripts/run_offline_unittest.py').is_file()
+     and (candidate / 'lab').is_dir()),
+    ROOT.parents[1],
+)
+FIXTURE_ROOT = ROOT / 'tests/fixtures'
 spec = importlib.util.spec_from_file_location('monitor', ROOT / 'monitor.py')
 monitor = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(monitor)
+
+
+def _fixture_bytes(name):
+    return (FIXTURE_ROOT / name).read_text()
+
+
+def _load_fixture(name):
+    return json.loads(_fixture_bytes(name))
+
+
+def _write_fixture(root, relative, name):
+    target = root / relative
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(_fixture_bytes(name))
+    return target
+
 
 class RecordTests(unittest.TestCase):
     def _write_private(self, path, value):
@@ -142,7 +161,7 @@ class RecordTests(unittest.TestCase):
     def _write_typed_recovery(self, run, protocol, digest):
         """Synthetic exact existing-worker recovery; never contacts the worker."""
         project = run.parents[2]
-        verifier = (WORKSPACE_ROOT / 'repos/transition-readiness/lab/http_start_evidence.py').read_bytes()
+        verifier = (REPO_ROOT / 'lab/http_start_evidence.py').read_bytes()
         verifier_path = project / 'repos/transition-readiness/lab/http_start_evidence.py'
         verifier_path.parent.mkdir(parents=True, exist_ok=True)
         verifier_path.write_bytes(verifier)
@@ -995,12 +1014,8 @@ class RecordTests(unittest.TestCase):
 
     def test_qualification_is_separate_from_transition_counts(self):
         source = json.loads((ROOT / 'dist/status.json').read_text())
-        workspace = Path(__file__).resolve().parents[3]
-        # Reuse the reviewed immutable fixture binding, while mocking mutable
+        # Use the self-contained synthetic historical binding while mocking mutable
         # milestone receipts so this contract test cannot depend on live run state.
-        binding = workspace / 'repos/operator-transition-harness/fixtures/gitops-http/binding.json'
-        if not binding.exists():
-            self.skipTest('Reviewed GitOps binding is unavailable')
         latest = {
             'observed_at': '2026-11-11T22:08:46Z',
             'snapshot_at': '2026-11-11T22:08:46Z',
@@ -1039,9 +1054,8 @@ class RecordTests(unittest.TestCase):
         }
         with tempfile.TemporaryDirectory() as directory:
             project = Path(directory)
-            target = project / 'repos/operator-transition-harness/fixtures/gitops-http/binding.json'
-            target.parent.mkdir(parents=True)
-            shutil.copyfile(binding, target)
+            _write_fixture(project, 'repos/operator-transition-harness/fixtures/gitops-http/binding.json',
+                           'gitops-http-binding.json')
             with patch.object(monitor, 'enrollment_record', return_value=None), \
                     patch.object(monitor, 'latest_qualification_record', return_value=copy.deepcopy(latest)), \
                     patch.object(monitor, 'fresh_run_record', return_value=copy.deepcopy(fresh_run)):
@@ -1094,8 +1108,12 @@ class RecordTests(unittest.TestCase):
         self.assertNotIn('clusterID', json.dumps(result))
 
     def test_latest_qualification_rejects_scope_inflation_and_missing_failures(self):
-        workspace = WORKSPACE_ROOT
-        original = json.loads((workspace / 'lab/gitops-qualification-results.json').read_text())
+        original = _load_fixture('gitops-qualification-results.json')
+        # The fixture stays synthetic; recover the pinned source reference from
+        # the real monitor contract instead of duplicating a private PR URL.
+        original['source_pr'] = next(
+            value for value in monitor.latest_qualification_record.__code__.co_consts
+            if isinstance(value, str) and value.startswith('https://github.com/jerpeter1/'))
         for mutate, message in [
             (lambda x: x.update(goal_complete=True), 'overall goal completion'),
             (lambda x: x['GITOPS-01'].update(status='Passed'), 'failed deadline'),
@@ -1289,8 +1307,7 @@ class RecordTests(unittest.TestCase):
                     evaluate(candidate)
 
     def test_three_node_phase_requires_current_health_authorization_and_scoped_csr_receipts(self):
-        workspace = WORKSPACE_ROOT
-        original = json.loads((workspace / 'lab/gitops-fresh-run.json').read_text())
+        original = _load_fixture('gitops-fresh-run.json')
         phase = copy.deepcopy(original)
         phase.update(
             recorded_utc='2026-11-12T13:40:00+00:00',
@@ -1505,12 +1522,11 @@ class RecordTests(unittest.TestCase):
                 monitor.project_record(root, {})
 
     def test_blocked_preparation_preserves_historical_fixture_and_zero_cases(self):
-        workspace = WORKSPACE_ROOT
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             binding = root / 'repos/operator-transition-harness/fixtures/gitops-http/binding.json'
             binding.parent.mkdir(parents=True)
-            binding.write_text((workspace / 'repos/operator-transition-harness/fixtures/gitops-http/binding.json').read_text())
+            binding.write_text(_fixture_bytes('gitops-http-binding.json'))
             preparation = {'status': 'Blocked', 'transition_case_status': 'Not run',
                            'node_addition_ready': False, 'topology_confirmation_ready': False,
                            'host_inventory_observed_at': '2026-11-05T15:29:22Z',
@@ -1533,12 +1549,11 @@ class RecordTests(unittest.TestCase):
                 monitor.project_record(root, {})
 
     def test_boot_checkpoint_replaces_stale_planned_labels_without_a_transition_pass(self):
-        workspace = WORKSPACE_ROOT
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             binding = root / 'repos/operator-transition-harness/fixtures/gitops-http/binding.json'
             binding.parent.mkdir(parents=True)
-            binding.write_text((workspace / 'repos/operator-transition-harness/fixtures/gitops-http/binding.json').read_text())
+            binding.write_text(_fixture_bytes('gitops-http-binding.json'))
             stage = {'case_status': 'Not run', 'csr_approvals_issued': 0, 'topology_confirmed': False,
                      'status': 'Boot staged; join gated', 'observed_at': '2026-11-05T19:30:00Z',
                      'nodes': [{'name': name, 'created': True, 'state': 'Shut off', 'kvm_verified': True}
@@ -1572,14 +1587,13 @@ class RecordTests(unittest.TestCase):
                 monitor.project_record(root, {})
 
     def test_diagnostics_override_stale_pass_and_fail_closed_on_incomplete_evidence(self):
-        workspace = WORKSPACE_ROOT
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            for relative in ['repos/operator-transition-harness/fixtures/gitops-http/binding.json',
-                             'lab/gitops-01-staging.json', 'lab/gitops-01-diagnostics.json']:
-                target = root / relative
-                target.parent.mkdir(parents=True, exist_ok=True)
-                target.write_text((workspace / relative).read_text())
+            for relative, fixture_name in [
+                    ('repos/operator-transition-harness/fixtures/gitops-http/binding.json', 'gitops-http-binding.json'),
+                    ('lab/gitops-01-staging.json', 'gitops-01-staging.json'),
+                    ('lab/gitops-01-diagnostics.json', 'gitops-01-diagnostics.json')]:
+                _write_fixture(root, relative, fixture_name)
             result = monitor.project_record(root, {})
             self.assertEqual(result['qualification']['status'], 'Current health unqualified')
             self.assertEqual(result['gitops']['status'], 'Current health unqualified')
@@ -1604,15 +1618,13 @@ class RecordTests(unittest.TestCase):
                 monitor.project_record(root, {})
 
     def test_latest_enrollment_overrides_stale_ui_without_redating_historical_fixture(self):
-        workspace = WORKSPACE_ROOT
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            for relative in ['repos/operator-transition-harness/fixtures/gitops-http/binding.json',
-                             'lab/remaining-control-plane-enrollment-results.json',
-                             'lab/staged-node-enrollment-psi-results.json']:
-                target = root / relative
-                target.parent.mkdir(parents=True, exist_ok=True)
-                target.write_text((workspace / relative).read_text())
+            for relative, fixture_name in [
+                    ('repos/operator-transition-harness/fixtures/gitops-http/binding.json', 'gitops-http-binding.json'),
+                    ('lab/remaining-control-plane-enrollment-results.json', 'remaining-control-plane-enrollment-results.json'),
+                    ('lab/staged-node-enrollment-psi-results.json', 'staged-node-enrollment-psi-results.json')]:
+                _write_fixture(root, relative, fixture_name)
             result = monitor.project_record(root, json.loads((ROOT / 'dist/status.json').read_text()))
             self.assertEqual(result['project']['observed_at'], '2026-11-11T18:56:33.797719+00:00')
             self.assertEqual(result['project']['milestone'], 'Historical three-control-plane enrollment snapshot recorded Nov 11')
@@ -1634,15 +1646,13 @@ class RecordTests(unittest.TestCase):
             self.assertNotIn('d82852c28f42e29fe472f5fdfc11c9c3348e80c3493b2db543882b59691671dd', json.dumps(result))
 
     def test_latest_enrollment_refuses_contradictory_voter_csr_transition_or_http_claims(self):
-        workspace = WORKSPACE_ROOT
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            for relative in ['repos/operator-transition-harness/fixtures/gitops-http/binding.json',
-                             'lab/remaining-control-plane-enrollment-results.json',
-                             'lab/staged-node-enrollment-psi-results.json']:
-                target = root / relative
-                target.parent.mkdir(parents=True, exist_ok=True)
-                target.write_text((workspace / relative).read_text())
+            for relative, fixture_name in [
+                    ('repos/operator-transition-harness/fixtures/gitops-http/binding.json', 'gitops-http-binding.json'),
+                    ('lab/remaining-control-plane-enrollment-results.json', 'remaining-control-plane-enrollment-results.json'),
+                    ('lab/staged-node-enrollment-psi-results.json', 'staged-node-enrollment-psi-results.json')]:
+                _write_fixture(root, relative, fixture_name)
             latest_path = root / 'lab/remaining-control-plane-enrollment-results.json'
             base = json.loads(latest_path.read_text())
             corruptions = [

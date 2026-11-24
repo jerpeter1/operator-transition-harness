@@ -1,0 +1,18 @@
+{
+  "synthetic": true,
+  "controlled_enrollment": {
+    "enrolled_guests": [
+      "master-1"
+    ],
+    "operator_generated_guest_local_keys": 2,
+    "new_exact_administrator_csrs": 2,
+    "client_automatic_approval_actor": "system:serviceaccount:kube-system:certificate-controller",
+    "protected_operator_serving_approvals": 1,
+    "operator_client_approvals": 0,
+    "planned_kubelet_stop_start_cycles": 1,
+    "private_key_export": false
+  },
+  "transition_cases": "All15 Not run",
+  "convergence_clock_started": false,
+  "ha_routing_qualified": false
+}

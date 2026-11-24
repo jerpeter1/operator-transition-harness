@@ -1,0 +1,14 @@
+{
+  "synthetic": true,
+  "recorded_utc": "2026-11-12T12:00:00Z",
+  "phase": "Fresh GitOps baseline qualified; continuous observation active",
+  "initial_guest_booted_utc": "2026-11-12T11:00:00Z",
+  "retained_cluster_offline": true,
+  "new_initial_guest_running": true,
+  "added_guests_created": 0,
+  "installation_complete": true,
+  "gitops_baseline_qualified": true,
+  "continuous_transition_case_complete": false,
+  "profile": "Original single-node profile retained: 24 GiB, 8 vCPU, 120 GiB thin disk",
+  "next": "Record the single-node workload baseline, add the two control-plane nodes under continuous observation, then invoke and evaluate the pinned topology transition."
+}

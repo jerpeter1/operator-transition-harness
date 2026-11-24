@@ -1,0 +1,74 @@
+{
+  "synthetic": true,
+  "status": "Completed: remaining master-2 enrolled; final healthy three-control-plane/three-voter snapshot; cleanly parked",
+  "finished_utc": "2026-11-11T18:56:33.797719+00:00",
+  "cumulative_staged_enrollment": {
+    "completed_guests": [
+      "master-1",
+      "master-2"
+    ],
+    "registered_controlplanes_total": 3,
+    "controlled_guest_local_keys": 4,
+    "controlled_admin_csrs": 4,
+    "protected_operator_serving_approvals": 2,
+    "manual_client_approvals": 0,
+    "kubelet_stop_start_cycles": 2
+  },
+  "remaining_guest_proof": {
+    "new_exact_admin_csrs": 2,
+    "protected_operator_serving_approvals": 1,
+    "client_autoapproval_actor": "system:serviceaccount:kube-system:certificate-controller",
+    "operator_client_approvals": 0,
+    "kubelet_stop_start_cycles": 1,
+    "private_key_export": false
+  },
+  "final_qualification": {
+    "snapshot_prerequisites_pass": true,
+    "registered_fresh_ready_schedulable_pressure_free_controlplanes": 3,
+    "retained_cluster_and_node_identities_preserved": true,
+    "healthy_operators_completed_pinned_release": true,
+    "master_pool": {
+      "machineCount": 3,
+      "readyMachineCount": 3,
+      "updatedMachineCount": 3,
+      "unavailableMachineCount": 0,
+      "degradedMachineCount": 0
+    },
+    "infrastructure_topology_status": {
+      "controlPlaneTopology": "SingleReplica",
+      "infrastructureTopology": "SingleReplica",
+      "platform": "None"
+    },
+    "infrastructure_topology_spec": {
+      "controlPlaneTopology": null,
+      "infrastructureTopology": null
+    }
+  },
+  "etcd": {
+    "status": "Passed",
+    "observed_utc": "2026-11-11T18:53:19.509782+00:00",
+    "members": 3,
+    "voters": 3,
+    "learners": 0,
+    "healthy_endpoints": 3
+  },
+  "http_observation": {
+    "samples": 675,
+    "successful_samples": 675,
+    "failed_samples": 0,
+    "missed_schedule_slots": 0,
+    "planned_window_complete": false,
+    "intentional_parking_boundary_stop": true,
+    "availability": "Not graded",
+    "first_sample_utc": "2026-11-11T18:42:15.339813+00:00",
+    "last_sample_utc": "2026-11-11T18:53:29.340385+00:00"
+  },
+  "compute_final_state": {
+    "host_state": "stopped",
+    "forced_shutdown": false
+  },
+  "transition_cases": "All15 Not run",
+  "convergence_clock_started": false,
+  "ha_routing_or_dns_change": false,
+  "ha_routing_qualified": false
+}
