@@ -187,6 +187,74 @@ class ReleaseDiscoveryTests(unittest.TestCase):
         for name, digest in report["raw_receipt_sha256"].items():
             self.assertEqual(survey.sha((evidence / f"{name}.json").read_bytes()), digest)
 
+    def test_cli_retry_rejects_partially_written_evidence_directory(self):
+        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        root.chmod(0o700)
+        kube = root / "kubeconfig"
+        kube.write_bytes(b"private-synthetic-config\n")
+        kube.chmod(0o600)
+        client = root / "oc"
+        client.write_bytes(b"fixed-synthetic-client")
+        client.chmod(0o700)
+        evidence = root / "evidence"
+        evidence.mkdir(mode=0o700)
+        raw = {
+            "attempt_id": "cli-retry-attempt-001", "cluster_id": self.CLUSTER,
+            "payload_digest": self.DIGEST, "api_server": self.URL, "context": self.binding.context,
+            "kubeconfig": str(kube), "kubeconfig_sha256": survey.sha(kube.read_bytes()),
+            "oc": str(client), "oc_sha256": survey.sha(client.read_bytes()),
+        }
+        binding = root / "binding.json"
+        binding.write_text(json.dumps(raw))
+        binding.chmod(0o600)
+        self.cfg = kube
+        self.oc = client
+        original_discover = survey.discover
+
+        def discover_partial_then_fail(binding, *, deadline, export):
+            export("platform.json", b"{}\n")
+            raise survey.Unavailable("fixture read failure")
+
+        survey.discover = discover_partial_then_fail
+        try:
+            errors = io.StringIO()
+            with patch("sys.argv", ["shared_operator_release_discovery.py",
+                                    "--binding", str(binding), "--evidence-directory", str(evidence),
+                                    "--timeout-seconds", "30"]):
+                with contextlib.redirect_stderr(errors):
+                    first = survey.main()
+            self.assertEqual(first, 2)
+            self.assertIn("Unavailable: fixture read failure", errors.getvalue())
+            self.assertEqual([path.name for path in evidence.iterdir()], ["platform.json"])
+
+            errors = io.StringIO()
+            with patch("sys.argv", ["shared_operator_release_discovery.py",
+                                    "--binding", str(binding), "--evidence-directory", str(evidence),
+                                    "--timeout-seconds", "30"]):
+                with contextlib.redirect_stderr(errors):
+                    retry = survey.main()
+            self.assertEqual(retry, 2)
+            self.assertIn("Unavailable: survey requires a fresh evidence destination", errors.getvalue())
+            self.assertEqual([path.name for path in evidence.iterdir()], ["platform.json"])
+
+            def discover_with_fake_oc(binding, *, deadline, export):
+                return original_discover(binding, deadline=deadline, export=export,
+                                         run=self.fake_oc, clock=time.monotonic)
+
+            survey.discover = discover_with_fake_oc
+            fresh = root / "fresh-evidence"
+            fresh.mkdir(mode=0o700)
+            output = io.StringIO()
+            with patch("sys.argv", ["shared_operator_release_discovery.py",
+                                    "--binding", str(binding), "--evidence-directory", str(fresh),
+                                    "--timeout-seconds", "30"]):
+                with contextlib.redirect_stdout(output):
+                    success = survey.main()
+            self.assertEqual(success, 0)
+            self.assertIn("discovery-report.json", {path.name for path in fresh.iterdir()})
+        finally:
+            survey.discover = original_discover
+
     def test_cli_success_path_uses_private_artifacts_and_returns_zero(self):
         root = Path(self.enterContext(tempfile.TemporaryDirectory()))
         root.chmod(0o700)
