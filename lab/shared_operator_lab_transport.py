@@ -114,7 +114,8 @@ class SealedTransport:
         # byte-bound to the signed plan, not supplied at request/dispatch time.
         prefix = (
             f"export OCPEDGE_ATTEMPT='{ctx.plan.attempt_id}' OCPEDGE_TARGET='{ctx.plan.target}' "
-            f"OCPEDGE_PLAN_SHA256='{ctx.plan.digest}' OCPEDGE_DISPOSITION='{ctx.plan.disposition}'\n"
+            f"OCPEDGE_PLAN_SHA256='{ctx.plan.digest}' OCPEDGE_DISPOSITION='{ctx.plan.disposition}' "
+            f"OCPEDGE_REMOTE_SECONDS='{remote_seconds}'\n"
             f"exec /usr/bin/timeout -k 1s {remote_seconds}s /bin/bash -s <<'OCPEDGE_SEALED_PHASE'\n"
         )
         result = self.ssh(prefix + script + "\nOCPEDGE_SEALED_PHASE\n", timeout=remain)
@@ -356,8 +357,12 @@ class ApprovedLabBackend:
                 "safety_receipt_sha256": self.exported["safety-receipt.json"],
             }))
             return "Passed"
-        raw = self.transport.run(phase, ctx)
         if phase == "safe_stop":
+            # Reserve part of this phase for independent cloud stop and its
+            # verification; the host guest shutdown must not spend that time.
+            host_budget = min(_seconds(ctx.deadline, self.transport.clock), ctx.timeout_seconds) / 2
+            host_ctx = phases.Context(ctx.plan, self.transport.clock() + host_budget, host_budget)
+            raw = self.transport.run(phase, host_ctx)
             proof = _json(raw)
             before = proof["timer_before"]
             baseline = self.preflight_timer
@@ -369,6 +374,7 @@ class ApprovedLabBackend:
             if ctx.plan.disposition == "park":
                 park = base64.b64decode(proof["park_body_b64"], validate=True)
             return complete_stop(ctx, self.cloud, raw, self._retain, park_body=park, sleep=self.sleep)
+        raw = self.transport.run(phase, ctx)
         if not self._save_observation(f"phase-{phase}.json", raw):
             return "Failed"
         if self.observe_phase is None:
