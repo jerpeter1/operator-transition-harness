@@ -75,6 +75,7 @@ jobs:
             --require-module test_shared_operator_phases \
             --require-module test_shared_operator_case_evidence \
             --require-module test_shared_operator_probe_capture \
+            --require-module test_shared_operator_approval \
             --require-module test_shared_operator_reporting \
             --require-module test_shared_operator_smoke \
             --require-module test_virtualization_readonly_adapter \
@@ -88,6 +89,9 @@ jobs:
             --min-tests 100 \
             --summary-json "$ARTIFACT_DIR/unittest-summary.json" \
             2>&1 | tee "$ARTIFACT_DIR/unittest.log"
+
+      - name: Verify approval signatures with an ephemeral local OpenSSH fixture
+        run: python3 ../.github/scripts/check_live_approval_signature.py
 
       - name: Verify redacted transport producer and evidence consumer
         run: |
