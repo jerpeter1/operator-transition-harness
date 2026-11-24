@@ -31,7 +31,7 @@ class SharedLifecycleTests(unittest.TestCase):
         self.assertEqual(report, second)
         self.assertEqual(report["overall"], "Passed")
         self.assertEqual([e["phase"] for e in report["events"]], [
-            "authorize_offline", "setup", "start_probes", "checkpoint", "transition", "assert_after", "safe_stop", "cleanup",
+            "authorize_offline", "setup", "start_probes", "checkpoint", "transition", "assert_after", "export_evidence", "safe_stop", "cleanup",
         ])
         result = json.loads((output / "observations/result.json").read_text())
         self.assertEqual(result["attempt_id"], report["attempt_id"])
@@ -54,14 +54,14 @@ class SharedLifecycleTests(unittest.TestCase):
         self.assertEqual({c["operator"]: c["verdict"] for c in manifest["cases"]}, expected)
         xml = ET.parse(root / "junit.xml").getroot()
         self.assertEqual((xml.get("tests"), xml.get("failures"), xml.get("skipped")), ("5", "1", "2"))
-        self.assertEqual([e["phase"] for e in report["events"][-3:]], ["diagnose", "safe_stop", "cleanup"])
+        self.assertEqual([e["phase"] for e in report["events"][-4:]], ["diagnose", "export_evidence", "safe_stop", "cleanup"])
 
     def test_failed_transition_skips_post_check_but_unwinds(self):
         report, output = self.run_scenario("transition-fails")
         self.assertEqual(report["overall"], "Failed")
         self.assertEqual(report["observation_verdict"], "Not run")
         self.assertFalse((output / "observations").exists())
-        self.assertEqual([e["phase"] for e in report["events"][-4:]], ["transition", "diagnose", "safe_stop", "cleanup"])
+        self.assertEqual([e["phase"] for e in report["events"][-5:]], ["transition", "diagnose", "export_evidence", "safe_stop", "cleanup"])
 
     def test_failed_stop_prevents_cleanup_even_with_passed_observations(self):
         report, _ = self.run_scenario("stop-fails")
@@ -74,9 +74,22 @@ class SharedLifecycleTests(unittest.TestCase):
         with patch.object(lifecycle.observation, "run_live_attempt", side_effect=ValueError("private sentinel")):
             report, output = self.run_scenario("all-present")
         self.assertEqual(report["overall"], "Failed")
-        self.assertEqual(report["error_type"], "ValueError")
+        self.assertEqual(report["errors"]["assert_after"], "ValueError")
         self.assertNotIn("private sentinel", (output / "lifecycle-manifest.json").read_text())
-        self.assertEqual([e["phase"] for e in report["events"][-4:]], ["operation_error", "diagnose", "safe_stop", "cleanup"])
+        self.assertEqual([e["phase"] for e in report["events"][-5:]], ["assert_after", "diagnose", "export_evidence", "safe_stop", "cleanup"])
+
+    def test_park_seals_distinct_receipts_and_never_cleans_retained_state(self):
+        report, output = self.run_scenario("park")
+        self.assertEqual(report["overall"], "Passed")
+        self.assertEqual(report["cleanup_outcome"], "Not run")
+        self.assertEqual(report["safety"]["disposition"], "park")
+        self.assertEqual(report["safety"]["receipt_sha256"], report["artifacts"]["safety-receipt.json"])
+        self.assertEqual(report["evidence"]["manifest_sha256"], report["artifacts"]["pre-stop-evidence.json"])
+        evidence = json.loads((output / "pre-stop-evidence.json").read_text())
+        self.assertIn("observations/run-manifest.json", evidence["artifacts"])
+        self.assertNotIn("safety-receipt.json", evidence["artifacts"])
+        for path, digest in evidence["artifacts"].items():
+            self.assertEqual(report["artifacts"][path], digest)
 
     def test_unapproved_runtime_and_overwrites_never_dispatch(self):
         with patch.object(lifecycle, "SyntheticTransition") as backend:

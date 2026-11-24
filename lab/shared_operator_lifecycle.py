@@ -9,9 +9,11 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+from dataclasses import asdict
 from pathlib import Path
 
 import shared_operator_live_attempt as observation
+import shared_operator_phases as phases
 
 LAB = Path(__file__).resolve().parent
 FIXTURES = LAB / "team_review_fixtures"
@@ -23,26 +25,53 @@ SOURCES = {
     "sr_iov": "sr_iov_pass.json",
 }
 SCHEMA = "synthetic-shared-operator-lifecycle-v1"
-SCENARIOS = ("all-present", "mixed", "transition-fails", "stop-fails")
+SCENARIOS = ("all-present", "mixed", "transition-fails", "stop-fails", "park")
+
+
+def _write_json(path: Path, payload: dict) -> str:
+    raw = (json.dumps(payload, sort_keys=True, indent=2) + "\n").encode()
+    with path.open("xb") as stream:
+        stream.write(raw)
+    return hashlib.sha256(raw).hexdigest()
 
 
 class SyntheticTransition:
-    """Enforce phase prerequisites for the offline synthetic backend."""
+    """A local fixture backend; never invokes a platform transport."""
 
-    def __init__(self, scenario: str):
-        self.scenario = scenario
-        self.state = "new"
-        self.events: list[dict[str, str]] = []
+    mode = "offline"
 
-    def step(self, phase: str, before: set[str], after: str) -> bool:
-        if self.state not in before:
-            raise RuntimeError(f"{phase} cannot follow {self.state}")
-        failed = (phase, self.scenario) in {
-            ("transition", "transition-fails"), ("safe_stop", "stop-fails"),
-        }
-        self.events.append({"phase": phase, "outcome": "Failed" if failed else "Passed"})
-        self.state = f"{phase}_failed" if failed else after
-        return not failed
+    def __init__(self, scenario: str, output: Path, summary: dict, run_id: str, source: str, input_hashes: dict):
+        self.scenario, self.output, self.summary, self.run_id = scenario, output, summary, run_id
+        self.source_sha256, self.input_hashes = source, input_hashes
+        self.observations_exported = False
+        self.observations_attempted = False
+
+    def execute(self, phase: str, context: phases.Context) -> str | phases.Evidence | phases.SafetyReceipt:
+        plan = context.plan
+        if (phase, self.scenario) in {("transition", "transition-fails"), ("safe_stop", "stop-fails")}:
+            return "Failed"
+        if phase == "assert_after":
+            self.observations_attempted = True
+            result, _ = observation.run_live_attempt(
+                self.summary, self.output / "observations", run_id=self.run_id, attempt_id=plan.attempt_id,
+                export_attempt_inputs=True,
+            )
+            self.observations_exported = True
+            return result["overall"]
+        if phase == "export_evidence":
+            artifacts = _seal(self.output)
+            if (self.observations_attempted and not self.observations_exported
+                    or any(artifacts.get(path) != digest for path, digest in self.input_hashes.items())):
+                return "Failed"
+            digest = _write_json(self.output / "pre-stop-evidence.json", {
+                "attempt_id": plan.attempt_id, "kind": "Synthetic only", "artifacts": artifacts,
+            })
+            return phases.Evidence(digest)
+        if phase == "safe_stop":
+            body = {"attempt_id": plan.attempt_id, "target": plan.target, "disposition": plan.disposition}
+            digest = _write_json(self.output / "safety-receipt.json", {**body, "kind": "Synthetic only"})
+            return phases.SafetyReceipt(**body, receipt_sha256=digest)
+        return "Passed"
 
 
 def _summary(scenario: str, inputs: Path) -> dict:
@@ -73,6 +102,7 @@ def run_lifecycle(output: Path, scenario: str, *, runtime_allowed: bool = False)
     inputs = output / "inputs"
     inputs.mkdir()
     (inputs / "lifecycle.py").write_bytes(Path(__file__).read_bytes())
+    (inputs / "phases.py").write_bytes(Path(phases.__file__).read_bytes())
     for filename in SOURCES.values():
         (inputs / filename).write_bytes((FIXTURES / filename).read_bytes())
     if scenario == "mixed":
@@ -82,61 +112,26 @@ def run_lifecycle(output: Path, scenario: str, *, runtime_allowed: bool = False)
     summary = _summary(scenario, inputs)
     run_id = f"synthetic-3187-lifecycle-{scenario}"
     attempt_id = f"{run_id}-attempt-001"
-    backend = SyntheticTransition(scenario)
-    backend.step("authorize_offline", {"new"}, "authorized")
-    observation_verdict = "Not run"
-    operation_verdict = "Not run"
-    error_type = None
-    diagnostic_required = True
-    try:
-        backend.step("setup", {"authorized"}, "setup")
-        backend.step("start_probes", {"setup"}, "probing")
-        backend.step("checkpoint", {"probing"}, "checkpointed")
-        if backend.step("transition", {"checkpointed"}, "transitioned"):
-            result, _ = observation.run_live_attempt(
-                summary, output / "observations", run_id=run_id, attempt_id=attempt_id,
-                export_attempt_inputs=True,
-            )
-            observation_verdict = result["overall"]
-            backend.events.append({"phase": "assert_after", "outcome": observation_verdict})
-            backend.state = "asserted"
-            operation_verdict = observation_verdict
-            diagnostic_required = observation_verdict != "Passed"
-        else:
-            operation_verdict = "Failed"
-    except Exception as exc:
-        # Do not emit exception messages or present a partial export as a complete bundle.
-        error_type = type(exc).__name__
-        operation_verdict = "Failed"
-        backend.events.append({"phase": "operation_error", "outcome": "Failed"})
-    finally:
-        try:
-            if diagnostic_required:
-                backend.step("diagnose", {backend.state}, "diagnosed")
-        finally:
-            stopped = backend.step("safe_stop", {backend.state}, "stopped")
-            if stopped:
-                cleaned = backend.step("cleanup", {"stopped"}, "cleaned")
-            else:
-                cleaned = False
-                backend.events.append({"phase": "cleanup", "outcome": "Not run"})
-
-    artifacts = _seal(output)
-    if any(artifacts.get(path) != digest for path, digest in sealed.items()):
-        raise ValueError("synthetic input or source changed during the attempt")
-    report = {
-        "schema": SCHEMA, "evidence_kind": "Synthetic only", "scenario": scenario,
-        "attempt_id": attempt_id, "runtime_allowed": False,
-        "overall": operation_verdict if stopped and cleaned else "Failed",
-        "observation_verdict": observation_verdict, "error_type": error_type,
-        "observation_export": "Partial or unavailable" if error_type else (
-            "Not run" if observation_verdict == "Not run" else "Exported"
-        ),
-        "events": backend.events, "artifacts": artifacts,
-    }
-    (output / "lifecycle-manifest.json").write_text(
-        json.dumps(report, sort_keys=True, indent=2) + "\n", encoding="utf-8",
+    plan = phases.Plan(
+        mode="offline", attempt_id=attempt_id, target="synthetic-fixtures",
+        backend_sha256=sealed["inputs/lifecycle.py"],
+        inputs_sha256=hashlib.sha256(json.dumps(sealed, sort_keys=True).encode()).hexdigest(),
+        cases=("GITOPS-01", "LVMS-01", "VIRT-01", "LSTR-01", "SRIOV-01"),
+        disposition="park" if scenario == "park" else "stop",
+        window_seconds=120, operation_seconds=15, safety_reserve_seconds=30,
     )
+    _write_json(output / "execution-plan.json", asdict(plan))
+    backend = SyntheticTransition(scenario, output, summary, run_id, plan.backend_sha256, sealed)
+    report = phases.execute(plan, backend)
+    report.update({
+        "schema": SCHEMA, "evidence_kind": "Synthetic only", "scenario": scenario,
+        "runtime_allowed": False,
+        "observation_export": "Exported" if backend.observations_exported else (
+            "Partial or unavailable" if backend.observations_attempted else "Not run"
+        ),
+        "artifacts": _seal(output),
+    })
+    _write_json(output / "lifecycle-manifest.json", report)
     return report
 
 

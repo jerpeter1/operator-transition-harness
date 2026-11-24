@@ -72,6 +72,7 @@ jobs:
             --pattern 'test_team_review_demo.py' \
             --require-module test_shared_operator_contract \
             --require-module test_shared_operator_lifecycle \
+            --require-module test_shared_operator_phases \
             --require-module test_shared_operator_reporting \
             --require-module test_shared_operator_smoke \
             --require-module test_virtualization_readonly_adapter \
@@ -102,6 +103,7 @@ jobs:
         run: |
           set -euo pipefail
           python3 shared_operator_lifecycle.py --scenario all-present --output "$ARTIFACT_DIR/lifecycle-all-present"
+          python3 shared_operator_lifecycle.py --scenario park --output "$ARTIFACT_DIR/lifecycle-park"
           for scenario in mixed transition-fails stop-fails; do
             status=0
             python3 shared_operator_lifecycle.py --scenario "$scenario" --output "$ARTIFACT_DIR/lifecycle-$scenario" || status=$?
