@@ -1,17 +1,17 @@
 {
   "schema": "team-review-v1",
-  "revision": 6,
-  "reviewed_at": "2026-11-24T20:22:36.846027+00:00",
+  "revision": 12,
+  "reviewed_at": "2026-11-24T23:27:26.041518+00:00",
   "published_at": "2026-11-24T15:36:05.682029+00:00",
   "provenance": {
-    "source_revision": "9a4deae4389806de75b1bdf920538c95765b5f99",
+    "source_revision": "03e80aaeb389d8b8a165a9b7b67dee2f16b5f95b",
     "plan": "Team review launch plan — November 24, 2026",
     "source_pr": "https://github.com/jerpeter1/operator-transition-harness/pull/6"
   },
   "purpose": "Can layered operators and their workloads survive an OpenShift SNO-to-three-node topology transition? We are building a repeatable harness that preserves failures, evidence and intervention history.",
-  "status": "Engineering preview — shared harness implemented; full five-operator transition baseline incomplete.",
-  "now": "Bounded VM/PVC phase transport and stop/park verification exercised with simulated transport replies. No new lab run.",
-  "next": "Review and seal the actual host programs and capture configuration before requesting a bounded live window.",
+  "status": "Engineering preview — lifecycle demo integrated; full transition baseline incomplete.",
+  "now": "The credential-free demo now executes all seven real offline lifecycle scenarios and links their operation, evidence, safety, and cleanup outcomes.",
+  "next": "Resolve the release and fixture prerequisites named by the readiness decision before requesting any transition authorization.",
   "blocked": [
     "Non-owner Site and private-source access/status comprehension remain unconfirmed.",
     "Repository stays personal-owned and private per owner decision; no transfer or employee-wide access implemented.",
@@ -19,13 +19,51 @@
   ],
   "decision": "Which observable invariant must your operator preserve before you would trust its topology-transition result?",
   "limitations": [
-    "No new live execution or transition qualification on November 24, 2026.",
+    "November 24 discovery was read-only; no operator installation or topology transition was executed.",
     "November 19 is a read-only continuity observation, not a five-operator transition pass.",
     "LVMS exploratory closure does not restore missing Window15–18 receipt bodies; qualification reproducibility is UNVERIFIABLE.",
     "Lab status is a separately dated observation, not a fresh runtime check.",
-    "Synthetic adapter and failure demonstrations are not recorded live results."
+    "Synthetic adapter and failure demonstrations are not recorded live results.",
+    "The reviewed discover() function completed on Python 3.9, but the discovery CLI still has a separate unresolved failure path.",
+    "A positive readiness decision only supports a separately authorized transition request; it is not a transition result."
   ],
   "milestones": [
+    {
+      "date": "2026-11-24",
+      "title": "Team demo runs the real lifecycle sequencer",
+      "scope": "All seven offline lifecycle scenarios now execute in the credential-free demo: all-present, mixed, transition-fails, stop-fails, park, missing-probe, and witnessed-local. No live action.",
+      "url": "https://github.com/jerpeter1/operator-transition-harness/pull/6"
+    },
+    {
+      "date": "2026-11-24",
+      "title": "SR-IOV integrated sealed-transport path",
+      "scope": "SRIOV-01 now exercises signed approval, phase transport, workload/witness verification, case reporting, graceful stop, and independent cloud-stopped verification alongside VIRT-01 and LSTR-01.",
+      "url": "https://github.com/jerpeter1/operator-transition-harness/pull/6"
+    },
+    {
+      "date": "2026-11-24",
+      "title": "Local Storage proof tightened",
+      "scope": "LSTR-01 now requires complete LVMS/excluded inventories, per-node disk/path allocations, and post-transition write receipts bound to discovered node/path/disk with bounded ticks and SHA-256 digests. No live action.",
+      "url": "https://github.com/jerpeter1/operator-transition-harness/pull/6"
+    },
+    {
+      "date": "2026-11-24",
+      "title": "SR-IOV live-case contract",
+      "scope": "SRIOV-01 now uses ordered setup, start-probes, checkpoint, and assert-after evidence with bound PF/VF, peer, witnessed traffic, new-node VF, and drain-policy checks. No live action.",
+      "url": "https://github.com/jerpeter1/operator-transition-harness/pull/6"
+    },
+    {
+      "date": "2026-11-24",
+      "title": "Release-readiness decision packet",
+      "scope": "Offline evaluator consumes the exact discovery report and blocks Virtualization, Local Storage, and SR-IOV until catalog candidates, installed CSV/operand images, and operator-specific fixtures are verified.",
+      "url": "https://github.com/jerpeter1/operator-transition-harness/pull/6"
+    },
+    {
+      "date": "2026-11-24",
+      "title": "Retained-lab read-only discovery and safe closure",
+      "scope": "Exact 5.1 payload and three Ready nodes observed; zero KVM-advertising nodes; Virtualization, Local Storage and SR-IOV candidates Unverified with no matching subscriptions. Three existing guests were gracefully stopped and AWS verified the host stopped with all five volumes.",
+      "url": "https://github.com/jerpeter1/operator-transition-harness/pull/6"
+    },
     {
       "date": "2026-11-24",
       "title": "Signed phase transport and safety closure exercised offline",
@@ -49,24 +87,6 @@
       "title": "Launch tracking and reviewer feedback intake ready",
       "scope": "Scoped Jira subtasks OCPEDGE-3267–3270 created with Red Hat Employee–restricted acceptance comments. Geri owns Slack distribution. No reviewer acceptance or source-access grant claimed.",
       "url": "https://redhat.atlassian.net/browse/OCPEDGE-3270"
-    },
-    {
-      "date": "2026-11-24",
-      "title": "Adapter routing, evidence transport and team-review launch",
-      "scope": "Engineering-preview hub and credential-free demo implemented; integrated offline checks verified. Live baseline, non-owner access and feedback remain incomplete.",
-      "url": "https://github.com/jerpeter1/operator-transition-harness/pull/6"
-    },
-    {
-      "date": "2026-11-20",
-      "title": "Digest-only transport logging",
-      "scope": "Security source repair; not a live qualification increment.",
-      "url": "https://github.com/jerpeter1/operator-transition-harness/pull/5"
-    },
-    {
-      "date": "2026-11-19",
-      "title": "Five-operator shared harness and recorded read-only attempt",
-      "scope": "LVMS Passed · SR-IOV Blocked · three Not run; incomplete baseline.",
-      "url": "https://github.com/jerpeter1/operator-transition-harness/pull/4"
     }
   ],
   "coverage": [
@@ -96,37 +116,49 @@
       "operator": "Virtualization",
       "implementation": "Real read-only adapter implemented",
       "offline_integration": "Present/absent integrated paths tested (synthetic)",
-      "live_observation": "Not run — absent in November 19 batch",
-      "observed_at": "2026-11-19",
+      "live_observation": "Discovery only — 3 nodes observed, 0 KVM-advertising, November 24",
+      "observed_at": "2026-11-24",
       "transition_qualification": "Not run",
-      "evidence_completeness": "No live transition evidence",
-      "next_gap": "Install/qualify workload in a separately authorized window",
+      "evidence_completeness": "Catalog candidate Unverified; no matching subscription",
+      "next_gap": "Resolve candidate, installed CSV/operand images, KVM-advertising node, and accelerated-guest fixture",
       "url": "https://github.com/jerpeter1/operator-transition-harness/pull/6"
     },
     {
       "operator": "Local Storage",
-      "implementation": "Real read-only adapter implemented",
+      "implementation": "Real read-only adapter and bound per-node write-proof live-case contract implemented",
       "offline_integration": "Present/absent integrated paths tested (synthetic)",
-      "live_observation": "Not run — absent in November 19 batch",
-      "observed_at": "2026-11-19",
+      "live_observation": "Discovery only — catalog candidate Unverified, November 24",
+      "observed_at": "2026-11-24",
       "transition_qualification": "Not run",
-      "evidence_completeness": "No live transition evidence",
-      "next_gap": "Choose and qualify a Local Storage case",
+      "evidence_completeness": "Catalog candidate Unverified; no matching subscription",
+      "next_gap": "Resolve candidate, installed CSV/operand images, and distinct disk/PV/PVC fixture",
       "url": "https://github.com/jerpeter1/operator-transition-harness/pull/6"
     },
     {
       "operator": "SR-IOV",
-      "implementation": "Real read-only adapter implemented",
+      "implementation": "Read-only adapter, live-case contract, and integrated sealed-transport path implemented",
       "offline_integration": "Present/absent integrated paths tested (synthetic)",
-      "live_observation": "Blocked — qualified hardware/traffic evidence unavailable, November 19",
-      "observed_at": "2026-11-19",
+      "live_observation": "Discovery only — catalog candidate Unverified, November 24",
+      "observed_at": "2026-11-24",
       "transition_qualification": "Blocked",
-      "evidence_completeness": "Required SR-IOV evidence unavailable",
-      "next_gap": "Confirm hardware/fixture prerequisite",
+      "evidence_completeness": "Catalog candidate Unverified; no VF/peer proof",
+      "next_gap": "Resolve candidate, installed CSV/operand images, and qualified VF/peer fixture",
       "url": "https://github.com/jerpeter1/operator-transition-harness/pull/6"
     }
   ],
   "runs": [
+    {
+      "id": "ocpedge-3187-discovery-20261124-001",
+      "observed_at": "2026-11-24T21:33:35.709189Z",
+      "time_precision": "AWS stopped-state observation after read-only discovery and graceful guest shutdown.",
+      "kind": "Bounded read-only discovery and safe shutdown",
+      "result": "Blocked",
+      "scope": "Exact 5.1 nightly payload; 3/3 nodes Ready; zero KVM-advertising nodes; Virtualization, Local Storage and SR-IOV candidates Unverified; no matching subscriptions.",
+      "interventions": "Started the existing host/network/proxy/pool and three existing guests for read-only discovery, then gracefully stopped the three guests, stopped the proxy, and stopped the host. No operator installation or topology mutation.",
+      "evidence_completeness": "Private report-bound raw receipts, host/cloud stop receipts and closure manifest retained; digests independently verified.",
+      "limitations": "Direct invocation of the reviewed discover() function completed on Python 3.9; the discovery CLI failure path remains unresolved. No transition qualification.",
+      "url": "https://github.com/jerpeter1/operator-transition-harness/pull/6"
+    },
     {
       "id": "shared-live-readonly-20261119",
       "observed_at": "2026-11-19T18:07:25Z",
@@ -180,6 +212,36 @@
   },
   "history": [
     {
+      "title": "Team demo runs the real lifecycle sequencer",
+      "detail": "The credential-free demo now executes all seven offline lifecycle scenarios and links each lifecycle manifest. This is synthetic sequencer coverage, not runtime qualification.",
+      "url": "https://github.com/jerpeter1/operator-transition-harness/pull/6"
+    },
+    {
+      "title": "SR-IOV integrated sealed-transport path",
+      "detail": "SRIOV-01 now shares the sealed approval/transport/witness/reporting/stop path with VIRT-01 and LSTR-01; missing witness evidence remains Blocked.",
+      "url": "https://github.com/jerpeter1/operator-transition-harness/pull/6"
+    },
+    {
+      "title": "Local Storage proof tightened",
+      "detail": "LSTR-01 now rejects a bare verified_write boolean and requires post-transition write receipts bound to each discovered node, path, and disk.",
+      "url": "https://github.com/jerpeter1/operator-transition-harness/pull/6"
+    },
+    {
+      "title": "SR-IOV live-case contract",
+      "detail": "SRIOV-01 now requires witnessed traffic continuity, new-node VF allocation/traffic, and drain-policy evidence. Missing hardware remains Blocked.",
+      "url": "https://github.com/jerpeter1/operator-transition-harness/pull/6"
+    },
+    {
+      "title": "Release-readiness decision packet",
+      "detail": "The exact discovery report now yields a fail-closed Blocked decision for Virtualization, Local Storage, and SR-IOV with explicit next actions. No transition is authorized.",
+      "url": "https://github.com/jerpeter1/operator-transition-harness/pull/6"
+    },
+    {
+      "title": "Read-only discovery and safe closure",
+      "detail": "November 24 verified the exact payload and three-node readiness, found zero KVM advertisements and unverified candidates, and stopped the retained host safely. No transition pass.",
+      "url": "https://github.com/jerpeter1/operator-transition-harness/pull/6"
+    },
+    {
       "title": "Launch tracking and follow-up scope",
       "detail": "OCPEDGE-3267–3270 track preview and reviewer feedback. User owns distribution; review and access are not inferred.",
       "url": "https://redhat.atlassian.net/browse/OCPEDGE-3270"
@@ -195,5 +257,5 @@
       "url": "https://github.com/jerpeter1/operator-transition-harness/pull/6"
     }
   ],
-  "publication_note": "Review revision 6 records the offline integration of signed approval, workload reporting and fail-closed stop/park. Prior results, preview, replay and audience are unchanged."
+  "publication_note": "Review revision 12 records the lifecycle-enabled credential-free demo. Prior discovery, readiness, SR-IOV, Local Storage, replay and audience are unchanged."
 }

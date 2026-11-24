@@ -19,7 +19,9 @@ class ReviewContractTests(unittest.TestCase):
         self.assertEqual(len(reviewed['coverage']), 5)
         self.assertIsNotNone(reviewed['reviewed_at'])
         self.assertIsNotNone(reviewed['published_at'])
-        self.assertIsNone(reviewed['runs'][1]['observed_at'])
+        runs = {run['id']: run for run in reviewed['runs']}
+        self.assertIsNone(runs['lvms-exploratory-closure']['observed_at'])
+        self.assertEqual(runs['ocpedge-3187-discovery-20261124-001']['result'], 'Blocked')
 
     def test_rejects_nonpositive_revision_and_missing_independent_timestamps(self):
         bad_revision = copy.deepcopy(REVIEW)
