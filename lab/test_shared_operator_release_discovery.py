@@ -5,6 +5,7 @@ from dataclasses import replace
 from pathlib import Path
 import subprocess
 import tempfile
+import time
 import unittest
 from unittest.mock import Mock, patch
 
@@ -164,7 +165,7 @@ class ReleaseDiscoveryTests(unittest.TestCase):
         original_discover = survey.discover
         def discover_with_fake_oc(binding, *, deadline, export):
             return original_discover(binding, deadline=deadline, export=export,
-                                     run=self.fake_oc, clock=lambda: self.clock)
+                                     run=self.fake_oc, clock=time.monotonic)
         survey.discover = discover_with_fake_oc
         try:
             output = io.StringIO()
