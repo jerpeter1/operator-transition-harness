@@ -30,6 +30,10 @@
         {
           "artifact": "Two actual scheduled publications of final reviewrevision2 independently read back",
           "scope": "Reviewed record, limitations and evidence clocks preserved; updater configuration/credential hashes unchanged."
+        },
+        {
+          "artifact": "OCPEDGE-3187 restricted milestone; OCPEDGE-3267\u20133270 created",
+          "scope": "User-authorized launch tracking; all To Do/unassigned, scoped restricted acceptance comments. Non-owner access/feedback pending; user owns Slack distribution."
         }
       ],
       "corrective_user_redirections": 1,
@@ -46,9 +50,10 @@
         "Final71 dashboard Python tests, zero skips; 27 Node tests; shared/demo116 unique guarded tests",
         "Hosted CI45427920544 and45427920471 passed on9a4deae",
         "Native Site54 deployment succeeded; access policy remains workspace_all revision2",
-        "Final reviewrevision2 observed through two distinct scheduled collector publications with independent authenticated hostedGET"
+        "Final reviewrevision2 observed through two distinct scheduled collector publications with independent authenticated hostedGET",
+        "Latest implementation/checkpoint head1586893 CI45429376368/45429376532 passed; browser-verified restricted Jira writes"
       ],
-      "notes": "Actual working day1; Sol Medium attribution verified. Engineering-preview increments owner-accepted, but full launch objective remains pending non-owner access, authorized Jira/outreach and actual feedback. GLM increased for bounded review, contract repair and isolated-checkout fixture implementation. Pre-publication failures/corrections retained. Historical evidence-export gaps disclosed; no new live window, so live-export metrics are not measured. Costs and comparative savings unknown. Null means unknown/not measured."
+      "notes": "Actual working day1; Sol Medium attribution verified. Engineering-preview increments owner-accepted, but full launch objective remains pending non-owner access, repository access mechanism and user-owned distribution and actual feedback. GLM increased for bounded review, contract repair and isolated-checkout fixture implementation. Pre-publication failures/corrections retained. Historical evidence-export gaps disclosed; no new live window, so live-export metrics are not measured. Costs and comparative savings unknown. Null means unknown/not measured."
     }
   ],
   "metric_template": {
