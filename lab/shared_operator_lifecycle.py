@@ -14,18 +14,19 @@ from pathlib import Path
 
 import shared_operator_live_attempt as observation
 import shared_operator_phases as phases
+import operator_lifecycle_evidence as evidence
 
 LAB = Path(__file__).resolve().parent
 FIXTURES = LAB / "team_review_fixtures"
 SOURCES = {
     "gitops": "gitops_pass.json",
-    "virtualization": "virtualization_pass.json",
     "lvms_storage": "lvms_pass.json",
-    "local_storage": "local_storage_pass.json",
     "sr_iov": "sr_iov_pass.json",
 }
 SCHEMA = "synthetic-shared-operator-lifecycle-v1"
-SCENARIOS = ("all-present", "mixed", "transition-fails", "stop-fails", "park")
+SCENARIOS = ("all-present", "mixed", "transition-fails", "stop-fails", "park", "missing-probe")
+EVIDENCE_FIXTURES = LAB.parent / "fixtures/shared-operator-lifecycle"
+CASE_IDS = {"virtualization": "VIRT-01", "local_storage": "LSTR-01"}
 
 
 def _write_json(path: Path, payload: dict) -> str:
@@ -45,19 +46,64 @@ class SyntheticTransition:
         self.source_sha256, self.input_hashes = source, input_hashes
         self.observations_exported = False
         self.observations_attempted = False
+        self.case_evidence: dict[str, evidence.CaseEvidence] = {}
+        self.missing_case_evidence = False
+
+    def _capture_cases(self, phase: str, plan: phases.Plan, tick: int) -> None:
+        for name, case_id in CASE_IDS.items():
+            if phase == "restart_compare" and name != "local_storage":
+                continue
+            if phase == "setup":
+                self.case_evidence[name] = evidence.CaseEvidence(case_id, plan.attempt_id, plan.target)
+            fixture = json.loads((self.output / "inputs" / f"{name}-phases.json").read_bytes())
+            body = fixture[phase]
+            if phase == "setup" and name == "local_storage":
+                evidence.local_disk_policy(body)
+            if phase == "assert_after" and name == "virtualization":
+                if self.scenario == "mixed":
+                    body["restart_count"] += 1
+                    body["boot_id"] = "fixture-boot-2"
+                if self.scenario == "missing-probe":
+                    body["probe"]["missing"] = 1
+            receipt = {"case_id": case_id, "attempt_id": plan.attempt_id, "target": plan.target,
+                       "phase": phase, "sample_tick": tick, "body": body}
+            self.case_evidence[name].add(phase, receipt)
+            _write_json(self.output / f"{name}-{phase}.json", receipt)
+
+    def _prepare_observations(self, plan: phases.Plan) -> None:
+        self._capture_cases("assert_after", plan, 40)
+        self._capture_cases("restart_compare", plan, 50)
+        for name, evaluate in (("virtualization", evidence.virtualization), ("local_storage", evidence.local_storage)):
+            try:
+                self.summary["records"][name] = evaluate(self.case_evidence[name])
+            except evidence.EvidenceUnavailable as exc:
+                self.missing_case_evidence = True
+                self.summary["presence"][name] = {"status": "absent_unhealthy", "reason": str(exc)}
+    def _qualify_traffic(self, plan: phases.Plan) -> None:
+        if self.summary["presence"]["sr_iov"]["status"] == "present":
+            prereq = json.loads((self.output / "inputs/sr-iov-preflight.json").read_bytes())
+            prereq.update(attempt_id=plan.attempt_id, target=plan.target)
+            evidence.sr_iov_preflight(prereq, attempt_id=plan.attempt_id, target=plan.target)
+            _write_json(self.output / "sr-iov-preflight.json", prereq)
+
 
     def execute(self, phase: str, context: phases.Context) -> str | phases.Evidence | phases.SafetyReceipt:
         plan = context.plan
         if (phase, self.scenario) in {("transition", "transition-fails"), ("safe_stop", "stop-fails")}:
             return "Failed"
+        if phase == "setup":
+            self._qualify_traffic(plan)
+        if phase in {"setup", "start_probes", "checkpoint"}:
+            self._capture_cases(phase, plan, {"setup": 10, "start_probes": 20, "checkpoint": 30}[phase])
         if phase == "assert_after":
             self.observations_attempted = True
+            self._prepare_observations(plan)
             result, _ = observation.run_live_attempt(
                 self.summary, self.output / "observations", run_id=self.run_id, attempt_id=plan.attempt_id,
                 export_attempt_inputs=True,
             )
             self.observations_exported = True
-            return result["overall"]
+            return "Blocked" if self.missing_case_evidence and result["overall"] != "Failed" else result["overall"]
         if phase == "export_evidence":
             artifacts = _seal(self.output)
             if (self.observations_attempted and not self.observations_exported
@@ -81,7 +127,6 @@ def _summary(scenario: str, inputs: Path) -> dict:
     if scenario == "mixed":
         del records["gitops"]
         presence["gitops"] = {"status": "not_run", "reason": "synthetic operator absence"}
-        records["virtualization"]["vm"]["observed_restart_count"] += 1
         records["sr_iov"] = json.loads((inputs / "sr-iov-missing.json").read_bytes())
         presence["sr_iov"] = {"status": "blocked", "reason": "synthetic VF prerequisite unavailable"}
     return {"schema": observation.SUMMARY_SCHEMA, "presence": presence, "records": records}
@@ -103,6 +148,9 @@ def run_lifecycle(output: Path, scenario: str, *, runtime_allowed: bool = False)
     inputs.mkdir()
     (inputs / "lifecycle.py").write_bytes(Path(__file__).read_bytes())
     (inputs / "phases.py").write_bytes(Path(phases.__file__).read_bytes())
+    (inputs / "operator_lifecycle_evidence.py").write_bytes(Path(evidence.__file__).read_bytes())
+    for filename in ("virtualization-phases.json", "local_storage-phases.json", "sr-iov-preflight.json"):
+        (inputs / filename).write_bytes((EVIDENCE_FIXTURES / filename).read_bytes())
     for filename in SOURCES.values():
         (inputs / filename).write_bytes((FIXTURES / filename).read_bytes())
     if scenario == "mixed":

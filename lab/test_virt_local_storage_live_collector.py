@@ -1,10 +1,5 @@
 #!/usr/bin/env python3
-"""Compact-fixture tests for Virtualization and Local Storage live collector.
-
-The collector must derive real records from captured JSON when resources are
-present and preserve Not-run semantics when absent, never synthesizing UIDs
-or digests.
-"""
+"""Single-snapshot inventory must not become paired workload evidence."""
 
 import json
 import tempfile
@@ -12,8 +7,7 @@ import unittest
 from pathlib import Path
 
 import shared_operator_live_collector as collector
-import storage_readonly_adapter as storage
-import virtualization_readonly_adapter as virt
+import shared_operator_live_attempt as attempt
 
 # Compact fixture constants
 VIRT_VM_UID = "a1b2c3d4-e5f6-7890-abcd-ef1234567890"
@@ -182,21 +176,15 @@ def _write_snapshot(path, captures, continuity=None):
         Path(continuity).write_text(json.dumps(continuity), encoding="utf-8")
 
 class VirtLocalStorageTests(unittest.TestCase):
-    def test_virtualization_present_derives_real_uid_and_passes(self):
+    def test_virtualization_present_inventory_cannot_prove_workload_continuity(self):
         with tempfile.TemporaryDirectory() as d:
             snap = Path(d)/"snap.json"
             _write_snapshot(snap, _virt_captures())
             summary = collector.collect_from_live_snapshot(snap)
-            self.assertEqual(summary["presence"]["virtualization"]["status"], "present")
-            rec = summary["records"]["virtualization"]
-            self.assertEqual(rec["vm"]["expected_uid"], VIRT_VM_UID)
-            self.assertEqual(rec["vm"]["observed_uid"], VIRT_VM_UID)
-            self.assertEqual(rec["vm"]["heartbeat_age_seconds"], 42)
-            self.assertEqual(rec["hco"]["desired_replicas"], 3)
-            # Must be real digest (sha256 of spec, 64 hex)
-            self.assertRegex(rec["vm"]["data_before_sha256"], r"[0-9a-f]{64}")
-            self.assertEqual(rec["vm"]["data_before_sha256"], rec["vm"]["data_after_sha256"])
-            self.assertTrue(all(a["outcome"]=="Passed" for a in virt.observation(rec)["assertions"]))
+            self.assertEqual(summary["presence"]["virtualization"]["status"], "absent_unhealthy")
+            self.assertTrue(summary["virtualization_health_details"]["inventory_present"])
+            self.assertIn("paired", summary["presence"]["virtualization"]["reason"])
+            self.assertNotIn("virtualization", summary["records"])
 
     def test_virtualization_absent_preserves_not_run(self):
         with tempfile.TemporaryDirectory() as d:
@@ -217,21 +205,17 @@ class VirtLocalStorageTests(unittest.TestCase):
             # Ensure we didn't synthesize a fake UID
             self.assertNotIn("virt-vm-uid", json.dumps(summary))
 
-    def test_virtualization_digest_mismatch_fails_integrity(self):
+    def test_virtualization_snapshot_annotations_do_not_substitute_for_guest_probes(self):
         with tempfile.TemporaryDirectory() as d:
             snap = Path(d)/"snap.json"
             caps = _virt_captures()
-            # Inject mismatch via annotations
             vm = json.loads(caps["virtualmachines.kubevirt.io -A"]["stdout"])["items"][0]
-            vm["metadata"]["annotations"]["virtualization.data_before_sha256"] = "a"*64
-            vm["metadata"]["annotations"]["virtualization.data_after_sha256"] = "b"*64
+            vm["metadata"]["annotations"].update({"virtualization.data_before_sha256":"a"*64,
+                                                   "virtualization.data_after_sha256":"a"*64})
             caps["virtualmachines.kubevirt.io -A"] = _cap([vm])
             _write_snapshot(snap, caps)
             summary = collector.collect_from_live_snapshot(snap)
-            rec = summary["records"]["virtualization"]
-            self.assertNotEqual(rec["vm"]["data_before_sha256"], rec["vm"]["data_after_sha256"])
-            by_id = {a["id"]: a for a in virt.observation(rec)["assertions"]}
-            self.assertEqual(by_id["vm_data_integrity"]["outcome"], "Failed")
+            self.assertNotIn("virtualization", summary["records"])
 
     def test_virtualization_synthetic_digest_rejected(self):
         with self.assertRaises(ValueError):
@@ -246,19 +230,15 @@ class VirtLocalStorageTests(unittest.TestCase):
                 roles=[{"name":"api","ready":True}]
             )
 
-    def test_local_storage_present_derives_real_uids_and_passes(self):
+    def test_local_storage_inventory_cannot_prove_disks_or_restart(self):
         with tempfile.TemporaryDirectory() as d:
             snap = Path(d)/"snap.json"
             _write_snapshot(snap, _local_storage_captures())
             summary = collector.collect_from_live_snapshot(snap)
-            self.assertEqual(summary["presence"]["local_storage"]["status"], "present")
-            rec = summary["records"]["local_storage"]
-            self.assertEqual(rec["expected_pvc_uid"], LOCAL_PVC_UID)
-            self.assertEqual(rec["expected_pv_uid"], LOCAL_PV_UID)
-            self.assertEqual(rec["expected_node_affinity"], LOCAL_NODE)
-            self.assertRegex(rec["data_before_sha256"], r"[0-9a-f]{64}")
-            self.assertEqual(rec["data_before_sha256"], rec["data_after_sha256"])
-            self.assertTrue(all(a["outcome"]=="Passed" for a in storage.observation(rec)["assertions"]))
+            self.assertEqual(summary["presence"]["local_storage"]["status"], "absent_unhealthy")
+            self.assertTrue(summary["local_storage_health_details"]["inventory_present"])
+            self.assertIn("restart evidence", summary["presence"]["local_storage"]["reason"])
+            self.assertNotIn("local_storage", summary["records"])
 
     def test_local_storage_absent_preserves_not_run(self):
         with tempfile.TemporaryDirectory() as d:
@@ -281,58 +261,29 @@ class VirtLocalStorageTests(unittest.TestCase):
             self.assertEqual(summary["presence"]["local_storage"]["status"], "not_run")
             self.assertNotIn("local_storage", summary["records"])
 
-    def test_local_storage_digest_mismatch_fails(self):
+    def test_local_storage_snapshot_annotations_do_not_substitute_for_reads(self):
         with tempfile.TemporaryDirectory() as d:
             snap = Path(d)/"snap.json"
             _write_snapshot(snap, _local_storage_captures(digest_mismatch=True))
             summary = collector.collect_from_live_snapshot(snap)
-            rec = summary["records"]["local_storage"]
-            self.assertNotEqual(rec["data_before_sha256"], rec["data_after_sha256"])
-            by_id = {a["id"]: a for a in storage.observation(rec)["assertions"]}
-            self.assertEqual(by_id["volume_data_integrity"]["outcome"], "Failed")
+            self.assertNotIn("local_storage", summary["records"])
 
-    def test_both_virt_and_local_present_together(self):
+    def test_snapshot_to_attempt_cannot_pass_unmeasured_cases(self):
         with tempfile.TemporaryDirectory() as d:
             snap = Path(d)/"snap.json"
-            virt_caps = _virt_captures()
-            local_caps = _local_storage_captures()
-            # Merge: local overrides storageclasses/pvc/pv, virt overrides hco/kv/vm
-            merged = _base_captures()
-            merged.update(virt_caps)
-            # Preserve local storageclasses and csv merging
-            merged["storageclasses"] = local_caps["storageclasses"]
-            merged["csv -A"] = local_caps["csv -A"]
-            merged["localvolumes.local.storage.openshift.io -A"] = local_caps["localvolumes.local.storage.openshift.io -A"]
-            merged["localvolumesets.local.storage.openshift.io -A"] = local_caps["localvolumesets.local.storage.openshift.io -A"]
-            # Merge PVCs/PVs: need both sets; for test use local PVCs plus virt irrelevant
-            # Use local PVCs (they contain Bound local-storage)
-            merged["persistentvolumeclaims -A"] = local_caps["persistentvolumeclaims -A"]
-            merged["persistentvolumes"] = local_caps["persistentvolumes"]
-            _write_snapshot(snap, merged)
-            summary = collector.collect_from_live_snapshot(snap)
-            self.assertEqual(summary["presence"]["virtualization"]["status"], "present")
-            self.assertEqual(summary["presence"]["local_storage"]["status"], "present")
-            self.assertIn("virtualization", summary["records"])
-            self.assertIn("local_storage", summary["records"])
-
-    def test_write_all_fixtures_includes_virt_and_local(self):
-        with tempfile.TemporaryDirectory() as d:
-            snap = Path(d)/"snap.json"
-            caps = _virt_captures()
-            local = _local_storage_captures()
-            caps["storageclasses"] = local["storageclasses"]
-            caps["csv -A"] = local["csv -A"]
-            caps["localvolumes.local.storage.openshift.io -A"] = local["localvolumes.local.storage.openshift.io -A"]
-            caps["persistentvolumeclaims -A"] = local["persistentvolumeclaims -A"]
-            caps["persistentvolumes"] = local["persistentvolumes"]
+            caps = _local_storage_captures()
+            caps.update({k:v for k,v in _virt_captures().items()
+                         if k.startswith(("hyperconvergeds", "kubevirts", "virtualmachines"))})
+            caps["sriovnetworknodestates.sriovnetwork.openshift.io -A"] = _cap([{"metadata": {"name": "node"}}])
+            caps["sriovnetworknodepolicies.sriovnetwork.openshift.io -A"] = _cap([{"metadata": {"name": "policy"}}])
             _write_snapshot(snap, caps)
             summary = collector.collect_from_live_snapshot(snap)
-            out = Path(d)/"out"
-            digests = collector.write_all_fixtures(summary, out)
-            self.assertIn("virtualization", digests)
-            self.assertIn("local_storage", digests)
-            self.assertTrue((out/"virtualization.json").is_file())
-            self.assertTrue((out/"local-storage.json").is_file())
+            self.assertIn("peer unverified", summary["presence"]["sr_iov"]["reason"])
+            result, _ = attempt.run_live_attempt(summary, Path(d)/"report")
+            by_operator = {case["operator"]: case["verdict"] for case in result["cases"]}
+            self.assertEqual((by_operator["virtualization"], by_operator["local_storage"], by_operator["sr_iov"]),
+                             ("Not run", "Not run", "Blocked"))
+            self.assertEqual(result["overall"], "Blocked")
 
 if __name__ == "__main__":
     unittest.main()

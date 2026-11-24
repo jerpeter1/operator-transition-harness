@@ -10,6 +10,7 @@ python3 lab/shared_operator_lifecycle.py --scenario mixed --output /tmp/lifecycl
 python3 lab/shared_operator_lifecycle.py --scenario transition-fails --output /tmp/lifecycle-transition-fails
 python3 lab/shared_operator_lifecycle.py --scenario stop-fails --output /tmp/lifecycle-stop-fails
 python3 lab/shared_operator_lifecycle.py --scenario park --output /tmp/lifecycle-park
+python3 lab/shared_operator_lifecycle.py --scenario missing-probe --output /tmp/lifecycle-missing-probe
 ```
 
 | Scenario | Expected outcome |
@@ -18,10 +19,13 @@ python3 lab/shared_operator_lifecycle.py --scenario park --output /tmp/lifecycle
 | `mixed` | GitOps Not run, Virtualization Failed, SR-IOV Blocked, LVMS and Local Storage Passed; diagnostics, stop, and cleanup. Exit 1. |
 | `transition-fails` | Failed transition; post-check Not run; diagnostics, stop, and cleanup. Exit 1. |
 | `stop-fails` | All observation verdicts Passed but lifecycle Failed; cleanup Not run. Exit 1. |
+| `missing-probe` | Guest probe gap: Virtualization Not run / evidence Unknown, other case routes still exercised, overall Blocked. Exit 1. |
 | `park` | Observations Passed; hash-bound park receipt; no cleanup of retained state. Exit 0. |
 
 `lifecycle-manifest.json` binds the synthetic phase sequence, scenario inputs/source, and exported observations where present. `observations/attempt.json` can be loaded against its exported source and input bodies; `observations/run-manifest.json` binds the nested files, case verdicts and JUnit. An export error is recorded as partial or unavailable, never treated as sealed observations. New output directories are required; identical synthetic replays intentionally use the same deterministic attempt identity. Do not use those identities as live retry IDs.
 
 The CLI now drives the reusable `shared_operator_phases` sequencer. Tests cover the complete plan digest/approval contract, safety budget reservation, late returns, evidence-export failure, invalid safety receipts, and retaining state on park. Observations are sealed before the simulated stop when the normal time budget permits; expiry in that budget is reported as missing evidence, without delaying safety. The approval consumer is a trusted injection point, not a live implementation. Timeouts are cooperative: a future live backend must enforce cancellable finite I/O, independently keep the auto-stop timer armed, and verify physical safety and exported receipt bodies. There is no CLI path that admits a live run.
+
+**Operator receipt hooks.** Virtualization computes workload state from paired workload-bound checkpoints with advancing sequence evidence, consistent restart/boot accounting, and explicit HCO role, placement and PDB observations. Local Storage binds the retained PV/PVC/path/disk, validates a disjoint per-node allocation against LVMS and exclusions, and only evaluates the restart comparison from a separately sequenced receipt. A synthetic VF readiness receipt is required before routing the positive SR-IOV fixture. These are fixture-driven VIRT-01/LSTR-01 aggregate routes, not evidence of all matrix variants. A single real resource snapshot now reports Virtualization and Local Storage inventory-only cases as Not run, and cannot qualify usable SR-IOV hardware or a peer. Prior stored reports are unchanged.
 
 **Remaining acceptance:** trusted live approval consumption, finite live transport and actual stop/park proof; scoped Virtualization and Local Storage lifecycle implementations; qualified SR-IOV hardware/peer or explicit Jira deferral; live evidence only after authorization. Historical GitOps/LVMS evidence and prior demos are not rewritten. This is not a Jira closure claim.

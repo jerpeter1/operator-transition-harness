@@ -91,6 +91,18 @@ class SharedLifecycleTests(unittest.TestCase):
         for path, digest in evidence["artifacts"].items():
             self.assertEqual(report["artifacts"][path], digest)
 
+    def test_missing_guest_samples_do_not_pass_and_other_operator_still_runs(self):
+        report, output = self.run_scenario("missing-probe")
+        self.assertEqual(report["overall"], "Blocked")
+        self.assertEqual(report["safety_outcome"], "Passed")
+        result = json.loads((output / "observations/result.json").read_text())
+        by_operator = {c["operator"]: c for c in result["cases"]}
+        self.assertEqual(by_operator["virtualization"]["verdict"], "Not run")
+        self.assertEqual(by_operator["virtualization"]["evidence_completeness"], "Unknown")
+        self.assertEqual(by_operator["local_storage"]["verdict"], "Passed")
+        self.assertIn("local_storage-restart_compare.json", report["artifacts"])
+        self.assertIn("sr-iov-preflight.json", report["artifacts"])
+
     def test_unapproved_runtime_and_overwrites_never_dispatch(self):
         with patch.object(lifecycle, "SyntheticTransition") as backend:
             output = self.root / "new"

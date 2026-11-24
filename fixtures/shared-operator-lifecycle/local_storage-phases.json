@@ -1,0 +1,78 @@
+{
+  "assert_after": {
+    "discovered": {
+      "fixture-1": {
+        "disk_id": "fixture-lso-b",
+        "pv_uid": "fixture-new-pv-1",
+        "pvc_uid": "fixture-new-pvc-1",
+        "verified_write": true
+      },
+      "fixture-2": {
+        "disk_id": "fixture-lso-c",
+        "pv_uid": "fixture-new-pv-2",
+        "pvc_uid": "fixture-new-pvc-2",
+        "verified_write": true
+      }
+    },
+    "disk_id": "fixture-lso-a",
+    "node": "fixture-0",
+    "path": "/fixture/volume-a",
+    "probe": {
+      "first_sequence": 1,
+      "last_sequence": 20,
+      "missing": 0,
+      "prefix_end": 10,
+      "prefix_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "probe_uid": "local_storage-probe"
+    },
+    "pv_uid": "fixture-lso-pv",
+    "pvc_uid": "fixture-lso-pvc"
+  },
+  "checkpoint": {
+    "disk_id": "fixture-lso-a",
+    "node": "fixture-0",
+    "path": "/fixture/volume-a",
+    "probe": {
+      "first_sequence": 1,
+      "last_sequence": 10,
+      "missing": 0,
+      "prefix_end": 10,
+      "prefix_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "probe_uid": "local_storage-probe"
+    },
+    "pv_uid": "fixture-lso-pv",
+    "pvc_uid": "fixture-lso-pvc"
+  },
+  "restart_compare": {
+    "baseline_lease": "fixture-lease-a",
+    "baseline_tick": 40,
+    "intervention_tick": 41,
+    "provisioning_verified": true,
+    "recovered_lease": "fixture-lease-b",
+    "recovery_tick": 45
+  },
+  "setup": {
+    "allocated_disks": {
+      "fixture-1": "fixture-lso-b",
+      "fixture-2": "fixture-lso-c"
+    },
+    "excluded_disks": [
+      "fixture-reserved"
+    ],
+    "existing_disk_id": "fixture-lso-a",
+    "existing_node": "fixture-0",
+    "lvms_disks": [
+      "fixture-lvms-b"
+    ],
+    "new_nodes": [
+      "fixture-1",
+      "fixture-2"
+    ],
+    "workload_uid": "fixture-lso-pvc"
+  },
+  "start_probes": {
+    "first_sequence": 1,
+    "probe_uid": "local_storage-probe",
+    "workload_uid": "fixture-lso-pvc"
+  }
+}
