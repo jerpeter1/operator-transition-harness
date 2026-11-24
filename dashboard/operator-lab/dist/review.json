@@ -131,7 +131,7 @@
   "demo": {
     "url": "/demo/index.html",
     "kind": "Recorded summary + SYNTHETIC executable demonstrations",
-    "source_revision": "a520b71062a6b44c904b080c8134c242796a99f64f6a7c291c96a8ab367d6213",
+    "source_revision": "3330c4cc9db8a017ac391ec1236a5610b0080145f5eefe274e5dc2abcecf563a",
     "last_evidence_date": "2026-11-19",
     "command": "python3 lab/team_review_demo.py --output /tmp/team-review-demo-new",
     "source_url": "https://github.com/jerpeter1/operator-transition-harness/pull/6"

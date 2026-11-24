@@ -1,6 +1,6 @@
 <!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'><title>Team Review Demo — Transition Readiness</title>
 <style>body{font-family:system-ui,sans-serif;max-width:900px;margin:2rem auto;padding:0 1rem;overflow-wrap:break-word}pre{white-space:pre-wrap;word-break:break-word;background:#f6f6f6;padding:0.5rem;overflow-x:auto}table{border-collapse:collapse;width:100%}th,td{border:1px solid #ccc;padding:0.4rem;text-align:left} .badge{display:inline-block;padding:0.2rem 0.5rem;border-radius:4px;font-weight:600} .passed{background:#d4edda} .failed{background:#f8d7da} .blocked{background:#ffeeba} .notrun{background:#e2e3e5} .synthetic{border:1px dashed #888;padding:0.5rem} .recorded{border:1px solid #2c7;padding:0.5rem}</style></head><body>
-<h1>Team Review Demo</h1><p>Demo authored: 2026-11-24 &mdash; Build marker: <code>2026-11-24-deterministic</code> &mdash; Source revision (content digest): <code>a520b71062a6</code> (a520b71062a6b44c904b080c8134c242796a99f64f6a7c291c96a8ab367d6213)</p>
+<h1>Team Review Demo</h1><p>Demo authored: 2026-11-24 &mdash; Build marker: <code>2026-11-24-deterministic</code> &mdash; Source revision (content digest): <code>3330c4cc9db8</code> (3330c4cc9db8a017ac391ec1236a5610b0080145f5eefe274e5dc2abcecf563a)</p>
 <p>Provenance: docs/shared-five-operator-live-qualification-20261119.md via PR4 commit 7974d18 &mdash; Historical reported IDs shown as reported field only, not asserted as verified.</p>
 <p><strong>Purpose:</strong> Five-operator harness preview; not transition qualification.</p>
 <section><h2>Five-minute demo script</h2><ol>
@@ -19,12 +19,12 @@
 <p>Date: <strong>2026-11-19</strong> (date-only) &mdash; Overall: <span class='badge blocked'>Blocked</span> &mdash; Summary: {&#x27;Blocked&#x27;: 1, &#x27;Failed&#x27;: 0, &#x27;Not run&#x27;: 3, &#x27;Passed&#x27;: 1, &#x27;cleanup_failed&#x27;: 0, &#x27;safe_stop_failed&#x27;: 0}</p>
 <p><strong>Re-export of sanitized recorded result — NOT original manifest/receipts.</strong> Preserved attempt_id <code>shared-live-20261119-attempt-001</code> controller_revision <code>7dcf5699c494</code> attempt_digest <code>37e3f4bfbeee</code>. Canonical result_sha256 <code>7883295793ea28c25fe65d799d960156ef6e68f6134a1a9296349dc6d4192891</code> (disk bytes <code>be5d6a9a9c9534fdcb011f991a6494089761317ce6792800a9b80a81af40de44</code>) preserved from the recorded result. A separate historical private-inventory check recorded November 24 at 15:00:31 UTC verified 12 original manifested file hashes; this demo does not recheck those private artifacts. Capture <code>2026-11-19T18:07:25Z</code> mode <code>offline runtime_allowed false</code> — read-only replay, not live transition.</p>
 <p>Export gap: original manifest artifact aliases <code>virtualization_absent_source.py/local_storage_absent_source.py</code> absent on disk; original source bytes were stored under one shared absence role. This demo exports the result, not the original source tree.</p>
-<p>Artifacts: 
-<a href='recorded/result.json'>result.json</a> 
-<a href='recorded/junit.xml'>junit.xml</a> 
-<a href='recorded/run-manifest.json'>run-manifest.json</a> 
-<a href='recorded/provenance.json'>provenance.json</a> 
-<a href='recorded/historical-verification.json'>historical-verification.json</a> 
+<p>Artifacts:
+<a href='recorded/result.json'>result.json</a>
+<a href='recorded/junit.xml'>junit.xml</a>
+<a href='recorded/run-manifest.json'>run-manifest.json</a>
+<a href='recorded/provenance.json'>provenance.json</a>
+<a href='recorded/historical-verification.json'>historical-verification.json</a>
 </p>
 <table><tr><th>Case</th><th>Operator</th><th>Verdict</th></tr>
 <tr><td>GITOPS-01</td><td>gitops</td><td>Not run</td></tr>
@@ -37,12 +37,12 @@
 <p><em>Caveat:</em> Window15-18 receipt bodies unavailable; LVMS evidence chain cannot be independently verified for full qualification.</p></section>
 <section class='synthetic'><h2>2) Synthetic Smoke &mdash; SYNTHETIC (expected Failed)</h2>
 <p>Overall: <span class='badge failed'>Failed</span> &mdash; Summary: {&#x27;Passed&#x27;: 3, &#x27;Failed&#x27;: 1, &#x27;Blocked&#x27;: 1, &#x27;Not run&#x27;: 0, &#x27;cleanup_failed&#x27;: 0, &#x27;safe_stop_failed&#x27;: 0} &mdash; Result SHA: <code>5cf2ef96ef221d44cf30bb5b34f118f5259c5a1385ebc4a0f544add134fbdbbd</code></p>
-<p>Artifacts: 
-<a href='synthetic-smoke/result.json'>result.json</a> 
-<a href='synthetic-smoke/junit.xml'>junit.xml</a> 
-<a href='synthetic-smoke/run-manifest.json'>run-manifest.json</a> 
-<a href='synthetic-smoke/attempt.json'>attempt.json</a> 
-<a href='synthetic-smoke/gitops-failure.json'>gitops-failure.json</a> 
+<p>Artifacts:
+<a href='synthetic-smoke/result.json'>result.json</a>
+<a href='synthetic-smoke/junit.xml'>junit.xml</a>
+<a href='synthetic-smoke/run-manifest.json'>run-manifest.json</a>
+<a href='synthetic-smoke/attempt.json'>attempt.json</a>
+<a href='synthetic-smoke/gitops-failure.json'>gitops-failure.json</a>
 </p>
 <table><tr><th>Case</th><th>Operator</th><th>Verdict</th></tr>
 <tr><td>GITOPS-01</td><td>gitops</td><td>Failed</td></tr>
@@ -54,12 +54,12 @@
 <section class='synthetic'><h2>3) All-Present Wiring via live_attempt present selector — SYNTHETIC</h2>
 <p>Overall: <span class='badge blocked'>Passed</span> &mdash; Summary: {&#x27;Passed&#x27;: 5, &#x27;Failed&#x27;: 0, &#x27;Blocked&#x27;: 0, &#x27;Not run&#x27;: 0, &#x27;cleanup_failed&#x27;: 0, &#x27;safe_stop_failed&#x27;: 0} &mdash; Result SHA: <code>aebe9f405a65c994c61c5096ea14c9e8c5712a1852cea6427fdd0ea803929566</code></p>
 <p>All five real adapters wired via <code>shared_operator_live_attempt</code> present selector (not direct adapter dict). Not live qualification.</p>
-<p>Artifacts: 
-<a href='all-present/result.json'>result.json</a> 
-<a href='all-present/junit.xml'>junit.xml</a> 
-<a href='all-present/run-manifest.json'>run-manifest.json</a> 
-<a href='all-present/attempt.json'>attempt.json</a> 
-<a href='all-present/live-collected-summary.json'>live-collected-summary.json</a> 
+<p>Artifacts:
+<a href='all-present/result.json'>result.json</a>
+<a href='all-present/junit.xml'>junit.xml</a>
+<a href='all-present/run-manifest.json'>run-manifest.json</a>
+<a href='all-present/attempt.json'>attempt.json</a>
+<a href='all-present/live-collected-summary.json'>live-collected-summary.json</a>
 </p>
 <table><tr><th>Case</th><th>Operator</th><th>Verdict</th></tr>
 <tr><td>GITOPS-01</td><td>gitops</td><td>Passed</td></tr>
@@ -70,4 +70,4 @@
 </table></section>
 <h2>Run</h2><pre>python3 lab/team_review_demo.py --output NEWDIR</pre><p>Relative links ensure relocation to Site dist/demo works.</p>
 <h2>Limitations</h2><ul><li>Recorded is reconstructed sanitized summary, not original receipts; Window15-18 unavailable.</li><li>Synthetic sections labeled SYNTHETIC.</li><li>No live cluster used.</li></ul>
-<footer><p>Source revision (content digest): a520b71062a6b44c904b080c8134c242796a99f64f6a7c291c96a8ab367d6213 &mdash; Schema: team-review-demo-v2 &mdash; History: <a href='summary.json'>summary.json</a> &amp; <a href='junit.xml'>junit.xml</a></p></footer></body></html>
+<footer><p>Source revision (content digest): 3330c4cc9db8a017ac391ec1236a5610b0080145f5eefe274e5dc2abcecf563a &mdash; Schema: team-review-demo-v2 &mdash; History: <a href='summary.json'>summary.json</a> &amp; <a href='junit.xml'>junit.xml</a></p></footer></body></html>

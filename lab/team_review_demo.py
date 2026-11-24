@@ -246,7 +246,7 @@ def _build_html(source_revision: str, recorded_manifest: dict, smoke_manifest: d
     lines.append("<h2>Run</h2><pre>python3 lab/team_review_demo.py --output NEWDIR</pre><p>Relative links ensure relocation to Site dist/demo works.</p>")
     lines.append("<h2>Limitations</h2><ul><li>Recorded is reconstructed sanitized summary, not original receipts; Window15-18 unavailable.</li><li>Synthetic sections labeled SYNTHETIC.</li><li>No live cluster used.</li></ul>")
     lines.append(f"<footer><p>Source revision (content digest): {esc(source_revision)} &mdash; Schema: {esc(DEMO_SCHEMA)} &mdash; History: <a href='summary.json'>summary.json</a> &amp; <a href='junit.xml'>junit.xml</a></p></footer></body></html>")
-    ht = "\n".join(lines) + "\n"
+    ht = "\n".join(line.rstrip() for line in lines) + "\n"
     _sanitize_check_text(ht)
     return ht
 

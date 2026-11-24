@@ -191,5 +191,3 @@ test('legacy report URL validation allows exact project paths and rejects untrus
   assert.equal(validReportUrl('https://github.com/other/project/blob/main/report.md'), false);
   assert.equal(validReportUrl('https://user:pass@example.com/report'), false);
 });
-
-
