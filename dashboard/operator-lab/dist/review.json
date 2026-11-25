@@ -1,17 +1,17 @@
 {
   "schema": "team-review-v1",
-  "revision": 15,
-  "reviewed_at": "2026-11-25T18:11:33.066833Z",
+  "revision": 16,
+  "reviewed_at": "2026-11-25T19:32:58.664143Z",
   "published_at": "2026-11-24T15:36:05.682029+00:00",
   "provenance": {
-    "source_revision": "07f62f84e6dcfbf819d4dfbb99a5d525fd9adfcb",
+    "source_revision": "82c477ed1636599ba04bac43670fbe87f074930a",
     "plan": "Team review launch plan — November 24, 2026",
     "source_pr": "https://github.com/jerpeter1/operator-transition-harness/pull/6"
   },
   "purpose": "Can layered operators and their workloads survive an OpenShift SNO-to-three-node topology transition? We are building a repeatable harness that preserves failures, evidence and intervention history.",
-  "status": "Engineering preview — package-server API blocked; full transition baseline incomplete.",
-  "now": "A read-only OLM/API diagnostic found the package-server APIService Unavailable despite Ready replicas.",
-  "next": "Inspect packageserver-service endpoints and network policy; separately choose the Local Storage storage path.",
+  "status": "Engineering preview — package-server recovery blocked; full transition baseline incomplete.",
+  "now": "Two bounded package-server recovery attempts did not restore the unavailable package-manifest APIService.",
+  "next": "Escalate API-server-to-service connectivity to a platform/network owner or approve a separately reviewed recovery plan.",
   "blocked": [
     "Non-owner Site and private-source access/status comprehension remain unconfirmed.",
     "Repository stays personal-owned and private per owner decision; no transfer or employee-wide access implemented.",
@@ -19,6 +19,7 @@
   ],
   "decision": "Which observable invariant must your operator preserve before you would trust its topology-transition result?",
   "limitations": [
+    "Two bounded package-server restart paths did not restore the unavailable package-manifest APIService; blind OLM repair should stop.",
     "The November 25 OLM/API diagnostic found the package-server APIService Unavailable even though both packageserver replicas were Ready.",
     "The November 25 Local Storage discovery found no unclaimed distinct disk; the three 200 GiB volumes are retained for prior purposes.",
     "The Local Storage candidate packet is offline only; it does not resolve the unverified catalog candidate or missing distinct disk/PV/PVC fixture.",
@@ -31,6 +32,12 @@
     "A positive readiness decision only supports a separately authorized transition request; it is not a transition result."
   ],
   "milestones": [
+    {
+      "date": "2026-11-25",
+      "title": "Package-server recovery attempts failed safely",
+      "scope": "A deployment restart returned success but rollout status timed out, and a pod-delete attempt timed out without a completion receipt. The APIService remained Unavailable; both windows safely stopped the retained host.",
+      "url": "https://github.com/jerpeter1/operator-transition-harness/pull/6"
+    },
     {
       "date": "2026-11-25",
       "title": "Package-server API blocker identified",
@@ -83,12 +90,6 @@
       "date": "2026-11-24",
       "title": "Retained-lab read-only discovery and safe closure",
       "scope": "Exact 5.1 payload and three Ready nodes observed; zero KVM-advertising nodes; Virtualization, Local Storage and SR-IOV candidates Unverified with no matching subscriptions. Three existing guests were gracefully stopped and AWS verified the host stopped with all five volumes.",
-      "url": "https://github.com/jerpeter1/operator-transition-harness/pull/6"
-    },
-    {
-      "date": "2026-11-24",
-      "title": "Signed phase transport and safety closure exercised offline",
-      "scope": "Simulated SSH and EC2 replies only: changed or replayed scope rejected, missing or corrupt workload evidence reported per case, and safety proof verified independently. No real target was contacted.",
       "url": "https://github.com/jerpeter1/operator-transition-harness/pull/6"
     }
   ],
@@ -227,6 +228,11 @@
   },
   "history": [
     {
+      "title": "Package-server recovery attempts failed safely",
+      "detail": "Two targeted OLM recovery attempts did not restore the package-manifest APIService. The retained host was safely stopped after each attempt.",
+      "url": "https://github.com/jerpeter1/operator-transition-harness/pull/6"
+    },
+    {
       "title": "Package-server API blocker identified",
       "detail": "The read-only OLM/API diagnostic explains the absent package manifests: the package-server APIService times out even though both packageserver replicas are Ready.",
       "url": "https://github.com/jerpeter1/operator-transition-harness/pull/6"
@@ -287,5 +293,5 @@
       "url": "https://github.com/jerpeter1/operator-transition-harness/pull/6"
     }
   ],
-  "publication_note": "Review revision 15 records the package-server APIService diagnostic. Prior Local Storage discovery, candidate-packet, lifecycle, readiness, SR-IOV, replay and audience are unchanged."
+  "publication_note": "Review revision 16 records the bounded package-server recovery attempts and safe closure. Prior diagnostics, Local Storage discovery, candidate-packet, lifecycle, readiness, SR-IOV, replay and audience are unchanged."
 }
