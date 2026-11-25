@@ -56,6 +56,17 @@ The three 200 GiB volumes are not attached to the current `gobase_master_*` doma
 - OCPEDGE-3255 SR-IOV remains blocked by missing qualified hardware/peer evidence.
 - No operator transition case is Passed from this window.
 
+## Bounded package-server repair attempts
+
+Two later bounded windows attempted a narrowly scoped OLM recovery. No operator installation or topology transition was requested or executed.
+
+1. The bound kubeconfig was confirmed to have permission to patch the `packageserver` deployment. `oc rollout restart deployment/packageserver` returned success, but `oc rollout status` timed out waiting for the deployment spec update to be observed. The `v1.packages.operators.coreos.com` APIService remained **Unavailable** with `FailedDiscoveryCheck`.
+2. A second window attempted to delete the `packageserver` pods. The `oc delete pod -l app=packageserver` command timed out after 120 seconds and did not write a completion receipt, so the exact pod state at timeout is unknown. The host was still safely stopped through the reviewed guard.
+
+Both windows used the retained host, existing pool/network/proxy/guests, and native auto-stop timer. All current guests were gracefully shut down, old guests remained off, and AWS independently verified the exact host stopped with all five retained volumes. No force, destroy, deletion of cloud resources, credential change, access change, operator installation, or topology transition occurred.
+
+Because two targeted OLM restart paths did not restore the APIService, do not continue blind repair attempts. The next action requires a platform/network owner to diagnose API-server-to-service connectivity or a separately reviewed recovery plan.
+
 ## Evidence
 
 Private receipts are retained under `lab/private/ocpedge-3187-local-storage-discovery-20261125/`. The remote evidence archive, discovery report, host inventory, host preflight, guest-stop receipt, cloud stop request, and independent stopped observation are owner-only. No raw cluster receipt, kubeconfig, SSH key, or cloud credential is published here.
