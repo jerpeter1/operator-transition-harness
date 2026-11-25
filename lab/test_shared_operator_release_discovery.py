@@ -140,6 +140,9 @@ class ReleaseDiscoveryTests(unittest.TestCase):
         result = self.execute()
         self.assertEqual(result["operators"]["SR-IOV"]["candidate"]["assessment"], "Unverified")
         self.assertEqual(result["operators"]["SR-IOV"]["transition_qualification"], "Not run")
+        for index in range(1, len(survey.PACKAGES) + 1):
+            self.assertIn(f"package-{index}-stderr.txt", self.exported)
+            self.assertEqual(self.exported[f"package-{index}-stderr.txt"], b"no catalog")
 
     def test_cli_end_to_end_uses_fake_oc_and_writes_private_evidence(self):
         root = Path(self.enterContext(tempfile.TemporaryDirectory()))

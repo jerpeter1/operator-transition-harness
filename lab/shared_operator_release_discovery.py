@@ -161,6 +161,9 @@ def discover(binding: Binding, *, deadline: float, export: Callable[[str, bytes]
             raise TimeoutError("discovery phase deadline exhausted")
         argv = [*scope, "get", resource, *([name] if name else []), *(["-n", namespace] if namespace else []), "-o", "json"]
         result = run(argv, capture_output=True, timeout=min(remaining, 15), check=False)
+        if result.returncode != 0:
+            stderr = result.stderr if isinstance(result.stderr, bytes) else (result.stderr or "").encode()
+            export(f"{role}-stderr.txt", stderr[:MAX_RESPONSE])
         _need(clock() <= deadline and result.returncode == 0 and isinstance(result.stdout, bytes)
               and 0 < len(result.stdout) <= MAX_RESPONSE, "bounded read did not return evidence")
         row = json.loads(result.stdout, object_pairs_hook=_unique)
