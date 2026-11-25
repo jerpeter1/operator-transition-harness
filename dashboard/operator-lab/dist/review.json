@@ -1,17 +1,17 @@
 {
   "schema": "team-review-v1",
-  "revision": 12,
-  "reviewed_at": "2026-11-24T23:27:26.041518+00:00",
+  "revision": 13,
+  "reviewed_at": "2026-11-25T00:32:01.576856Z",
   "published_at": "2026-11-24T15:36:05.682029+00:00",
   "provenance": {
-    "source_revision": "03e80aaeb389d8b8a165a9b7b67dee2f16b5f95b",
+    "source_revision": "26f20c9d0ff94c0b5eeb2bcff88f21b9437e6160",
     "plan": "Team review launch plan — November 24, 2026",
     "source_pr": "https://github.com/jerpeter1/operator-transition-harness/pull/6"
   },
   "purpose": "Can layered operators and their workloads survive an OpenShift SNO-to-three-node topology transition? We are building a repeatable harness that preserves failures, evidence and intervention history.",
-  "status": "Engineering preview — lifecycle demo integrated; full transition baseline incomplete.",
-  "now": "The credential-free demo now executes all seven real offline lifecycle scenarios and links their operation, evidence, safety, and cleanup outcomes.",
-  "next": "Resolve the release and fixture prerequisites named by the readiness decision before requesting any transition authorization.",
+  "status": "Engineering preview — Local Storage candidate packet prepared; full transition baseline incomplete.",
+  "now": "An offline Local Storage candidate packet now binds the exact discovery/fixture/host/phase-program inputs and unsigned approval message for LSTR-01.",
+  "next": "Resolve the digest-pinned Local Storage candidate and distinct disk/PV/PVC fixture before requesting any transition authorization.",
   "blocked": [
     "Non-owner Site and private-source access/status comprehension remain unconfirmed.",
     "Repository stays personal-owned and private per owner decision; no transfer or employee-wide access implemented.",
@@ -19,6 +19,7 @@
   ],
   "decision": "Which observable invariant must your operator preserve before you would trust its topology-transition result?",
   "limitations": [
+    "The Local Storage candidate packet is offline only; it does not resolve the unverified catalog candidate or missing distinct disk/PV/PVC fixture.",
     "November 24 discovery was read-only; no operator installation or topology transition was executed.",
     "November 19 is a read-only continuity observation, not a five-operator transition pass.",
     "LVMS exploratory closure does not restore missing Window15–18 receipt bodies; qualification reproducibility is UNVERIFIABLE.",
@@ -28,6 +29,12 @@
     "A positive readiness decision only supports a separately authorized transition request; it is not a transition result."
   ],
   "milestones": [
+    {
+      "date": "2026-11-25",
+      "title": "Local Storage candidate packet prepared",
+      "scope": "An offline builder now binds the exact discovery report, Local Storage fixture, retained-host pins, phase-program bytes, execution plan, and unsigned approval message for LSTR-01. No live action.",
+      "url": "https://github.com/jerpeter1/operator-transition-harness/pull/6"
+    },
     {
       "date": "2026-11-24",
       "title": "Team demo runs the real lifecycle sequencer",
@@ -81,12 +88,6 @@
       "title": "Guarded shared lifecycle exercised offline",
       "scope": "Synthetic only: authorization rejection, safety reserve, pre-stop evidence, and stop/park handling. Real operator observation adapters ran on fixtures; no lab action or live transition qualification.",
       "url": "https://github.com/jerpeter1/operator-transition-harness/pull/6"
-    },
-    {
-      "date": "2026-11-24",
-      "title": "Launch tracking and reviewer feedback intake ready",
-      "scope": "Scoped Jira subtasks OCPEDGE-3267–3270 created with Red Hat Employee–restricted acceptance comments. Geri owns Slack distribution. No reviewer acceptance or source-access grant claimed.",
-      "url": "https://redhat.atlassian.net/browse/OCPEDGE-3270"
     }
   ],
   "coverage": [
@@ -125,7 +126,7 @@
     },
     {
       "operator": "Local Storage",
-      "implementation": "Real read-only adapter and bound per-node write-proof live-case contract implemented",
+      "implementation": "Real read-only adapter, bound per-node write-proof live-case contract, and offline candidate-packet builder implemented",
       "offline_integration": "Present/absent integrated paths tested (synthetic)",
       "live_observation": "Discovery only — catalog candidate Unverified, November 24",
       "observed_at": "2026-11-24",
@@ -212,6 +213,11 @@
   },
   "history": [
     {
+      "title": "Local Storage candidate packet prepared",
+      "detail": "The offline LSTR-01 candidate packet binds exact discovery, fixture, host, phase-program, plan, and approval-message digests. It does not authorize or execute a transition.",
+      "url": "https://github.com/jerpeter1/operator-transition-harness/pull/6"
+    },
+    {
       "title": "Team demo runs the real lifecycle sequencer",
       "detail": "The credential-free demo now executes all seven offline lifecycle scenarios and links each lifecycle manifest. This is synthetic sequencer coverage, not runtime qualification.",
       "url": "https://github.com/jerpeter1/operator-transition-harness/pull/6"
@@ -257,5 +263,5 @@
       "url": "https://github.com/jerpeter1/operator-transition-harness/pull/6"
     }
   ],
-  "publication_note": "Review revision 12 records the lifecycle-enabled credential-free demo. Prior discovery, readiness, SR-IOV, Local Storage, replay and audience are unchanged."
+  "publication_note": "Review revision 13 records the offline Local Storage candidate-packet increment. Prior discovery, readiness, SR-IOV, Local Storage, replay and audience are unchanged."
 }
