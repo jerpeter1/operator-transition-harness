@@ -67,6 +67,18 @@ Both windows used the retained host, existing pool/network/proxy/guests, and nat
 
 Because two targeted OLM restart paths did not restore the APIService, do not continue blind repair attempts. The next action requires a platform/network owner to diagnose API-server-to-service connectivity or a separately reviewed recovery plan.
 
+## Network and certificate diagnostic
+
+A final read-only diagnostic captured API-server and OVN pod placement, the `packageserver` deployment, redacted `packageserver-service-cert` metadata, and the APIService. Observed state:
+
+- OpenShift API server pods are Running on all three master nodes.
+- OVN-Kubernetes control-plane and node pods are Running on all three nodes.
+- The `packageserver` deployment reports **2/2 ready and available** replicas.
+- The `packageserver-service-cert` Secret exists and contains the expected TLS keys; only metadata was retained.
+- The `v1.packages.operators.coreos.com` APIService still reports `FailedDiscoveryCheck` and times out to a Ready package-server endpoint.
+
+This narrows the failure to the API-server-to-service network path or a platform-level aggregated-API issue; it is not explained by missing package-server replicas, missing endpoints, missing certificate Secret, or an OLM network policy that blocks TCP 5443. A platform/network owner should diagnose the API-server-to-service path before any further repair.
+
 ## Evidence
 
 Private receipts are retained under `lab/private/ocpedge-3187-local-storage-discovery-20261125/`. The remote evidence archive, discovery report, host inventory, host preflight, guest-stop receipt, cloud stop request, and independent stopped observation are owner-only. No raw cluster receipt, kubeconfig, SSH key, or cloud credential is published here.
