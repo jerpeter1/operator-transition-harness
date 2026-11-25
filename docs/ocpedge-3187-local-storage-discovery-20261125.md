@@ -27,6 +27,10 @@ The discovery source incorrectly passed the `openshift-marketplace` namespace to
 
 A third read-only window captured bounded stderr and showed that the retained cluster still reported `the server doesn't have a resource type "packagemanifests" in group "packages.operators.coreos.com"` immediately after the three-node API-readiness gate. The source now retries each package-manifest read up to three times within the existing bounded deadline and exports every failed attempt's private stderr. This covers a slow package-server/API-discovery path without treating persistent unavailability as a pass. The guarded suite is now **201/201 passed**. A future read-only discovery window can use the corrected path and bounded retries; the earlier reports remain faithful records of their pre-fix behavior and must not be rewritten.
 
+## OLM/API diagnostic
+
+A separate read-only diagnostic window captured `oc api-resources`, the `v1.packages.operators.coreos.com` APIService, all CSVs, OLM deployments/pods, catalog sources, and subscriptions. The package-server manager and both `packageserver` replicas were Ready, but the APIService remained **Unavailable** with `FailedDiscoveryCheck`: the API server timed out connecting to `https://10.133.0.34:5443/apis/packages.operators.coreos.com/v1`. This explains why `packagemanifests` remained absent even though the catalog source was READY and the package-server pods were running. The diagnostic did not mutate the cluster.
+
 ## Host disk inventory
 
 The host inventory observed five retained EBS volumes:
