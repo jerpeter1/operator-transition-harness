@@ -18,6 +18,7 @@ import stat
 import subprocess
 import time
 from typing import Callable
+from typing import Callable
 from urllib.parse import urlsplit
 
 ISSUE = "OCPEDGE-3187"
@@ -146,7 +147,7 @@ def _installed(subscriptions: dict, get_csv: Callable[[str], dict], package: str
 
 
 def discover(binding: Binding, *, deadline: float, export: Callable[[str, bytes], None],
-             run=subprocess.run, clock=time.monotonic) -> dict:
+             run=subprocess.run, clock=time.monotonic, sleep=time.sleep) -> dict:
     """Collect private GET receipts and a bounded summary from the exact cluster."""
     binding.validate()
     _validate_files(binding)
@@ -155,7 +156,7 @@ def discover(binding: Binding, *, deadline: float, export: Callable[[str, bytes]
     artifacts = {}
     issues = {}
 
-    def get(role: str, resource: str, name: str | None = None, namespace: str | None = None) -> dict:
+    def get(role: str, resource: str, name: str | None = None, namespace: str | None = None, attempt: int = 1) -> dict:
         remaining = deadline - clock()
         if not math.isfinite(remaining) or remaining <= 0:
             raise TimeoutError("discovery phase deadline exhausted")
@@ -163,7 +164,7 @@ def discover(binding: Binding, *, deadline: float, export: Callable[[str, bytes]
         result = run(argv, capture_output=True, timeout=min(remaining, 15), check=False)
         if result.returncode != 0:
             stderr = result.stderr if isinstance(result.stderr, bytes) else (result.stderr or "").encode()
-            export(f"{role}-stderr.txt", stderr[:MAX_RESPONSE])
+            export(f"{role}-stderr-{attempt}.txt" if attempt > 1 else f"{role}-stderr.txt", stderr[:MAX_RESPONSE])
         _need(clock() <= deadline and result.returncode == 0 and isinstance(result.stdout, bytes)
               and 0 < len(result.stdout) <= MAX_RESPONSE, "bounded read did not return evidence")
         row = json.loads(result.stdout, object_pairs_hook=_unique)
@@ -171,6 +172,18 @@ def discover(binding: Binding, *, deadline: float, export: Callable[[str, bytes]
         export(f"{role}.json", result.stdout)
         artifacts[role] = sha(result.stdout)
         return row
+
+    def get_with_retry(role: str, resource: str, name: str, *, attempts: int = 3) -> dict:
+        for attempt in range(1, attempts + 1):
+            try:
+                return get(role, resource, name, attempt=attempt)
+            except (Unavailable, subprocess.SubprocessError):
+                if attempt == attempts:
+                    raise
+                remaining = deadline - clock()
+                if remaining <= 15:
+                    raise
+                sleep(min(10, remaining - 1))
 
     # Inspect the redacted minified config locally; do not export its contents or
     # permit dynamic credential commands/proxy endpoints to launch in this survey.
@@ -233,7 +246,7 @@ def discover(binding: Binding, *, deadline: float, export: Callable[[str, bytes]
     operators = {}
     for index, (label, (package, namespace)) in enumerate(PACKAGES.items(), 1):
         catalog = checked(f"package-{index}", lambda: _candidate(
-            get(f"package-{index}", "packagemanifests.packages.operators.coreos.com", package), package))
+            get_with_retry(f"package-{index}", "packagemanifests.packages.operators.coreos.com", package), package))
         installed = checked(f"installed-{index}", lambda: _installed(
             get(f"subscriptions-{index}", "subscriptions.operators.coreos.com", namespace=namespace),
             lambda name: get(f"installed-{index}", "clusterserviceversions.operators.coreos.com", name, namespace), package))

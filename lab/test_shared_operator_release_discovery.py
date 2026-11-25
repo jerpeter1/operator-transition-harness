@@ -35,6 +35,7 @@ class ReleaseDiscoveryTests(unittest.TestCase):
         self.actual_payload = self.image
         self.source = survey.CATALOG
         self.catalog_disabled = False
+        self.package_failures = 0
         self.capture_expired = False
         self.clock = 100
 
@@ -67,6 +68,9 @@ class ReleaseDiscoveryTests(unittest.TestCase):
                 self.assertNotIn("-n", argv)
                 if self.catalog_disabled:
                     return subprocess.CompletedProcess(argv, 1, b"", b"no catalog")
+                if self.package_failures > 0:
+                    self.package_failures -= 1
+                    return subprocess.CompletedProcess(argv, 1, b"", b"temporary package-server unavailability")
                 package = argv[8]
                 raw = {"metadata": {"name": package}, "status": {
                     "packageName": package, "catalogSource": self.source, "catalogSourceNamespace": survey.CATALOG_NS,
@@ -88,7 +92,7 @@ class ReleaseDiscoveryTests(unittest.TestCase):
 
     def execute(self):
         return survey.discover(self.binding, deadline=300, export=self.exported.__setitem__,
-                               run=self.clients, clock=lambda: self.clock)
+                               run=self.clients, clock=lambda: self.clock, sleep=lambda _: None)
 
     def test_exact_read_only_commands_and_catalog_not_installed(self):
         result = self.execute()
@@ -131,6 +135,15 @@ class ReleaseDiscoveryTests(unittest.TestCase):
         with self.assertRaisesRegex(survey.Unavailable, "scope changed"):
             self.execute()
         self.clients.assert_not_called()
+
+    def test_package_manifest_read_retries_transient_failure(self):
+        self.package_failures = 1
+        result = self.execute()
+        virt = result["operators"]["Virtualization"]
+        self.assertEqual(virt["candidate"]["csv"], "kubevirt-hyperconverged.v1")
+        self.assertIn("package-1-stderr.txt", self.exported)
+        self.assertEqual(self.exported["package-1-stderr.txt"], b"temporary package-server unavailability")
+        self.assertNotIn("package-1-stderr-2.txt", self.exported)
 
     def test_unexpected_or_unavailable_catalog_never_claims_ready(self):
         self.source = "other-catalog"

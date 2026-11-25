@@ -23,7 +23,9 @@
 
 ## Implementation finding
 
-The discovery source incorrectly passed the `openshift-marketplace` namespace to the cluster-scoped `packagemanifests.packages.operators.coreos.com` resource. That caused each package-manifest read to fail and every candidate to be reported as Unverified. The source now omits the namespace for package manifests, and the focused test asserts that no `-n` argument is sent for that resource. The existing 200-test guarded suite passes. A future read-only discovery window can use this corrected path; the November 25 report remains a faithful record of the pre-fix behavior and must not be rewritten.
+The discovery source incorrectly passed the `openshift-marketplace` namespace to the cluster-scoped `packagemanifests.packages.operators.coreos.com` resource. That caused each package-manifest read to fail and every candidate to be reported as Unverified. The source now omits the namespace for package manifests, and the focused test asserts that no `-n` argument is sent for that resource.
+
+A third read-only window captured bounded stderr and showed that the retained cluster still reported `the server doesn't have a resource type "packagemanifests" in group "packages.operators.coreos.com"` immediately after the three-node API-readiness gate. The source now retries each package-manifest read up to three times within the existing bounded deadline and exports every failed attempt's private stderr. This covers a slow package-server/API-discovery path without treating persistent unavailability as a pass. The guarded suite is now **201/201 passed**. A future read-only discovery window can use the corrected path and bounded retries; the earlier reports remain faithful records of their pre-fix behavior and must not be rewritten.
 
 ## Host disk inventory
 
