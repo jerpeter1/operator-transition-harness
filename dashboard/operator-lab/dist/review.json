@@ -1,17 +1,17 @@
 {
   "schema": "team-review-v1",
-  "revision": 14,
-  "reviewed_at": "2026-11-25T17:16:48.070153Z",
+  "revision": 15,
+  "reviewed_at": "2026-11-25T18:11:33.066833Z",
   "published_at": "2026-11-24T15:36:05.682029+00:00",
   "provenance": {
-    "source_revision": "00ab7ce6bd83ef65551948222039e0e6d9bab0bf",
+    "source_revision": "07f62f84e6dcfbf819d4dfbb99a5d525fd9adfcb",
     "plan": "Team review launch plan — November 24, 2026",
     "source_pr": "https://github.com/jerpeter1/operator-transition-harness/pull/6"
   },
   "purpose": "Can layered operators and their workloads survive an OpenShift SNO-to-three-node topology transition? We are building a repeatable harness that preserves failures, evidence and intervention history.",
-  "status": "Engineering preview — Local Storage discovery blocked; full transition baseline incomplete.",
-  "now": "A bounded read-only Local Storage window observed three Ready nodes, an unverified catalog candidate, and no unclaimed distinct disk.",
-  "next": "Choose whether to add a Local Storage disk, explicitly repurpose a retained volume, or defer Local Storage.",
+  "status": "Engineering preview — package-server API blocked; full transition baseline incomplete.",
+  "now": "A read-only OLM/API diagnostic found the package-server APIService Unavailable despite Ready replicas.",
+  "next": "Inspect packageserver-service endpoints and network policy; separately choose the Local Storage storage path.",
   "blocked": [
     "Non-owner Site and private-source access/status comprehension remain unconfirmed.",
     "Repository stays personal-owned and private per owner decision; no transfer or employee-wide access implemented.",
@@ -19,6 +19,7 @@
   ],
   "decision": "Which observable invariant must your operator preserve before you would trust its topology-transition result?",
   "limitations": [
+    "The November 25 OLM/API diagnostic found the package-server APIService Unavailable even though both packageserver replicas were Ready.",
     "The November 25 Local Storage discovery found no unclaimed distinct disk; the three 200 GiB volumes are retained for prior purposes.",
     "The Local Storage candidate packet is offline only; it does not resolve the unverified catalog candidate or missing distinct disk/PV/PVC fixture.",
     "November 24 discovery was read-only; no operator installation or topology transition was executed.",
@@ -30,6 +31,12 @@
     "A positive readiness decision only supports a separately authorized transition request; it is not a transition result."
   ],
   "milestones": [
+    {
+      "date": "2026-11-25",
+      "title": "Package-server API blocker identified",
+      "scope": "A read-only OLM/API diagnostic found the package-server manager and both replicas Ready, but the v1.packages.operators.coreos.com APIService remained Unavailable with FailedDiscoveryCheck.",
+      "url": "https://github.com/jerpeter1/operator-transition-harness/pull/6"
+    },
     {
       "date": "2026-11-25",
       "title": "Local Storage read-only discovery completed",
@@ -82,12 +89,6 @@
       "date": "2026-11-24",
       "title": "Signed phase transport and safety closure exercised offline",
       "scope": "Simulated SSH and EC2 replies only: changed or replayed scope rejected, missing or corrupt workload evidence reported per case, and safety proof verified independently. No real target was contacted.",
-      "url": "https://github.com/jerpeter1/operator-transition-harness/pull/6"
-    },
-    {
-      "date": "2026-11-24",
-      "title": "Operator workload evidence checks exercised offline",
-      "scope": "Synthetic only: workload-bound VM checkpoints, Local Storage disk ownership and restart sequencing, and VF peer admission. Inventory-only snapshots cannot pass missing workload measurements. No lab action.",
       "url": "https://github.com/jerpeter1/operator-transition-harness/pull/6"
     }
   ],
@@ -226,6 +227,11 @@
   },
   "history": [
     {
+      "title": "Package-server API blocker identified",
+      "detail": "The read-only OLM/API diagnostic explains the absent package manifests: the package-server APIService times out even though both packageserver replicas are Ready.",
+      "url": "https://github.com/jerpeter1/operator-transition-harness/pull/6"
+    },
+    {
       "title": "Local Storage read-only discovery completed",
       "detail": "The bounded window observed three Ready nodes but left Local Storage blocked: the catalog candidate is unverified, no subscription is installed, and the three 200 GiB volumes are retained for prior purposes rather than unclaimed.",
       "url": "https://github.com/jerpeter1/operator-transition-harness/pull/6"
@@ -281,5 +287,5 @@
       "url": "https://github.com/jerpeter1/operator-transition-harness/pull/6"
     }
   ],
-  "publication_note": "Review revision 14 records the bounded Local Storage read-only discovery and safe closure. Prior candidate-packet, lifecycle, discovery, readiness, SR-IOV, Local Storage, replay and audience are unchanged."
+  "publication_note": "Review revision 15 records the package-server APIService diagnostic. Prior Local Storage discovery, candidate-packet, lifecycle, readiness, SR-IOV, replay and audience are unchanged."
 }
