@@ -64,6 +64,7 @@ class ReleaseDiscoveryTests(unittest.TestCase):
                        "spec": {"image": "registry.example.invalid/redhat-catalog:mutable"},
                        "status": {"connectionState": {"lastObservedState": "READY"}}}
             elif resource == "packagemanifests.packages.operators.coreos.com":
+                self.assertNotIn("-n", argv)
                 if self.catalog_disabled:
                     return subprocess.CompletedProcess(argv, 1, b"", b"no catalog")
                 package = argv[8]

@@ -21,6 +21,10 @@
 - No matching Local Storage subscription was observed in the expected namespace.
 - Therefore this window does **not** qualify a Local Storage release, disk, PV/PVC fixture, or transition case.
 
+## Implementation finding
+
+The discovery source incorrectly passed the `openshift-marketplace` namespace to the cluster-scoped `packagemanifests.packages.operators.coreos.com` resource. That caused each package-manifest read to fail and every candidate to be reported as Unverified. The source now omits the namespace for package manifests, and the focused test asserts that no `-n` argument is sent for that resource. The existing 200-test guarded suite passes. A future read-only discovery window can use this corrected path; the November 25 report remains a faithful record of the pre-fix behavior and must not be rewritten.
+
 ## Host disk inventory
 
 The host inventory observed five retained EBS volumes:

@@ -230,7 +230,7 @@ def discover(binding: Binding, *, deadline: float, export: Callable[[str, bytes]
     operators = {}
     for index, (label, (package, namespace)) in enumerate(PACKAGES.items(), 1):
         catalog = checked(f"package-{index}", lambda: _candidate(
-            get(f"package-{index}", "packagemanifests.packages.operators.coreos.com", package, CATALOG_NS), package))
+            get(f"package-{index}", "packagemanifests.packages.operators.coreos.com", package), package))
         installed = checked(f"installed-{index}", lambda: _installed(
             get(f"subscriptions-{index}", "subscriptions.operators.coreos.com", namespace=namespace),
             lambda name: get(f"installed-{index}", "clusterserviceversions.operators.coreos.com", name, namespace), package))
