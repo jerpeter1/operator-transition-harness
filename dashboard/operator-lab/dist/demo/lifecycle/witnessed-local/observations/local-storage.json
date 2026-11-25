@@ -1,0 +1,14 @@
+{
+  "controlled_restart_comparison_recorded": true,
+  "data_after_sha256": "2848ae1bbce3385375d117c071beba2667c0e593770611d9dc884e53eb6b2bcf",
+  "data_before_sha256": "2848ae1bbce3385375d117c071beba2667c0e593770611d9dc884e53eb6b2bcf",
+  "expected_node_affinity": "fixture-0:/fixture/volume-a:fixture-lso-a",
+  "expected_pv_uid": "fixture-lso-pv",
+  "expected_pvc_uid": "fixture-lso-pvc",
+  "new_node_discovered": true,
+  "new_node_disk_disjoint_from_existing": true,
+  "observed_node_affinity": "fixture-0:/fixture/volume-a:fixture-lso-a",
+  "observed_pv_uid": "fixture-lso-pv",
+  "observed_pvc_uid": "fixture-lso-pvc",
+  "schema": "storage-readonly-observation-v1"
+}

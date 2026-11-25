@@ -1,0 +1,6 @@
+{
+  "operator": "virtualization",
+  "reason": "probe has missing samples; availability unknown",
+  "schema": "operator-absence-v1",
+  "status": "absent_unhealthy"
+}

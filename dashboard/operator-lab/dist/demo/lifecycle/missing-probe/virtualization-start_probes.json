@@ -1,0 +1,12 @@
+{
+  "attempt_id": "synthetic-3187-lifecycle-missing-probe-attempt-001",
+  "body": {
+    "first_sequence": 1,
+    "probe_uid": "virtualization-probe",
+    "workload_uid": "fixture-vm-uid"
+  },
+  "case_id": "VIRT-01",
+  "phase": "start_probes",
+  "sample_tick": 20,
+  "target": "synthetic-fixtures"
+}

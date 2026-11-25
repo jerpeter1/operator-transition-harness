@@ -1,0 +1,9 @@
+# Project-scoped three-working-day coordination trial, starting 2026-11-24.
+# Does not alter provider, credentials, permissions, sandboxing, or global defaults.
+model = "rits/zai-org/glm-5-3"
+model_reasoning_effort = "high"
+
+[agents]
+default_subagent_model = "rits/deepseek-ai/DeepSeek-V4.1-Flash-1017"
+default_subagent_reasoning_effort = "medium"
+max_concurrent_threads_per_session = 6

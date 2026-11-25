@@ -1,0 +1,24 @@
+{
+  "attempt_id": "synthetic-3187-lifecycle-witnessed-local-attempt-001",
+  "body": {
+    "boot_id": "fixture-boot-1",
+    "probe": {
+      "first_sequence": 1,
+      "last_sequence": 3,
+      "missing": 0,
+      "prefix_end": 3,
+      "prefix_sha256": "ad669046f81d5b454ed617efe044c5076673073e396baf0d9d816716cfcca742",
+      "probe_uid": "virtualization-probe"
+    },
+    "restart_count": 2,
+    "vm_uid": "fixture-vm-uid"
+  },
+  "captures": {
+    "data_sha256": "ad669046f81d5b454ed617efe044c5076673073e396baf0d9d816716cfcca742",
+    "witness_sha256": "a08a1ede4e40176518078395769e8aa25cd0395b98ea0a9bacfac866a3fc4b05"
+  },
+  "case_id": "VIRT-01",
+  "phase": "checkpoint",
+  "sample_tick": 30,
+  "target": "synthetic-fixtures"
+}

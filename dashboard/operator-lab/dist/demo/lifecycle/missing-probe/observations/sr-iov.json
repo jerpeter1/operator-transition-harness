@@ -1,0 +1,9 @@
+{
+  "existing_vf_traffic_continuous": true,
+  "expected_drain_policy": "none",
+  "hardware_present": true,
+  "new_node_vf_allocated": true,
+  "new_node_vf_traffic_observed": true,
+  "observed_drain_policy": "none",
+  "schema": "sr-iov-readonly-observation-v1"
+}

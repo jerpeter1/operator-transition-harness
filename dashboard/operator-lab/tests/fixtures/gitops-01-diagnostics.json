@@ -1,0 +1,38 @@
+{
+  "synthetic": true,
+  "status": "Diagnosis complete; recovery blocked",
+  "observed_at": "2026-11-05T20:30:00Z",
+  "case_status": "Not run",
+  "csr_approvals_issued": 0,
+  "topology_confirmed": false,
+  "ssh_handoff": {
+    "status": "Verified",
+    "guests": 2,
+    "read_only_offline": true,
+    "strict_authenticated_access": true,
+    "disk_stats_unchanged": true
+  },
+  "cluster": {
+    "current_health_qualified": false,
+    "registered_nodes": 1,
+    "ready_heartbeat_utc": "2026-11-05T20:29:00Z"
+  },
+  "sno_client_certificate": {
+    "expired_at_observation": true,
+    "not_after_utc": "2026-11-05T20:00:00Z"
+  },
+  "pending_csrs": {
+    "total": 5,
+    "per_node": {
+      "master-0": 1,
+      "master-1": 2,
+      "master-2": 2
+    },
+    "independent_pending_key_binding": "Unestablished"
+  },
+  "detail": "Synthetic diagnosis complete; current health unqualified",
+  "blockers": [
+    "Synthetic expired client certificate and unbound pending CSRs"
+  ],
+  "next_action": "Resolve synthetic certificate recovery through an authorized path"
+}

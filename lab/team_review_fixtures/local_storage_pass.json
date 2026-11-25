@@ -1,0 +1,14 @@
+{
+  "controlled_restart_comparison_recorded": true,
+  "data_after_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "data_before_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "expected_node_affinity": "master-1",
+  "expected_pv_uid": "local-pv-demo",
+  "expected_pvc_uid": "local-pvc-demo",
+  "new_node_discovered": true,
+  "new_node_disk_disjoint_from_existing": true,
+  "observed_node_affinity": "master-1",
+  "observed_pv_uid": "local-pv-demo",
+  "observed_pvc_uid": "local-pvc-demo",
+  "schema": "storage-readonly-observation-v1"
+}

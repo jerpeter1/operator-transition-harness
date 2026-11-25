@@ -1,0 +1,5 @@
+{
+  "note": "Re-export demo manifest for sanitized recorded result; original live manifest not copied (private refs)",
+  "re_export": true,
+  "source": "docs/shared-five-operator-live-qualification-20261119.md"
+}

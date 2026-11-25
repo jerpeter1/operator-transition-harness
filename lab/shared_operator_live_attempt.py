@@ -14,10 +14,12 @@ import tempfile
 from pathlib import Path
 from typing import Any, Mapping
 
+import gitops_readonly_adapter as gitops
 import shared_operator_contract as contract
 import shared_operator_reporting as reporting
 import sr_iov_readonly_adapter as sr_iov
 import storage_readonly_adapter as storage
+import virtualization_readonly_adapter as virtualization
 
 LAB = Path(__file__).resolve().parent
 RUN_ID = "shared-live-20261119"
@@ -48,6 +50,15 @@ def _assertion_rows(assertions: tuple[tuple[str, str], ...]) -> list[dict[str, s
     ]
 
 
+RECORD_KEYS = {
+    "gitops": "gitops",
+    "lvms": "lvms_storage",
+    "virtualization": "virtualization",
+    "local_storage": "local_storage",
+    "sr_iov": "sr_iov",
+}
+
+
 def _validate_summary(summary: Mapping[str, Any]) -> None:
     if not isinstance(summary, dict) or summary.get("schema") != SUMMARY_SCHEMA:
         _fail("live attempt requires a shared-operator-live-collection-v1 summary")
@@ -61,8 +72,10 @@ def _validate_summary(summary: Mapping[str, Any]) -> None:
         state = presence[name].get("status") if isinstance(presence[name], dict) else None
         if state not in {"present", "not_run", "blocked", "absent_unhealthy"}:
             _fail(f"invalid presence status for {name}: {state}")
-    if presence["lvms"].get("status") == "present" and "lvms_storage" not in records:
-        _fail("present LVMS operator has no lvms_storage record")
+    # Fail closed when present but corresponding record absent
+    for op in OPERATORS:
+        if presence[op].get("status") == "present" and RECORD_KEYS[op] not in records:
+            _fail(f"present {op} operator has no {RECORD_KEYS[op]} record")
     if presence["sr_iov"].get("status") == "blocked" and "sr_iov" not in records:
         _fail("blocked SR-IOV operator has no missing-hardware record")
 
@@ -90,19 +103,23 @@ def _operator_entry(
     }
 
 
-def _build_attempt(root: Path, summary: Mapping[str, Any]) -> dict[str, Any]:
+def _build_attempt(root: Path, summary: Mapping[str, Any], *, run_id: str = RUN_ID, attempt_id: str = ATTEMPT_ID) -> dict[str, Any]:
     _validate_summary(summary)
     presence = summary["presence"]
     records = summary["records"]
 
     controller_raw = (LAB / "shared_operator_contract.py").read_bytes()
+    gitops_adapter_raw = (LAB / "gitops_readonly_adapter.py").read_bytes()
     storage_adapter_raw = (LAB / "storage_readonly_adapter.py").read_bytes()
+    virtualization_adapter_raw = (LAB / "virtualization_readonly_adapter.py").read_bytes()
     sr_iov_adapter_raw = (LAB / "sr_iov_readonly_adapter.py").read_bytes()
     absent_source_raw = (LAB / "absent_operator_source.py").read_bytes()
     summary_raw = _canonical(summary)
 
     controller = _write(root, "controller.py", controller_raw)
+    gitops_adapter = _write(root, "gitops_adapter.py", gitops_adapter_raw)
     storage_adapter = _write(root, "lvms_storage_adapter.py", storage_adapter_raw)
+    virtualization_adapter = _write(root, "virtualization_adapter.py", virtualization_adapter_raw)
     sr_iov_adapter = _write(root, "sr_iov_adapter.py", sr_iov_adapter_raw)
 
     artifacts: dict[str, dict[str, str]] = {}
@@ -123,63 +140,54 @@ def _build_attempt(root: Path, summary: Mapping[str, Any]) -> dict[str, Any]:
     def absent_source(name: str) -> dict[str, str]:
         return _write(root, f"{name}_absent_source.py", absent_source_raw)
 
-    # GitOps
-    gitops_ref = absence_input("gitops")
-    operators.append(_operator_entry(
-        case_id="GITOPS-01", operator="gitops", source=absent_source("gitops"),
-        input_ref=gitops_ref,
-        assertions=[{"id": "operator_resources_present", "scope": "workload", "outcome": "Passed"}],
-    ))
+    # Table-driven present route; absent remains Not run, hardware unavailable Blocked.
+    OPERATOR_DEFS = {
+        "gitops": {"record_key": "gitops", "adapter": gitops, "case_id": "GITOPS-01", "filename": "gitops.json", "artifact_key": "gitops_input"},
+        "lvms": {"record_key": "lvms_storage", "adapter": storage, "case_id": "LVMS-01", "filename": "lvms-storage.json", "artifact_key": "lvms_storage_input"},
+        "virtualization": {"record_key": "virtualization", "adapter": virtualization, "case_id": "VIRT-01", "filename": "virtualization.json", "artifact_key": "virtualization_input"},
+        "local_storage": {"record_key": "local_storage", "adapter": storage, "case_id": "LSTR-01", "filename": "local-storage.json", "artifact_key": "local_storage_input"},
+        "sr_iov": {"record_key": "sr_iov", "adapter": sr_iov, "case_id": "SRIOV-01", "filename": "sr-iov.json", "artifact_key": "sr_iov_input"},
+    }
 
-    # LVMS
-    if presence["lvms"]["status"] != "present":
-        lvms_ref = absence_input("lvms")
-        operators.append(_operator_entry(
-            case_id="LVMS-01", operator="lvms", source=absent_source("lvms"),
-            input_ref=lvms_ref,
-            assertions=[{"id": "operator_resources_present", "scope": "workload", "outcome": "Passed"}],
-        ))
-    else:
-        raw = _canonical(records["lvms_storage"])
-        ref = _write(root, "lvms-storage.json", raw)
-        artifacts["lvms_storage_input"] = {"path": "lvms-storage.json", "bytes": raw}
-        operators.append(_operator_entry(
-            case_id="LVMS-01", operator="lvms", source=storage_adapter,
-            input_ref=ref, assertions=_assertion_rows(storage.ASSERTIONS),
-        ))
-
-    # Virtualization
-    virt_ref = absence_input("virtualization")
-    operators.append(_operator_entry(
-        case_id="VIRT-01", operator="virtualization", source=absent_source("virtualization"),
-        input_ref=virt_ref,
-        assertions=[{"id": "operator_resources_present", "scope": "workload", "outcome": "Passed"}],
-    ))
-
-    # Local Storage
-    local_ref = absence_input("local_storage")
-    operators.append(_operator_entry(
-        case_id="LSTR-01", operator="local_storage", source=absent_source("local_storage"),
-        input_ref=local_ref,
-        assertions=[{"id": "operator_resources_present", "scope": "workload", "outcome": "Passed"}],
-    ))
-
-    # SR-IOV: blocked hardware is still an executed adapter and must never pass.
-    sr_raw = _canonical(records["sr_iov"])
-    sr_ref = _write(root, "sr-iov.json", sr_raw)
-    artifacts["sr_iov_input"] = {"path": "sr-iov.json", "bytes": sr_raw}
-    operators.append(_operator_entry(
-        case_id="SRIOV-01", operator="sr_iov", source=sr_iov_adapter,
-        input_ref=sr_ref, assertions=_assertion_rows(sr_iov.ASSERTIONS),
-    ))
+    for op in OPERATORS:
+        status = presence[op]["status"]
+        cfg = OPERATOR_DEFS[op]
+        # Only sr_iov has legitimate blocked path (hardware unavailable) which must run real adapter and never Pass.
+        if status == "present" or (op == "sr_iov" and status == "blocked"):
+            record_key = cfg["record_key"]
+            if record_key not in records:
+                _fail(f"present {op} operator has no {record_key} record")
+            validated = cfg["adapter"].validate_record(records[record_key])
+            # For sr_iov blocked, enforce hardware_present==False so it cannot Pass.
+            if op == "sr_iov" and status == "blocked" and validated.get("hardware_present") is not False:
+                _fail("blocked SR-IOV record must have hardware_present=false")
+            raw = _canonical(validated)
+            ref = _write(root, cfg["filename"], raw)
+            artifacts[cfg["artifact_key"]] = {"path": cfg["filename"], "bytes": raw}
+            operators.append(_operator_entry(
+                case_id=cfg["case_id"], operator=op, source={"gitops": gitops_adapter, "lvms": storage_adapter, "virtualization": virtualization_adapter, "local_storage": storage_adapter, "sr_iov": sr_iov_adapter}[op],
+                input_ref=ref, assertions=_assertion_rows(cfg["adapter"].ASSERTIONS),
+            ))
+        elif status in ("not_run", "absent_unhealthy"):
+            ref = absence_input(op)
+            operators.append(_operator_entry(
+                case_id=cfg["case_id"], operator=op, source=absent_source(op),
+                input_ref=ref,
+                assertions=[{"id": "operator_resources_present", "scope": "workload", "outcome": "Passed"}],
+            ))
+        elif status == "blocked":
+            # Non-SR-IOV blocked is inconsistent; fail closed rather than silently Not run or Pass.
+            _fail(f"blocked status is only valid for sr_iov, got blocked for {op}")
+        else:
+            _fail(f"invalid presence status for {op}: {status}")
 
     config = {
         "schema": contract.SCHEMA,
         "mode": "offline",
         "identity": {
             "harness": contract.HARNESS,
-            "run_id": RUN_ID,
-            "attempt_id": ATTEMPT_ID,
+            "run_id": run_id,
+            "attempt_id": attempt_id,
             "controller_revision": controller["sha256"],
         },
         "controller": {"name": contract.CONTROLLER_NAME, "source": controller},
@@ -196,7 +204,9 @@ def _build_attempt(root: Path, summary: Mapping[str, Any]) -> dict[str, Any]:
     (root / "attempt.json").write_bytes(manifest_raw)
     artifacts.update({
         "collected_summary": {"path": "live-collected-summary.json", "bytes": summary_raw},
+        "gitops_adapter_source": {"path": "gitops_adapter.py", "bytes": gitops_adapter_raw},
         "lvms_storage_adapter_source": {"path": "lvms_storage_adapter.py", "bytes": storage_adapter_raw},
+        "virtualization_adapter_source": {"path": "virtualization_adapter.py", "bytes": virtualization_adapter_raw},
         "sr_iov_adapter_source": {"path": "sr_iov_adapter.py", "bytes": sr_iov_adapter_raw},
         "absent_operator_source": {"path": "gitops_absent_source.py", "bytes": absent_source_raw},
     })
@@ -207,18 +217,30 @@ def _build_attempt(root: Path, summary: Mapping[str, Any]) -> dict[str, Any]:
     }
 
 
-def run_live_attempt(summary: Mapping[str, Any], output_dir: Path | str) -> tuple[dict[str, Any], dict[str, Any]]:
+def run_live_attempt(
+    summary: Mapping[str, Any], output_dir: Path | str, *, run_id: str = RUN_ID,
+    attempt_id: str = ATTEMPT_ID, export_attempt_inputs: bool = False,
+) -> tuple[dict[str, Any], dict[str, Any]]:
     """Build and execute one presence-driven attempt from a live summary."""
     with tempfile.TemporaryDirectory() as directory:
         root = Path(directory)
-        built = _build_attempt(root, summary)
+        built = _build_attempt(root, summary, run_id=run_id, attempt_id=attempt_id)
         config = contract.load_attempt_config(root / "attempt.json")
+        # Hooks must match presence that wired real adapters; blocked only for sr_iov.
         hooks: dict[str, dict[str, Any]] = {}
-        if summary["presence"]["lvms"]["status"] == "present":
-            hooks["lvms"] = storage.adapter()
-        if "sr_iov" in summary.get("records", {}):
-            hooks["sr_iov"] = sr_iov.adapter()
+        for op_name, mod in [("gitops", gitops), ("lvms", storage), ("virtualization", virtualization), ("local_storage", storage), ("sr_iov", sr_iov)]:
+            st = summary["presence"].get(op_name, {}).get("status")
+            rec_key = RECORD_KEYS.get(op_name, op_name)
+            if st == "present" and rec_key in summary.get("records", {}):
+                hooks[op_name] = mod.adapter()
+            elif op_name == "sr_iov" and st == "blocked" and "sr_iov" in summary.get("records", {}):
+                hooks[op_name] = sr_iov.adapter()
         result = contract.run_attempt(config, hooks)
+        if export_attempt_inputs:
+            exported = {artifact["path"] for artifact in built["artifacts"].values()}
+            for index, (path, raw) in enumerate(sorted(config.snapshot.items())):
+                if path not in exported:
+                    built["artifacts"][f"snapshot_{index}"] = {"path": path, "bytes": raw}
         manifest = reporting.write_reports(
             result,
             output_dir,
@@ -232,9 +254,11 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--summary", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path)
+    parser.add_argument("--run-id", default=RUN_ID)
+    parser.add_argument("--attempt-id", default=ATTEMPT_ID)
     args = parser.parse_args()
     summary = json.loads(args.summary.read_text(encoding="utf-8"))
-    result, manifest = run_live_attempt(summary, args.output)
+    result, manifest = run_live_attempt(summary, args.output, run_id=args.run_id, attempt_id=args.attempt_id)
     print(json.dumps({
         "output": str(args.output.resolve()),
         "overall": result["overall"],

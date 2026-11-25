@@ -1,0 +1,14 @@
+{
+  "controlled_restart_comparison_recorded": true,
+  "data_after_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "data_before_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "expected_node_affinity": "master-0",
+  "expected_pv_uid": "lvms-pv-1",
+  "expected_pvc_uid": "lvms-pvc-1",
+  "new_node_discovered": true,
+  "new_node_disk_disjoint_from_existing": true,
+  "observed_node_affinity": "master-0",
+  "observed_pv_uid": "lvms-pv-1",
+  "observed_pvc_uid": "lvms-pvc-1",
+  "schema": "storage-readonly-observation-v1"
+}

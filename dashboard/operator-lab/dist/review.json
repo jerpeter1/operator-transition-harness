@@ -1,0 +1,303 @@
+{
+  "schema": "team-review-v1",
+  "revision": 17,
+  "reviewed_at": "2026-11-25T19:48:52.120020Z",
+  "published_at": "2026-11-24T15:36:05.682029+00:00",
+  "provenance": {
+    "source_revision": "ae67252725fc82680355a7c027ac8ca43699155d",
+    "plan": "Team review launch plan — November 24, 2026",
+    "source_pr": "https://github.com/jerpeter1/operator-transition-harness/pull/6"
+  },
+  "purpose": "Can layered operators and their workloads survive an OpenShift SNO-to-three-node topology transition? We are building a repeatable harness that preserves failures, evidence and intervention history.",
+  "status": "Engineering preview — platform/network escalation required; full transition baseline incomplete.",
+  "now": "A read-only network diagnostic found API-server, OVN, package-server replicas, endpoints, and certificate Secret healthy, but the APIService still times out.",
+  "next": "Escalate the API-server-to-service path to a platform/network owner; separately choose the Local Storage storage path.",
+  "blocked": [
+    "Non-owner Site and private-source access/status comprehension remain unconfirmed.",
+    "Repository stays personal-owned and private per owner decision; no transfer or employee-wide access implemented.",
+    "Invitation supplied to Geri for Slack; distribution and actual reviewer feedback have not been observed."
+  ],
+  "decision": "Which observable invariant must your operator preserve before you would trust its topology-transition result?",
+  "limitations": [
+    "The package-server failure is narrowed to the API-server-to-service path or a platform-level aggregated-API issue.",
+    "Two bounded package-server restart paths did not restore the unavailable package-manifest APIService; blind OLM repair should stop.",
+    "The November 25 OLM/API diagnostic found the package-server APIService Unavailable even though both packageserver replicas were Ready.",
+    "The November 25 Local Storage discovery found no unclaimed distinct disk; the three 200 GiB volumes are retained for prior purposes.",
+    "The Local Storage candidate packet is offline only; it does not resolve the unverified catalog candidate or missing distinct disk/PV/PVC fixture.",
+    "November 24 discovery was read-only; no operator installation or topology transition was executed.",
+    "November 19 is a read-only continuity observation, not a five-operator transition pass.",
+    "LVMS exploratory closure does not restore missing Window15–18 receipt bodies; qualification reproducibility is UNVERIFIABLE.",
+    "Lab status is a separately dated observation, not a fresh runtime check.",
+    "Synthetic adapter and failure demonstrations are not recorded live results.",
+    "The reviewed discover() function completed on Python 3.9, but the discovery CLI still has a separate unresolved failure path.",
+    "A positive readiness decision only supports a separately authorized transition request; it is not a transition result."
+  ],
+  "milestones": [
+    {
+      "date": "2026-11-25",
+      "title": "Package-server network path narrowed",
+      "scope": "API-server and OVN pods are Running on all nodes; packageserver is 2/2 ready with valid endpoints and certificate Secret, but the APIService still fails discovery.",
+      "url": "https://github.com/jerpeter1/operator-transition-harness/pull/6"
+    },
+    {
+      "date": "2026-11-25",
+      "title": "Package-server recovery attempts failed safely",
+      "scope": "A deployment restart returned success but rollout status timed out, and a pod-delete attempt timed out without a completion receipt. The APIService remained Unavailable; both windows safely stopped the retained host.",
+      "url": "https://github.com/jerpeter1/operator-transition-harness/pull/6"
+    },
+    {
+      "date": "2026-11-25",
+      "title": "Package-server API blocker identified",
+      "scope": "A read-only OLM/API diagnostic found the package-server manager and both replicas Ready, but the v1.packages.operators.coreos.com APIService remained Unavailable with FailedDiscoveryCheck.",
+      "url": "https://github.com/jerpeter1/operator-transition-harness/pull/6"
+    },
+    {
+      "date": "2026-11-25",
+      "title": "Local Storage read-only discovery completed",
+      "scope": "A bounded read-only window observed 3/3 Ready nodes, an unverified Local Storage catalog candidate, no matching subscription, and no unclaimed distinct disk. The host was safely stopped with all five retained volumes.",
+      "url": "https://github.com/jerpeter1/operator-transition-harness/pull/6"
+    },
+    {
+      "date": "2026-11-25",
+      "title": "Local Storage candidate packet prepared",
+      "scope": "An offline builder now binds the exact discovery report, Local Storage fixture, retained-host pins, phase-program bytes, execution plan, and unsigned approval message for LSTR-01. No live action.",
+      "url": "https://github.com/jerpeter1/operator-transition-harness/pull/6"
+    },
+    {
+      "date": "2026-11-24",
+      "title": "Team demo runs the real lifecycle sequencer",
+      "scope": "All seven offline lifecycle scenarios now execute in the credential-free demo: all-present, mixed, transition-fails, stop-fails, park, missing-probe, and witnessed-local. No live action.",
+      "url": "https://github.com/jerpeter1/operator-transition-harness/pull/6"
+    },
+    {
+      "date": "2026-11-24",
+      "title": "SR-IOV integrated sealed-transport path",
+      "scope": "SRIOV-01 now exercises signed approval, phase transport, workload/witness verification, case reporting, graceful stop, and independent cloud-stopped verification alongside VIRT-01 and LSTR-01.",
+      "url": "https://github.com/jerpeter1/operator-transition-harness/pull/6"
+    },
+    {
+      "date": "2026-11-24",
+      "title": "Local Storage proof tightened",
+      "scope": "LSTR-01 now requires complete LVMS/excluded inventories, per-node disk/path allocations, and post-transition write receipts bound to discovered node/path/disk with bounded ticks and SHA-256 digests. No live action.",
+      "url": "https://github.com/jerpeter1/operator-transition-harness/pull/6"
+    },
+    {
+      "date": "2026-11-24",
+      "title": "SR-IOV live-case contract",
+      "scope": "SRIOV-01 now uses ordered setup, start-probes, checkpoint, and assert-after evidence with bound PF/VF, peer, witnessed traffic, new-node VF, and drain-policy checks. No live action.",
+      "url": "https://github.com/jerpeter1/operator-transition-harness/pull/6"
+    },
+    {
+      "date": "2026-11-24",
+      "title": "Release-readiness decision packet",
+      "scope": "Offline evaluator consumes the exact discovery report and blocks Virtualization, Local Storage, and SR-IOV until catalog candidates, installed CSV/operand images, and operator-specific fixtures are verified.",
+      "url": "https://github.com/jerpeter1/operator-transition-harness/pull/6"
+    }
+  ],
+  "coverage": [
+    {
+      "operator": "GitOps",
+      "implementation": "Real read-only adapter implemented",
+      "offline_integration": "Present/absent integrated paths tested (synthetic)",
+      "live_observation": "Not run — absent in November 19 batch",
+      "observed_at": "2026-11-19",
+      "transition_qualification": "Earlier GitOps evidence is separate; full shared transition not qualified",
+      "evidence_completeness": "Paired evidence required when installed",
+      "next_gap": "Collect paired GitOps evidence in a new authorized window",
+      "url": "https://github.com/jerpeter1/operator-transition-harness/pull/6"
+    },
+    {
+      "operator": "LVMS",
+      "implementation": "Real read-only adapter implemented",
+      "offline_integration": "Present/absent integrated paths tested (synthetic)",
+      "live_observation": "Passed — continuity only, November 19",
+      "observed_at": "2026-11-19",
+      "transition_qualification": "Exploratory closure; reproducibility UNVERIFIABLE",
+      "evidence_completeness": "Window15–18 receipt bodies unavailable",
+      "next_gap": "Resolve qualification evidence/export requirements before another transition",
+      "url": "https://github.com/jerpeter1/operator-transition-harness/pull/6"
+    },
+    {
+      "operator": "Virtualization",
+      "implementation": "Real read-only adapter implemented",
+      "offline_integration": "Present/absent integrated paths tested (synthetic)",
+      "live_observation": "Discovery only — 3 nodes observed, 0 KVM-advertising, November 24",
+      "observed_at": "2026-11-24",
+      "transition_qualification": "Not run",
+      "evidence_completeness": "Catalog candidate Unverified; no matching subscription",
+      "next_gap": "Resolve candidate, installed CSV/operand images, KVM-advertising node, and accelerated-guest fixture",
+      "url": "https://github.com/jerpeter1/operator-transition-harness/pull/6"
+    },
+    {
+      "operator": "Local Storage",
+      "implementation": "Real read-only adapter, bound per-node write-proof live-case contract, and offline candidate-packet builder implemented",
+      "offline_integration": "Present/absent integrated paths tested (synthetic)",
+      "live_observation": "Discovery only — candidate Unverified, no subscription, no unclaimed disk, November 25",
+      "observed_at": "2026-11-25",
+      "transition_qualification": "Not run",
+      "evidence_completeness": "Catalog candidate Unverified; no matching subscription; no unclaimed distinct disk",
+      "next_gap": "Choose add-disk, repurpose-retained-volume, or defer; then bind candidate and fixture",
+      "url": "https://github.com/jerpeter1/operator-transition-harness/pull/6"
+    },
+    {
+      "operator": "SR-IOV",
+      "implementation": "Read-only adapter, live-case contract, and integrated sealed-transport path implemented",
+      "offline_integration": "Present/absent integrated paths tested (synthetic)",
+      "live_observation": "Discovery only — catalog candidate Unverified, November 24",
+      "observed_at": "2026-11-24",
+      "transition_qualification": "Blocked",
+      "evidence_completeness": "Catalog candidate Unverified; no VF/peer proof",
+      "next_gap": "Resolve candidate, installed CSV/operand images, and qualified VF/peer fixture",
+      "url": "https://github.com/jerpeter1/operator-transition-harness/pull/6"
+    }
+  ],
+  "runs": [
+    {
+      "id": "ocpedge-3187-local-storage-discovery-20261125-001",
+      "observed_at": "2026-11-25T17:13:01.636459Z",
+      "time_precision": "AWS stopped-state observation after read-only Local Storage discovery and graceful guest shutdown.",
+      "kind": "Bounded read-only Local Storage discovery and safe shutdown",
+      "result": "Blocked",
+      "scope": "Exact 5.1 nightly payload; 3/3 nodes Ready; Local Storage candidate Unverified; no matching subscription; no unclaimed distinct disk.",
+      "interventions": "Started the existing host/network/proxy/pool and three existing guests for read-only discovery, then gracefully stopped the three guests, stopped the proxy, and stopped the host. No operator installation or topology mutation.",
+      "evidence_completeness": "Private discovery report, host inventory, host/cloud stop receipts and remote evidence archive retained; digests independently verified.",
+      "limitations": "No Local Storage release, disk, PV/PVC fixture, or transition qualification.",
+      "url": "https://github.com/jerpeter1/operator-transition-harness/pull/6"
+    },
+    {
+      "id": "ocpedge-3187-discovery-20261124-001",
+      "observed_at": "2026-11-24T21:33:35.709189Z",
+      "time_precision": "AWS stopped-state observation after read-only discovery and graceful guest shutdown.",
+      "kind": "Bounded read-only discovery and safe shutdown",
+      "result": "Blocked",
+      "scope": "Exact 5.1 nightly payload; 3/3 nodes Ready; zero KVM-advertising nodes; Virtualization, Local Storage and SR-IOV candidates Unverified; no matching subscriptions.",
+      "interventions": "Started the existing host/network/proxy/pool and three existing guests for read-only discovery, then gracefully stopped the three guests, stopped the proxy, and stopped the host. No operator installation or topology mutation.",
+      "evidence_completeness": "Private report-bound raw receipts, host/cloud stop receipts and closure manifest retained; digests independently verified.",
+      "limitations": "Direct invocation of the reviewed discover() function completed on Python 3.9; the discovery CLI failure path remains unresolved. No transition qualification.",
+      "url": "https://github.com/jerpeter1/operator-transition-harness/pull/6"
+    },
+    {
+      "id": "shared-live-readonly-20261119",
+      "observed_at": "2026-11-19T18:07:25Z",
+      "time_precision": "Recorded snapshot capture time; evaluated later offline without runtime permission.",
+      "kind": "Recorded read-only snapshot, evaluated offline",
+      "result": "Blocked",
+      "scope": "LVMS continuity independently read twice: 10,554 files / 2,627,820 bytes. Three operators absent; SR-IOV blocked.",
+      "interventions": "Retained lab recovery and certificate renewal preceded the observation; no transition executed in this run.",
+      "evidence_completeness": "Historical independent local check recorded November 24, 15:00:31 UTC verified 12 original manifested file hashes. The demo does not recheck those private originals; only its sanitized re-export artifacts. Two original source aliases have an export gap.",
+      "limitations": "Does not qualify the topology transition or repair earlier missing Window15–18 receipts.",
+      "url": "https://github.com/jerpeter1/operator-transition-harness/pull/4"
+    },
+    {
+      "id": "lvms-exploratory-closure",
+      "observed_at": null,
+      "time_precision": "Exact final observation time unavailable with missing receipt bodies",
+      "kind": "Historical exploratory closure",
+      "result": "UNVERIFIABLE",
+      "scope": "Final Window15–18 qualification receipt bodies unavailable.",
+      "interventions": "Exploratory closure accepted separately from reproducible qualification.",
+      "evidence_completeness": "Missing required final receipt bodies",
+      "limitations": "Do not replace with the November 19 continuity read.",
+      "url": "https://github.com/jerpeter1/operator-transition-harness/pull/4"
+    }
+  ],
+  "demo": {
+    "url": "/demo/index.html",
+    "kind": "Recorded summary + SYNTHETIC executable demonstrations",
+    "source_revision": "069bd492192ee1de9188f5bf2e0dfbef36555e0cabf5a19f8a12cf550a9fffb4",
+    "last_evidence_date": "2026-11-19",
+    "command": "python3 lab/team_review_demo.py --output /tmp/team-review-demo-new",
+    "source_url": "https://github.com/jerpeter1/operator-transition-harness/pull/6"
+  },
+  "feedback": {
+    "url": "https://redhat.atlassian.net/browse/OCPEDGE-3270",
+    "audience": "Existing workspace Site audience unchanged. Invitation supplied in chat; Geri sends Slack. No assistant team message; actual distribution unobserved.",
+    "questions": [
+      "Acceptance: Which observable invariant or failure condition is missing before you would trust your operator’s topology-transition result?",
+      "Evidence: Can you distinguish a real transition pass, a read-only observation, a synthetic demonstration and missing evidence without asking the author?",
+      "Priority: Which one remaining operator/case should receive the next bounded live window, and why?"
+    ],
+    "fields": [
+      "case/run",
+      "question or observed issue",
+      "impact",
+      "proposed acceptance test",
+      "owner",
+      "disposition"
+    ],
+    "received": []
+  },
+  "history": [
+    {
+      "title": "Package-server network path narrowed",
+      "detail": "The remaining package-manifest blocker is the API-server-to-service path or a platform-level aggregated-API issue, not missing OLM replicas, endpoints, certificate, or network policy.",
+      "url": "https://github.com/jerpeter1/operator-transition-harness/pull/6"
+    },
+    {
+      "title": "Package-server recovery attempts failed safely",
+      "detail": "Two targeted OLM recovery attempts did not restore the package-manifest APIService. The retained host was safely stopped after each attempt.",
+      "url": "https://github.com/jerpeter1/operator-transition-harness/pull/6"
+    },
+    {
+      "title": "Package-server API blocker identified",
+      "detail": "The read-only OLM/API diagnostic explains the absent package manifests: the package-server APIService times out even though both packageserver replicas are Ready.",
+      "url": "https://github.com/jerpeter1/operator-transition-harness/pull/6"
+    },
+    {
+      "title": "Local Storage read-only discovery completed",
+      "detail": "The bounded window observed three Ready nodes but left Local Storage blocked: the catalog candidate is unverified, no subscription is installed, and the three 200 GiB volumes are retained for prior purposes rather than unclaimed.",
+      "url": "https://github.com/jerpeter1/operator-transition-harness/pull/6"
+    },
+    {
+      "title": "Local Storage candidate packet prepared",
+      "detail": "The offline LSTR-01 candidate packet binds exact discovery, fixture, host, phase-program, plan, and approval-message digests. It does not authorize or execute a transition.",
+      "url": "https://github.com/jerpeter1/operator-transition-harness/pull/6"
+    },
+    {
+      "title": "Team demo runs the real lifecycle sequencer",
+      "detail": "The credential-free demo now executes all seven offline lifecycle scenarios and links each lifecycle manifest. This is synthetic sequencer coverage, not runtime qualification.",
+      "url": "https://github.com/jerpeter1/operator-transition-harness/pull/6"
+    },
+    {
+      "title": "SR-IOV integrated sealed-transport path",
+      "detail": "SRIOV-01 now shares the sealed approval/transport/witness/reporting/stop path with VIRT-01 and LSTR-01; missing witness evidence remains Blocked.",
+      "url": "https://github.com/jerpeter1/operator-transition-harness/pull/6"
+    },
+    {
+      "title": "Local Storage proof tightened",
+      "detail": "LSTR-01 now rejects a bare verified_write boolean and requires post-transition write receipts bound to each discovered node, path, and disk.",
+      "url": "https://github.com/jerpeter1/operator-transition-harness/pull/6"
+    },
+    {
+      "title": "SR-IOV live-case contract",
+      "detail": "SRIOV-01 now requires witnessed traffic continuity, new-node VF allocation/traffic, and drain-policy evidence. Missing hardware remains Blocked.",
+      "url": "https://github.com/jerpeter1/operator-transition-harness/pull/6"
+    },
+    {
+      "title": "Release-readiness decision packet",
+      "detail": "The exact discovery report now yields a fail-closed Blocked decision for Virtualization, Local Storage, and SR-IOV with explicit next actions. No transition is authorized.",
+      "url": "https://github.com/jerpeter1/operator-transition-harness/pull/6"
+    },
+    {
+      "title": "Read-only discovery and safe closure",
+      "detail": "November 24 verified the exact payload and three-node readiness, found zero KVM advertisements and unverified candidates, and stopped the retained host safely. No transition pass.",
+      "url": "https://github.com/jerpeter1/operator-transition-harness/pull/6"
+    },
+    {
+      "title": "Launch tracking and follow-up scope",
+      "detail": "OCPEDGE-3267–3270 track preview and reviewer feedback. User owns distribution; review and access are not inferred.",
+      "url": "https://redhat.atlassian.net/browse/OCPEDGE-3270"
+    },
+    {
+      "title": "Repository retained private — no transfer",
+      "detail": "Owner declined repository transfer on November 24. Employee-wide source access is not implemented; the review hub and demo do not require cluster credentials. Site and source permissions are separate.",
+      "url": "https://github.com/jerpeter1/operator-transition-harness/pull/6"
+    },
+    {
+      "title": "Private stacked PR chain (not merged)",
+      "detail": "PR6 → PR5 → PR4. Repository access must be checked independently of Site access.",
+      "url": "https://github.com/jerpeter1/operator-transition-harness/pull/6"
+    }
+  ],
+  "publication_note": "Review revision 17 records the package-server network-path diagnostic. Prior recovery attempts, diagnostics, Local Storage discovery, candidate-packet, lifecycle, readiness, SR-IOV, replay and audience are unchanged."
+}

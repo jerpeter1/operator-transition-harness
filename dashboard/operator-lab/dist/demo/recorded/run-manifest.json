@@ -1,0 +1,90 @@
+{
+  "artifacts": {
+    "attempt": {
+      "path": "attempt.json",
+      "sha256": "6fe859f714a473d023748cbe94a6927591c9b98e5e21161805483c0196931a08"
+    },
+    "historical_verification": {
+      "path": "historical-verification.json",
+      "sha256": "59ffdb8f104e4c6a2bf7af3db8cca7bb90062484e4bba50331c1b89aee312699"
+    },
+    "junit": {
+      "path": "junit.xml",
+      "sha256": "410a5acd0ea967ccaab956bde4620deab375c0488fbb5db4443a35c0ba4453b3"
+    },
+    "provenance": {
+      "path": "provenance.json",
+      "sha256": "867129b5df3d257c129374beb6d4b8aadc1973ab05b40e221289b67efb73d30e"
+    },
+    "result": {
+      "path": "result.json",
+      "sha256": "be5d6a9a9c9534fdcb011f991a6494089761317ce6792800a9b80a81af40de44"
+    }
+  },
+  "attempt_digest": "37e3f4bfbeee75567b7920ee95ae0e79e58ab5f2c21c33eaa116a0d5ca117bc6",
+  "attempt_id": "shared-live-20261119-attempt-001",
+  "cases": [
+    {
+      "case_id": "GITOPS-01",
+      "cleanup_outcome": "Not attempted",
+      "diagnostics_outcome": "Not attempted",
+      "evidence_completeness": "Unknown",
+      "operator": "gitops",
+      "platform_condition": "Not checked",
+      "safe_stop_outcome": "Not attempted",
+      "verdict": "Not run"
+    },
+    {
+      "case_id": "LVMS-01",
+      "cleanup_outcome": "Not required",
+      "diagnostics_outcome": "Not required",
+      "evidence_completeness": "Complete",
+      "operator": "lvms",
+      "platform_condition": "Passed",
+      "safe_stop_outcome": "Not required",
+      "verdict": "Passed"
+    },
+    {
+      "case_id": "VIRT-01",
+      "cleanup_outcome": "Not attempted",
+      "diagnostics_outcome": "Not attempted",
+      "evidence_completeness": "Unknown",
+      "operator": "virtualization",
+      "platform_condition": "Not checked",
+      "safe_stop_outcome": "Not attempted",
+      "verdict": "Not run"
+    },
+    {
+      "case_id": "LSTR-01",
+      "cleanup_outcome": "Not attempted",
+      "diagnostics_outcome": "Not attempted",
+      "evidence_completeness": "Unknown",
+      "operator": "local_storage",
+      "platform_condition": "Not checked",
+      "safe_stop_outcome": "Not attempted",
+      "verdict": "Not run"
+    },
+    {
+      "case_id": "SRIOV-01",
+      "cleanup_outcome": "Not required",
+      "diagnostics_outcome": "Passed",
+      "evidence_completeness": "Unknown",
+      "operator": "sr_iov",
+      "platform_condition": "Not checked",
+      "safe_stop_outcome": "Not required",
+      "verdict": "Blocked"
+    }
+  ],
+  "controller_revision": "7dcf5699c49444921358794dd0781f62d5d8a431dc8d722e38136bb56f5db010",
+  "overall": "Blocked",
+  "result_sha256": "7883295793ea28c25fe65d799d960156ef6e68f6134a1a9296349dc6d4192891",
+  "schema": "operator-transition-run-manifest-v1",
+  "summary": {
+    "Blocked": 1,
+    "Failed": 0,
+    "Not run": 3,
+    "Passed": 1,
+    "cleanup_failed": 0,
+    "safe_stop_failed": 0
+  }
+}

@@ -218,6 +218,22 @@ class LiveCollectorRealEvidenceTests(unittest.TestCase):
             self.assertNotIn("virtualization", summary["records"])
             self.assertNotIn("local_storage", summary["records"])
 
+    def test_gitops_installed_single_snapshot_stays_absent_unhealthy(self):
+        # Installed GitOps (CRDs + Applications present) with only single snapshot
+        # must stay absent_unhealthy — no fabricated before/after or digest.
+        with tempfile.TemporaryDirectory() as d:
+            snap_path = Path(d) / "snap.json"
+            cont_path = Path(d) / "cont.json"
+            caps = _lvms_captures()
+            # Inject installed GitOps: CRDs succeed and one Application present
+            caps["applications.argoproj.io -A"] = {"exit_code": 0, "stdout": __import__("json").dumps({"items": [{"metadata": {"name": "app1"}, "spec": {"source": {"targetRevision": "main"}}, "status": {"sync": {"status": "Synced", "revision": "abc"}, "health": {"status": "Healthy"}}}]}), "stderr": ""}
+            caps["argocds.argoproj.io -A"] = {"exit_code": 0, "stdout": __import__("json").dumps({"items": [{"metadata": {"name": "argocd1"}}]}), "stderr": ""}
+            _write_live_snapshot(snap_path, caps, continuity_path=cont_path)
+            summary = collector.collect_from_live_snapshot(snap_path, cont_path)
+            self.assertEqual(summary["presence"]["gitops"]["status"], "absent_unhealthy")
+            self.assertNotIn("gitops", summary["records"])
+            self.assertIn("paired before/after", summary["presence"]["gitops"]["reason"])
+
     def test_sriov_absent_maps_to_blocked(self):
         with tempfile.TemporaryDirectory() as d:
             snap_path = Path(d) / "snap.json"

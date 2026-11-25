@@ -1,0 +1,31 @@
+{
+  "synthetic": true,
+  "observed_utc": "2026-11-05T14:33:39.285039+00:00",
+  "platform": {
+    "version": "synthetic-platform-version",
+    "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "sno_snapshot_prerequisites": "synthetic passed; includes Ready heartbeat",
+    "transition_cases": "all 15 Not run"
+  },
+  "compatibility": {
+    "status": "Synthetic historical binding; no product support or outage SLA claim"
+  },
+  "fixture": {
+    "http_observation": {
+      "samples": 600,
+      "successful_samples": 600,
+      "failed_samples": 0,
+      "missed_schedule_slots": 0,
+      "observation_complete": true,
+      "started_utc": "2026-11-05T14:23:24.398592+00:00",
+      "finished_utc": "2026-11-05T14:33:24.399664+00:00",
+      "duration_seconds": 600,
+      "interval_seconds": 1,
+      "timeout_seconds": 5,
+      "acceptance": "pass",
+      "tls_verification": true,
+      "expected_body_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "scope": "Synthetic sampled HTTP protocol fixture; no recovery SLA or transition verdict."
+    }
+  }
+}

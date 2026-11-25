@@ -1,0 +1,132 @@
+{
+  "attempt_digest": "37e3f4bfbeee75567b7920ee95ae0e79e58ab5f2c21c33eaa116a0d5ca117bc6",
+  "attempt_id": "shared-live-20261119-attempt-001",
+  "cases": [
+    {
+      "assertions": [],
+      "case_id": "GITOPS-01",
+      "cleanup_outcome": "Not attempted",
+      "diagnostics_outcome": "Not attempted",
+      "evidence_completeness": "Unknown",
+      "operator": "gitops",
+      "platform_condition": "Not checked",
+      "reason": "operator adapter is incomplete",
+      "safe_stop_outcome": "Not attempted",
+      "verdict": "Not run"
+    },
+    {
+      "assertions": [
+        {
+          "id": "volume_identity",
+          "outcome": "Passed",
+          "scope": "workload"
+        },
+        {
+          "id": "volume_data_integrity",
+          "outcome": "Passed",
+          "scope": "workload"
+        },
+        {
+          "id": "volume_node_affinity",
+          "outcome": "Passed",
+          "scope": "workload"
+        },
+        {
+          "id": "new_node_discovery",
+          "outcome": "Passed",
+          "scope": "platform"
+        },
+        {
+          "id": "disk_ownership_disjoint",
+          "outcome": "Passed",
+          "scope": "platform"
+        },
+        {
+          "id": "controlled_restart_comparison",
+          "outcome": "Passed",
+          "scope": "workload"
+        }
+      ],
+      "case_id": "LVMS-01",
+      "cleanup_outcome": "Not required",
+      "diagnostics_outcome": "Not required",
+      "evidence_completeness": "Complete",
+      "operator": "lvms",
+      "platform_condition": "Passed",
+      "safe_stop_outcome": "Not required",
+      "verdict": "Passed"
+    },
+    {
+      "assertions": [],
+      "case_id": "VIRT-01",
+      "cleanup_outcome": "Not attempted",
+      "diagnostics_outcome": "Not attempted",
+      "evidence_completeness": "Unknown",
+      "operator": "virtualization",
+      "platform_condition": "Not checked",
+      "reason": "operator adapter is incomplete",
+      "safe_stop_outcome": "Not attempted",
+      "verdict": "Not run"
+    },
+    {
+      "assertions": [],
+      "case_id": "LSTR-01",
+      "cleanup_outcome": "Not attempted",
+      "diagnostics_outcome": "Not attempted",
+      "evidence_completeness": "Unknown",
+      "operator": "local_storage",
+      "platform_condition": "Not checked",
+      "reason": "operator adapter is incomplete",
+      "safe_stop_outcome": "Not attempted",
+      "verdict": "Not run"
+    },
+    {
+      "assertions": [
+        {
+          "id": "hardware_availability",
+          "outcome": "Unknown",
+          "scope": "platform"
+        },
+        {
+          "id": "existing_vf_traffic_continuity",
+          "outcome": "Unknown",
+          "scope": "workload"
+        },
+        {
+          "id": "new_node_vf_allocation",
+          "outcome": "Unknown",
+          "scope": "workload"
+        },
+        {
+          "id": "new_node_vf_traffic",
+          "outcome": "Unknown",
+          "scope": "workload"
+        },
+        {
+          "id": "drain_policy_change",
+          "outcome": "Unknown",
+          "scope": "platform"
+        }
+      ],
+      "case_id": "SRIOV-01",
+      "cleanup_outcome": "Not required",
+      "diagnostics_outcome": "Passed",
+      "evidence_completeness": "Unknown",
+      "operator": "sr_iov",
+      "platform_condition": "Not checked",
+      "safe_stop_outcome": "Not required",
+      "verdict": "Blocked"
+    }
+  ],
+  "controller_revision": "7dcf5699c49444921358794dd0781f62d5d8a431dc8d722e38136bb56f5db010",
+  "overall": "Blocked",
+  "schema": "operator-transition-result-v1",
+  "summary": {
+    "Blocked": 1,
+    "Failed": 0,
+    "Not run": 3,
+    "Passed": 1,
+    "cleanup_failed": 0,
+    "safe_stop_failed": 0
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "hco": {
+    "desired_replicas": 3,
+    "expected_pdb_max_unavailable": 1,
+    "observed_pdb_max_unavailable": 1,
+    "placement_topology_key": "kubernetes.io/hostname",
+    "ready_placement_values": [
+      "fixture-0",
+      "fixture-1",
+      "fixture-2"
+    ],
+    "ready_replicas": 3,
+    "roles": [
+      {
+        "name": "api",
+        "ready": true
+      },
+      {
+        "name": "controller",
+        "ready": true
+      },
+      {
+        "name": "web",
+        "ready": true
+      }
+    ]
+  },
+  "schema": "virtualization-readonly-observation-v1",
+  "vm": {
+    "data_after_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "data_before_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "expected_restart_count": 0,
+    "expected_uid": "fixture-vm-uid",
+    "heartbeat_age_seconds": 10,
+    "heartbeat_max_age_seconds": 60,
+    "observed_restart_count": 1,
+    "observed_uid": "fixture-vm-uid"
+  }
+}

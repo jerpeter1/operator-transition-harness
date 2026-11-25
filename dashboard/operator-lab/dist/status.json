@@ -1,0 +1,21 @@
+{
+  "schema_version": 2,
+  "revision": "team-review-bootstrap-v1",
+  "generated_at": "2026-11-24T14:58:16.114023+00:00",
+  "mode": "review-hub",
+  "host": {
+    "state": "stopped",
+    "observed_at": "2026-11-24T14:58:13.639899+00:00",
+    "checks": "Host stopped; runtime health checks do not apply."
+  },
+  "jira": {
+    "observed_at": "2026-11-24T14:46:38.547222+00:00"
+  },
+  "tasks": [],
+  "operators": [],
+  "transitions": {
+    "total": 15,
+    "completed": 0
+  },
+  "note": "Legacy transition denominator retained for compatibility only; review hub does not derive a completion percentage."
+}

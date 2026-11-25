@@ -1,0 +1,61 @@
+{
+  "assert_after": {
+    "boot_id": "fixture-boot-1",
+    "hco": {
+      "observed_pdb": 1,
+      "ready_placements": [
+        "fixture-0",
+        "fixture-1",
+        "fixture-2"
+      ],
+      "ready_replicas": 3,
+      "roles": {
+        "api": true,
+        "controller": true,
+        "web": true
+      }
+    },
+    "heartbeat_age": 10,
+    "probe": {
+      "first_sequence": 1,
+      "last_sequence": 20,
+      "missing": 0,
+      "prefix_end": 10,
+      "prefix_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "probe_uid": "virtualization-probe"
+    },
+    "restart_count": 2,
+    "vm_uid": "fixture-vm-uid"
+  },
+  "checkpoint": {
+    "boot_id": "fixture-boot-1",
+    "probe": {
+      "first_sequence": 1,
+      "last_sequence": 10,
+      "missing": 0,
+      "prefix_end": 10,
+      "prefix_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "probe_uid": "virtualization-probe"
+    },
+    "restart_count": 2,
+    "vm_uid": "fixture-vm-uid"
+  },
+  "setup": {
+    "expected_pdb": 1,
+    "expected_replicas": 3,
+    "expected_restarts": 0,
+    "heartbeat_limit": 60,
+    "required_roles": [
+      "api",
+      "controller",
+      "web"
+    ],
+    "topology_key": "kubernetes.io/hostname",
+    "workload_uid": "fixture-vm-uid"
+  },
+  "start_probes": {
+    "first_sequence": 1,
+    "probe_uid": "virtualization-probe",
+    "workload_uid": "fixture-vm-uid"
+  }
+}

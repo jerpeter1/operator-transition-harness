@@ -1,0 +1,37 @@
+name: Team review dashboard contract
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  dashboard:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: dashboard/operator-lab
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Build the exact reviewed Worker
+        run: python3 scripts/build-worker.py
+      - name: Python collector and evidence contracts
+        run: python3 -m unittest discover -s tests -p 'test_*.py' -q
+      - name: Source, browser renderer and packaged Worker regressions
+        run: node --test tests/worker.test.mjs tests/refresh.test.cjs tests/built-worker.test.mjs tests/transition-replay.test.cjs
+      - name: Verify hosted demo matches current executable source byte for byte
+        run: |
+          python3 ../../lab/team_review_demo.py --output "$RUNNER_TEMP/team-review-source-demo"
+          diff -r "$RUNNER_TEMP/team-review-source-demo" dist/demo
+      - name: Verify sanitized transition replay contract
+        run: python3 -m unittest discover -s ../../lab -p test_operator_transition_replay.py -q

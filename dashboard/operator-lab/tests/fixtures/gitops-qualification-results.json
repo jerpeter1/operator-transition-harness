@@ -1,0 +1,210 @@
+{
+  "synthetic": true,
+  "status": "Existing HA fixture qualified and separate GitOps drift/HA behavior observed; full original GITOPS-01 remains incomplete",
+  "recorded_utc": "2026-11-11T22:27:16.290229+00:00",
+  "goal_complete": false,
+  "qualification": {
+    "snapshot_finished_utc": "2026-11-11T22:08:46Z",
+    "payload_digest": "sha256:7ff38a397758086946e04ec5805dfe1f975bb005bb5853aeed50821fca5a6f1c",
+    "version": "5.1.0-0.nightly-2026-11-04-060553",
+    "retained_cluster_and_node_identities_verified": true,
+    "ready_schedulable_pressure_free_controlplanes": 3,
+    "healthy_operators_completed_release": true,
+    "master_pool": {
+      "machineCount": 3,
+      "readyMachineCount": 3,
+      "updatedMachineCount": 3,
+      "unavailableMachineCount": 0,
+      "degradedMachineCount": 0
+    },
+    "topology_spec_and_status": "HighlyAvailable / HighlyAvailable",
+    "etcd": {
+      "observed_utc": "2026-11-11T22:10:18.767066+00:00",
+      "voters": 3,
+      "learners": 0,
+      "healthy_endpoints": 3
+    },
+    "api_backend_paths_verified": 3,
+    "ingress_backend_paths_verified": 2,
+    "known_route_dns_verified_from_all_guests": true
+  },
+  "qualification_http": {
+    "started_utc": "2026-11-11T21:03:29.795936+00:00",
+    "finished_utc": "2026-11-11T22:17:06.446921+00:00",
+    "samples": 4397,
+    "successful_samples": 4363,
+    "failed_samples": 34,
+    "missed_schedule_slots": 20,
+    "planned_window_complete": false,
+    "intentional_stop_after_test_completion": true,
+    "availability": "Not graded"
+  },
+  "GITOPS-01": {
+    "status": "Full original case not established",
+    "topology_segment": "Executed with assisted corrections; original 1800-second convergence deadline failed",
+    "confirmed_utc": "2026-11-11T21:08:05.166080+00:00",
+    "original_deadline_utc": "2026-11-11T21:38:05.166080+00:00",
+    "verified_stable_utc": "2026-11-11T22:01:14.166672+00:00",
+    "verification_elapsed_seconds": 3189.000592,
+    "within_original_1800_second_limit": false,
+    "infrastructure_completion_condition": {
+      "status": "Unknown",
+      "reason": "TransitionStatusUnknown"
+    },
+    "missing_scope": "No continuous fresh one-node baseline through original assisted node enrollment; a topology-segment result does not replace that test",
+    "http": {
+      "planned_duration_seconds": 2400,
+      "planned_window_complete": true,
+      "sample_coverage": "Incomplete;11missedslotsunknownavailability",
+      "availability": "Not graded",
+      "samples": 2389,
+      "successful_samples": 2357,
+      "failed_samples": 32,
+      "missed_schedule_slots": 11,
+      "response_content_mismatches": 0,
+      "failure_reasons": [
+        {
+          "http_status": null,
+          "error": "request_failed",
+          "count": 3
+        },
+        {
+          "http_status": 503,
+          "error": "unexpected_status",
+          "count": 29
+        }
+      ]
+    }
+  },
+  "GITOPS-02": {
+    "status": "Observed",
+    "outcome": "AutomatedDriftRestored",
+    "deadline_verdict": "Not graded",
+    "availability_verdict": "Not evaluated",
+    "restoration_elapsed_seconds": 9.607726,
+    "drift_observed_utc": "2026-11-11T22:01:20.736558Z",
+    "restored_utc": "2026-11-11T22:01:30.344284Z",
+    "http_case_interval": {
+      "case_evidence_status": "Observed",
+      "availability_verdict": "Not graded",
+      "overall_gitops_01_verdict": "Not established",
+      "coverage": "Complete scheduled sampling",
+      "case_interval": {
+        "start_utc": "2026-11-11T22:01:20.596133Z",
+        "end_utc": "2026-11-11T22:01:30.480618Z",
+        "duration_seconds": 9.884485
+      },
+      "probe_span": {
+        "started_utc": "2026-11-11T21:03:29.795936+00:00",
+        "finished_utc": "2026-11-11T22:17:06.446921+00:00",
+        "requested_duration_seconds": 10800.0,
+        "spans_entire_case_interval": true,
+        "interrupted": true,
+        "observation_complete": false,
+        "requested_window_complete": false
+      },
+      "sampling": {
+        "interval_seconds": 1,
+        "timeout_seconds": 5,
+        "expected_http_status": 200,
+        "expected_slots_in_case_interval": 10,
+        "slots_with_request_started_in_interval": 10,
+        "requests_starting_in_case_interval": 10,
+        "missing_scheduled_slots": 0,
+        "missing_slots_outside_observed_probe_span": 0,
+        "missing_slots_inside_observed_probe_span": 0
+      },
+      "case_requests": {
+        "failed_requests": 0,
+        "content_mismatches": 0,
+        "failure_sample_windows": []
+      },
+      "source_probe_totals": {
+        "samples": 4397,
+        "failed_requests": 34,
+        "content_mismatches": 0,
+        "successful_requests": 4363,
+        "reported_missed_schedule_slots": 20,
+        "requested_window_complete": false
+      },
+      "case": "GITOPS-02"
+    }
+  },
+  "GITOPS-03": {
+    "case": "GITOPS-03",
+    "status": "Observed expected HA behavior",
+    "failures": [],
+    "availability_verdict": "Not graded",
+    "elapsed_seconds": 295.519995,
+    "patch_started_utc": "2026-11-11T22:03:40.480005+00:00",
+    "redis_ready_replicas": 3,
+    "redis_distinct_ready_hosts": 3,
+    "haproxy_ready_replicas": 3,
+    "required_hostname_anti_affinity_verified": true,
+    "service_endpoint_ownership_verified": true,
+    "only_ha_enabled_changed": true,
+    "pinned_application_synced_healthy_after_change": true,
+    "operator_version": "1.22.3",
+    "compatibility": "Previously approved exploratory OpenShift 5.1 nightly; declaredsupport remainsunestablished",
+    "http_case_interval": {
+      "case_evidence_status": "Observed expected HA behavior",
+      "availability_verdict": "Not graded",
+      "overall_gitops_01_verdict": "Not established",
+      "coverage": "Complete scheduled sampling",
+      "case_interval": {
+        "start_utc": "2026-11-11T22:03:40.480005Z",
+        "end_utc": "2026-11-11T22:08:36Z",
+        "duration_seconds": 295.519995
+      },
+      "probe_span": {
+        "started_utc": "2026-11-11T21:03:29.795936+00:00",
+        "finished_utc": "2026-11-11T22:17:06.446921+00:00",
+        "requested_duration_seconds": 10800.0,
+        "spans_entire_case_interval": true,
+        "interrupted": true,
+        "observation_complete": false,
+        "requested_window_complete": false
+      },
+      "sampling": {
+        "interval_seconds": 1,
+        "timeout_seconds": 5,
+        "expected_http_status": 200,
+        "expected_slots_in_case_interval": 296,
+        "slots_with_request_started_in_interval": 296,
+        "requests_starting_in_case_interval": 296,
+        "missing_scheduled_slots": 0,
+        "missing_slots_outside_observed_probe_span": 0,
+        "missing_slots_inside_observed_probe_span": 0
+      },
+      "case_requests": {
+        "failed_requests": 0,
+        "content_mismatches": 0,
+        "failure_sample_windows": []
+      },
+      "source_probe_totals": {
+        "samples": 4397,
+        "failed_requests": 34,
+        "content_mismatches": 0,
+        "successful_requests": 4363,
+        "reported_missed_schedule_slots": 20,
+        "requested_window_complete": false
+      },
+      "case": "GITOPS-03"
+    }
+  },
+  "compute_final_state": {
+    "host_state": "stopped",
+    "guests": "all3 clean shutdown",
+    "forced_shutdown": false,
+    "autostop": "preserved",
+    "observed_utc": "2026-11-11T22:20:24.274205+00:00"
+  },
+  "remaining": [
+    "Execute fulloriginalGITOPS01 on an isolatedfreshSNO fixture with continuousobservations before nodeaddition",
+    "Keepcurrentcluster/domains/disks/networkofflineandretained whilefreshfixtureusesdistinctidentity/subnet/paths on same smallerhost",
+    "RoutineJirasynchronization pending",
+    "Permanentinternalfirewallrules await explicit userauthorization; onlytemporary5400s rules were used"
+  ],
+  "source_pr": "https://github.com/synthetic-invalid/operator-transition-harness/pull/1",
+  "source_delivery": "Private draft; unmerged; no source ZIP uploads"
+}

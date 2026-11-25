@@ -1,0 +1,115 @@
+{
+  "presence": {
+    "gitops": {
+      "reason": "synthetic present for wiring demo",
+      "status": "present"
+    },
+    "local_storage": {
+      "reason": "synthetic present for wiring demo",
+      "status": "present"
+    },
+    "lvms": {
+      "reason": "synthetic present for wiring demo",
+      "status": "present"
+    },
+    "sr_iov": {
+      "reason": "SYNTHETIC present hardware/traffic fixture; not observed hardware",
+      "status": "present"
+    },
+    "virtualization": {
+      "reason": "synthetic present for wiring demo",
+      "status": "present"
+    }
+  },
+  "records": {
+    "gitops": {
+      "expected_revision": "v1.2.3",
+      "observed_revision": "v1.2.3",
+      "observed_revision_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "platform_available": true,
+      "platform_revision_matches": true,
+      "schema": "gitops-readonly-observation-v1",
+      "workload_after_health": "Healthy",
+      "workload_after_sync": "Synced",
+      "workload_before_health": "Healthy",
+      "workload_before_sync": "Synced"
+    },
+    "local_storage": {
+      "controlled_restart_comparison_recorded": true,
+      "data_after_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "data_before_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "expected_node_affinity": "master-1",
+      "expected_pv_uid": "local-pv-demo",
+      "expected_pvc_uid": "local-pvc-demo",
+      "new_node_discovered": true,
+      "new_node_disk_disjoint_from_existing": true,
+      "observed_node_affinity": "master-1",
+      "observed_pv_uid": "local-pv-demo",
+      "observed_pvc_uid": "local-pvc-demo",
+      "schema": "storage-readonly-observation-v1"
+    },
+    "lvms_storage": {
+      "controlled_restart_comparison_recorded": true,
+      "data_after_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "data_before_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "expected_node_affinity": "master-0",
+      "expected_pv_uid": "lvms-pv-demo",
+      "expected_pvc_uid": "lvms-pvc-demo",
+      "new_node_discovered": true,
+      "new_node_disk_disjoint_from_existing": true,
+      "observed_node_affinity": "master-0",
+      "observed_pv_uid": "lvms-pv-demo",
+      "observed_pvc_uid": "lvms-pvc-demo",
+      "schema": "storage-readonly-observation-v1"
+    },
+    "sr_iov": {
+      "existing_vf_traffic_continuous": true,
+      "expected_drain_policy": "none",
+      "hardware_present": true,
+      "new_node_vf_allocated": true,
+      "new_node_vf_traffic_observed": true,
+      "observed_drain_policy": "none",
+      "schema": "sr-iov-readonly-observation-v1"
+    },
+    "virtualization": {
+      "hco": {
+        "desired_replicas": 3,
+        "expected_pdb_max_unavailable": 1,
+        "observed_pdb_max_unavailable": 1,
+        "placement_topology_key": "kubernetes.io/hostname",
+        "ready_placement_values": [
+          "master-0",
+          "master-1",
+          "master-2"
+        ],
+        "ready_replicas": 3,
+        "roles": [
+          {
+            "name": "api",
+            "ready": true
+          },
+          {
+            "name": "controller",
+            "ready": true
+          },
+          {
+            "name": "web",
+            "ready": true
+          }
+        ]
+      },
+      "schema": "virtualization-readonly-observation-v1",
+      "vm": {
+        "data_after_sha256": "3d4f8a32c1a9d0b1d3f48b39b01f3bb8f2ee2a2ebd1bf9c9a5b8e3c0ec0a4c6f",
+        "data_before_sha256": "3d4f8a32c1a9d0b1d3f48b39b01f3bb8f2ee2a2ebd1bf9c9a5b8e3c0ec0a4c6f",
+        "expected_restart_count": 1,
+        "expected_uid": "demo-virt-uid",
+        "heartbeat_age_seconds": 10,
+        "heartbeat_max_age_seconds": 600,
+        "observed_restart_count": 1,
+        "observed_uid": "demo-virt-uid"
+      }
+    }
+  },
+  "schema": "shared-operator-live-collection-v1"
+}

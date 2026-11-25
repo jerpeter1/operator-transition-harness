@@ -1,0 +1,6 @@
+{
+  "attempt_id": "synthetic-3187-lifecycle-missing-probe-attempt-001",
+  "disposition": "stop",
+  "kind": "Synthetic only",
+  "target": "synthetic-fixtures"
+}

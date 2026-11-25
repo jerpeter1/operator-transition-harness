@@ -1,0 +1,18 @@
+{
+  "attempt_id": "synthetic-3187-lifecycle-park-attempt-001",
+  "backend_sha256": "9e3f625123025ddbef16aab3eaa23872eaa178fd8f0b89cae2e71e14e34e0af3",
+  "cases": [
+    "GITOPS-01",
+    "LVMS-01",
+    "VIRT-01",
+    "LSTR-01",
+    "SRIOV-01"
+  ],
+  "disposition": "park",
+  "inputs_sha256": "474010e8781109c8d330d334c926a87b9a6860450ad558c1923233e16b79b425",
+  "mode": "offline",
+  "operation_seconds": 15,
+  "safety_reserve_seconds": 30,
+  "target": "synthetic-fixtures",
+  "window_seconds": 120
+}

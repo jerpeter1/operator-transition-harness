@@ -1,0 +1,103 @@
+{
+  "artifacts": {
+    "execution-plan.json": "b250c08b016894a19cbbb3ee5f3719e35f4c79e8ab0869859530c08167d9e0c0",
+    "inputs/gitops_pass.json": "fd651331fe782feaf3e665ec832a5eb15ce10e83713f05dc5e5a8da3fa5c55c0",
+    "inputs/lifecycle.py": "9e3f625123025ddbef16aab3eaa23872eaa178fd8f0b89cae2e71e14e34e0af3",
+    "inputs/local_storage-phases.json": "0d152188c785ac3d40ef4caf3a2a5ef84e82c1c20f3399298c815499741850ce",
+    "inputs/lvms_pass.json": "7c13127dae7244b50353cd9462b060ccccea3266d08f3de08946d556cfa7f8b8",
+    "inputs/operator_lifecycle_evidence.py": "4b2c405069cde7db8c00af4f0959661137dea9b55ce009c9346170ea27ae7fee",
+    "inputs/phases.py": "d27c9d3928cf7958af65123a882f1e0dec7dc746ad91f5baf17091b12003f15d",
+    "inputs/sr-iov-preflight.json": "12b888a67c1efa78e37224e096cfe1d65cf09db875984f9f626fad7cbe8b8095",
+    "inputs/sr_iov_pass.json": "3077cf710f8ca2d37eb997c36f4a34cd8825b80115d7608b9fc691b2515b5f7e",
+    "inputs/virtualization-phases.json": "b4284cee33d30758755277a16ff5379197710caccf429b079607034b2c977f18",
+    "local_storage-assert_after.json": "833dfbe5b9384d323ac28a02e8914cb9b480307a00ecffa7f7dcab2d15a2e466",
+    "local_storage-checkpoint.json": "83598be41defaee12af59cf35bff5fb8cf38de4808b42d469c9002ed28b3e34b",
+    "local_storage-restart_compare.json": "486b370d6a31c28a7b33a136e6e8c83636170525d7f028549ea2bbcecb8d3161",
+    "local_storage-setup.json": "94688fd37338b5218e52caaedb99994a8ec973adb4c456f308a99a43667701d8",
+    "local_storage-start_probes.json": "1209e0be250f3b22101f35addd238dd82051c8289b4868df48a48fc5591bf9ca",
+    "observations/attempt.json": "5ed70354d39fc6ee75972895357f74619401729fa08a53882a7c05462ef50c77",
+    "observations/controller.py": "7dcf5699c49444921358794dd0781f62d5d8a431dc8d722e38136bb56f5db010",
+    "observations/gitops.json": "fd651331fe782feaf3e665ec832a5eb15ce10e83713f05dc5e5a8da3fa5c55c0",
+    "observations/gitops_absent_source.py": "9c0145ef7a8076ed32c028a0b56db5fbadf8636b9ae4a0e357d35e505863fe61",
+    "observations/gitops_adapter.py": "8c2b856bc6e5f67fdf7a4bcbbd8b53ba8a0ecfdcee447f63c89c56ff110f098c",
+    "observations/junit.xml": "7a58a9e47cc20804d6b7c87e05c6ae6ef052cc2e1db1fc2c44b7bbd7d23362aa",
+    "observations/live-collected-summary.json": "89b0509f804413c8cca89b65969ce69b97772a1747cd17864d5fc9a140343f22",
+    "observations/local-storage.json": "02c0fce1bf5982dd1fcc4c744cd4f6fd80e05d7b202c5c1e3830b5e92afec6a6",
+    "observations/lvms-storage.json": "7c13127dae7244b50353cd9462b060ccccea3266d08f3de08946d556cfa7f8b8",
+    "observations/lvms_storage_adapter.py": "7f39d9a99d1e0e93a504ca15bccb47b896fa26199aed4ac67f0d483c50270d65",
+    "observations/result.json": "8b5e35ca909bfabb1c7f9c6ab7df2e2c9b1a6f54ae10f48ee66144a44a34039d",
+    "observations/run-manifest.json": "8058994a7551b0209c207cdfa90a29c086ba362aaf5d38be837f43f46e3c9eeb",
+    "observations/sr-iov.json": "3077cf710f8ca2d37eb997c36f4a34cd8825b80115d7608b9fc691b2515b5f7e",
+    "observations/sr_iov_adapter.py": "1c1171c295a457c01ccdec0f4230801367125ea6b8be4045e72fb5de3b7f4a73",
+    "observations/virtualization.json": "08ed00141974a6a75e6b5baac60a42feb54375f6553b47dd03371147dbe7daee",
+    "observations/virtualization_adapter.py": "252b354f5e5c7379e83b6a45b7ceddebbfb6a4eea4d4e7470dc63ff8764883f8",
+    "pre-stop-evidence.json": "136da086b1449e6a201cea9fe1b8d59fca477863f692777e8f5d1b169376ad81",
+    "safety-receipt.json": "3d0762e4c880499a84065469f8b582b52fc0e6ef42a7819f9e1c1ed7c46a4c77",
+    "sr-iov-preflight.json": "3c961fb84a959a37161930e92bb11e163a7718967a6e9940bb94b1de36ac96bb",
+    "virtualization-assert_after.json": "2c12b9941534be451a61f89f5819d8c8b47aeee2c1f3f5d5bf18f49380e6ad9e",
+    "virtualization-checkpoint.json": "2cda07ebf202fc55b00f2f5f01408efaa2386991857c9d1b8386012494216e1e",
+    "virtualization-setup.json": "25feb9e5bb03859ec06fdb2ec1d375ed29992008b40873fadaff5c1c8ee40191",
+    "virtualization-start_probes.json": "1f21e37b696eafa56969fe5d5de1ca145c98503e71d1463f62413291a90c3797"
+  },
+  "attempt_id": "synthetic-3187-lifecycle-all-present-attempt-001",
+  "cleanup_outcome": "Passed",
+  "errors": {},
+  "events": [
+    {
+      "outcome": "Passed",
+      "phase": "authorize_offline"
+    },
+    {
+      "outcome": "Passed",
+      "phase": "setup"
+    },
+    {
+      "outcome": "Passed",
+      "phase": "start_probes"
+    },
+    {
+      "outcome": "Passed",
+      "phase": "checkpoint"
+    },
+    {
+      "outcome": "Passed",
+      "phase": "transition"
+    },
+    {
+      "outcome": "Passed",
+      "phase": "assert_after"
+    },
+    {
+      "outcome": "Passed",
+      "phase": "export_evidence"
+    },
+    {
+      "outcome": "Passed",
+      "phase": "safe_stop"
+    },
+    {
+      "outcome": "Passed",
+      "phase": "cleanup"
+    }
+  ],
+  "evidence": {
+    "manifest_sha256": "136da086b1449e6a201cea9fe1b8d59fca477863f692777e8f5d1b169376ad81"
+  },
+  "evidence_kind": "Synthetic only",
+  "evidence_outcome": "Passed",
+  "observation_export": "Exported",
+  "observation_verdict": "Passed",
+  "operation_verdict": "Passed",
+  "overall": "Passed",
+  "plan_sha256": "8706310481e58fefdb34cdf8032554652572b274eff1473717fcd8d58adc19b2",
+  "runtime_allowed": false,
+  "safety": {
+    "attempt_id": "synthetic-3187-lifecycle-all-present-attempt-001",
+    "disposition": "stop",
+    "receipt_sha256": "3d0762e4c880499a84065469f8b582b52fc0e6ef42a7819f9e1c1ed7c46a4c77",
+    "target": "synthetic-fixtures"
+  },
+  "safety_outcome": "Passed",
+  "scenario": "all-present",
+  "schema": "synthetic-shared-operator-lifecycle-v1"
+}

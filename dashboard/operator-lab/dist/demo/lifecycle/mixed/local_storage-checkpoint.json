@@ -1,0 +1,22 @@
+{
+  "attempt_id": "synthetic-3187-lifecycle-mixed-attempt-001",
+  "body": {
+    "disk_id": "fixture-lso-a",
+    "node": "fixture-0",
+    "path": "/fixture/volume-a",
+    "probe": {
+      "first_sequence": 1,
+      "last_sequence": 10,
+      "missing": 0,
+      "prefix_end": 10,
+      "prefix_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "probe_uid": "local_storage-probe"
+    },
+    "pv_uid": "fixture-lso-pv",
+    "pvc_uid": "fixture-lso-pvc"
+  },
+  "case_id": "LSTR-01",
+  "phase": "checkpoint",
+  "sample_tick": 30,
+  "target": "synthetic-fixtures"
+}

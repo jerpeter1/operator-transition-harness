@@ -1,0 +1,71 @@
+{
+  "cases": {
+    "01": {
+      "proof": {
+        "disk_identity": true,
+        "full_natural_10800": true,
+        "full_ro_archive": true,
+        "ha": true,
+        "same_volume": true
+      },
+      "status": "Observed"
+    },
+    "02": {
+      "proof": {
+        "added_node_1_probe": true,
+        "added_node_2_probe": true,
+        "unique_volume_handles": true
+      },
+      "status": "Observed"
+    },
+    "03": {
+      "proof": {
+        "cleanup_restored": true,
+        "missing_path_failure": true,
+        "no_unintended_disk": true
+      },
+      "status": "Observed"
+    }
+  },
+  "ha_health": {
+    "expected_nodes": 3,
+    "expected_voters": 3,
+    "healthy_voters": 3,
+    "ready_nodes": 3
+  },
+  "io_observation": {
+    "failed_samples": 276,
+    "full_ro_archive": true,
+    "missed_slots": 0,
+    "natural_completion": true,
+    "observed_seconds": 10800,
+    "requested_seconds": 10800,
+    "samples": 10800,
+    "successful_samples": 10524
+  },
+  "next": "Resolve missing final receipt bodies or explicitly scope a new qualification; November 19 continuity cannot replace them.",
+  "observed_at": "2026-11-18T15:29:24.009562+00:00",
+  "operator_goal_complete": true,
+  "resource_coverage": {
+    "coverage": "Partial",
+    "gap_seconds": 5409.407,
+    "note": "The user explicitly accepted the disclosed 5,409.407-second leading gap. No separate study is required.",
+    "user_gap_accepted": true
+  },
+  "run": "lvms-full-20261116-policy1",
+  "schema": "lvms-dashboard-v1",
+  "source_pr": "https://github.com/jerpeter1/operator-transition-harness/pull/4",
+  "stage": "Historical exploratory closure; qualification reproducibility UNVERIFIABLE.",
+  "timing_verdict": "Not graded",
+  "evidence_completeness": {
+    "disposition": "Exploratory closure",
+    "qualification_reproducibility": "UNVERIFIABLE",
+    "missing_receipt_bodies": [
+      "Window15",
+      "Window16",
+      "Window17",
+      "Window18"
+    ],
+    "note": "Final Window15\u201318 receipt bodies unavailable. November 19 read-only continuity does not repair this export gap."
+  }
+}

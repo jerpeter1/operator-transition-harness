@@ -1,0 +1,7 @@
+{
+  "peer_fixture": "fixture-peer",
+  "peer_probe_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+  "pf": "fixture-pf0",
+  "vf_available": 2,
+  "vf_resource": "fixture.invalid/vf"
+}

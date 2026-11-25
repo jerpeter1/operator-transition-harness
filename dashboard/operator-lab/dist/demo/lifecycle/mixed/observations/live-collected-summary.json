@@ -1,0 +1,103 @@
+{
+  "presence": {
+    "gitops": {
+      "reason": "synthetic operator absence",
+      "status": "not_run"
+    },
+    "local_storage": {
+      "reason": "synthetic fixture",
+      "status": "present"
+    },
+    "lvms": {
+      "reason": "synthetic fixture",
+      "status": "present"
+    },
+    "sr_iov": {
+      "reason": "synthetic VF prerequisite unavailable",
+      "status": "blocked"
+    },
+    "virtualization": {
+      "reason": "synthetic fixture",
+      "status": "present"
+    }
+  },
+  "records": {
+    "local_storage": {
+      "controlled_restart_comparison_recorded": true,
+      "data_after_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "data_before_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "expected_node_affinity": "fixture-0:/fixture/volume-a:fixture-lso-a",
+      "expected_pv_uid": "fixture-lso-pv",
+      "expected_pvc_uid": "fixture-lso-pvc",
+      "new_node_discovered": true,
+      "new_node_disk_disjoint_from_existing": true,
+      "observed_node_affinity": "fixture-0:/fixture/volume-a:fixture-lso-a",
+      "observed_pv_uid": "fixture-lso-pv",
+      "observed_pvc_uid": "fixture-lso-pvc",
+      "schema": "storage-readonly-observation-v1"
+    },
+    "lvms_storage": {
+      "controlled_restart_comparison_recorded": true,
+      "data_after_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "data_before_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "expected_node_affinity": "master-0",
+      "expected_pv_uid": "lvms-pv-demo",
+      "expected_pvc_uid": "lvms-pvc-demo",
+      "new_node_discovered": true,
+      "new_node_disk_disjoint_from_existing": true,
+      "observed_node_affinity": "master-0",
+      "observed_pv_uid": "lvms-pv-demo",
+      "observed_pvc_uid": "lvms-pvc-demo",
+      "schema": "storage-readonly-observation-v1"
+    },
+    "sr_iov": {
+      "existing_vf_traffic_continuous": false,
+      "expected_drain_policy": "none",
+      "hardware_present": false,
+      "new_node_vf_allocated": false,
+      "new_node_vf_traffic_observed": false,
+      "observed_drain_policy": "none",
+      "schema": "sr-iov-readonly-observation-v1"
+    },
+    "virtualization": {
+      "hco": {
+        "desired_replicas": 3,
+        "expected_pdb_max_unavailable": 1,
+        "observed_pdb_max_unavailable": 1,
+        "placement_topology_key": "kubernetes.io/hostname",
+        "ready_placement_values": [
+          "fixture-0",
+          "fixture-1",
+          "fixture-2"
+        ],
+        "ready_replicas": 3,
+        "roles": [
+          {
+            "name": "api",
+            "ready": true
+          },
+          {
+            "name": "controller",
+            "ready": true
+          },
+          {
+            "name": "web",
+            "ready": true
+          }
+        ]
+      },
+      "schema": "virtualization-readonly-observation-v1",
+      "vm": {
+        "data_after_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "data_before_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "expected_restart_count": 0,
+        "expected_uid": "fixture-vm-uid",
+        "heartbeat_age_seconds": 10,
+        "heartbeat_max_age_seconds": 60,
+        "observed_restart_count": 1,
+        "observed_uid": "fixture-vm-uid"
+      }
+    }
+  },
+  "schema": "shared-operator-live-collection-v1"
+}

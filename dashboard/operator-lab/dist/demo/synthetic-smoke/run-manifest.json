@@ -1,0 +1,122 @@
+{
+  "artifacts": {
+    "attempt": {
+      "path": "attempt.json",
+      "sha256": "ff1b1af086ee5495830159b495bc3e64a243424cb51254d84c4d0d37e9557f34"
+    },
+    "gitops_failure_input": {
+      "path": "gitops-failure.json",
+      "sha256": "18798c29fb99dd5a2fda49d241e6ab91b10c9b2d94ee131419142d09b4c2c5cb"
+    },
+    "gitops_smoke_adapter_source": {
+      "path": "gitops_smoke_adapter.py",
+      "sha256": "ba748498dedd03ce93b7f6aa3729b40b2687711cdfe7e69d7a31b2d4fbcaf9a2"
+    },
+    "junit": {
+      "path": "junit.xml",
+      "sha256": "9fcbe8014bbfa6a0a8d0e289f4bcf53769e82136f42a3ecf4519a68a1bd698ce"
+    },
+    "local_storage_adapter_source": {
+      "path": "local_storage_adapter.py",
+      "sha256": "7f39d9a99d1e0e93a504ca15bccb47b896fa26199aed4ac67f0d483c50270d65"
+    },
+    "local_storage_input": {
+      "path": "local-storage.json",
+      "sha256": "69d54bf63996415f9eb4acec5aed31096cfa045f184cf8c0692c611f06f27599"
+    },
+    "lvms_storage_adapter_source": {
+      "path": "lvms_storage_adapter.py",
+      "sha256": "7f39d9a99d1e0e93a504ca15bccb47b896fa26199aed4ac67f0d483c50270d65"
+    },
+    "lvms_storage_input": {
+      "path": "lvms-storage.json",
+      "sha256": "6961b0af5134f88165b00ebdfa9020d829847948be7215f00289e1a7cda9160a"
+    },
+    "result": {
+      "path": "result.json",
+      "sha256": "c98e7d030d3c87fc4a6eaa42ffd2fcea87323959af53561427eb2ce27e116cad"
+    },
+    "sr_iov_adapter_source": {
+      "path": "sr_iov_adapter.py",
+      "sha256": "1c1171c295a457c01ccdec0f4230801367125ea6b8be4045e72fb5de3b7f4a73"
+    },
+    "sr_iov_missing_input": {
+      "path": "sr-iov-missing.json",
+      "sha256": "14759a5eb25904a8235ff719e0d884d3d88f8ea028db0bec676eec9c137bfeff"
+    },
+    "virtualization_adapter_source": {
+      "path": "virtualization_adapter.py",
+      "sha256": "252b354f5e5c7379e83b6a45b7ceddebbfb6a4eea4d4e7470dc63ff8764883f8"
+    },
+    "virtualization_input": {
+      "path": "virtualization.json",
+      "sha256": "ddae994a88b845ef4651093e94cd50db964bf077db0d7be7cbb6b63137d3e8e5"
+    }
+  },
+  "attempt_digest": "043edb2fdd7ae47c8e906c4a5ea011b20ea5f555659b80aaa1b674ce211270af",
+  "attempt_id": "shared-offline-smoke-20261119-attempt-001",
+  "cases": [
+    {
+      "case_id": "GITOPS-01",
+      "cleanup_outcome": "Not required",
+      "diagnostics_outcome": "Passed",
+      "evidence_completeness": "Complete",
+      "operator": "gitops",
+      "platform_condition": "Failed",
+      "safe_stop_outcome": "Not required",
+      "verdict": "Failed"
+    },
+    {
+      "case_id": "VIRT-01",
+      "cleanup_outcome": "Not required",
+      "diagnostics_outcome": "Not required",
+      "evidence_completeness": "Complete",
+      "operator": "virtualization",
+      "platform_condition": "Passed",
+      "safe_stop_outcome": "Not required",
+      "verdict": "Passed"
+    },
+    {
+      "case_id": "LVMS-01",
+      "cleanup_outcome": "Not required",
+      "diagnostics_outcome": "Not required",
+      "evidence_completeness": "Complete",
+      "operator": "lvms",
+      "platform_condition": "Passed",
+      "safe_stop_outcome": "Not required",
+      "verdict": "Passed"
+    },
+    {
+      "case_id": "LSTR-01",
+      "cleanup_outcome": "Not required",
+      "diagnostics_outcome": "Not required",
+      "evidence_completeness": "Complete",
+      "operator": "local_storage",
+      "platform_condition": "Passed",
+      "safe_stop_outcome": "Not required",
+      "verdict": "Passed"
+    },
+    {
+      "case_id": "SRIOV-01",
+      "cleanup_outcome": "Not required",
+      "diagnostics_outcome": "Passed",
+      "evidence_completeness": "Unknown",
+      "operator": "sr_iov",
+      "platform_condition": "Not checked",
+      "safe_stop_outcome": "Not required",
+      "verdict": "Blocked"
+    }
+  ],
+  "controller_revision": "7dcf5699c49444921358794dd0781f62d5d8a431dc8d722e38136bb56f5db010",
+  "overall": "Failed",
+  "result_sha256": "5cf2ef96ef221d44cf30bb5b34f118f5259c5a1385ebc4a0f544add134fbdbbd",
+  "schema": "operator-transition-run-manifest-v1",
+  "summary": {
+    "Blocked": 1,
+    "Failed": 1,
+    "Not run": 0,
+    "Passed": 3,
+    "cleanup_failed": 0,
+    "safe_stop_failed": 0
+  }
+}

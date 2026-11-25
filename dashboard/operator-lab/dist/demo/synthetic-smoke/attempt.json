@@ -1,0 +1,284 @@
+{
+  "authorization": {
+    "receipts": [],
+    "runtime_allowed": false
+  },
+  "controller": {
+    "name": "shared-operator-controller-v1",
+    "source": {
+      "path": "controller.py",
+      "sha256": "7dcf5699c49444921358794dd0781f62d5d8a431dc8d722e38136bb56f5db010"
+    }
+  },
+  "identity": {
+    "attempt_id": "shared-offline-smoke-20261119-attempt-001",
+    "controller_revision": "7dcf5699c49444921358794dd0781f62d5d8a431dc8d722e38136bb56f5db010",
+    "harness": "shared-five-operator-transition",
+    "run_id": "shared-offline-smoke-20261119"
+  },
+  "limits": {
+    "deadline_seconds": 600,
+    "diagnostic_timeout_seconds": 30,
+    "operation_timeout_seconds": 30,
+    "safe_stop_reserve_seconds": 60
+  },
+  "mode": "offline",
+  "operators": [
+    {
+      "assertions": [
+        {
+          "id": "workload_before",
+          "outcome": "Passed",
+          "scope": "workload"
+        },
+        {
+          "id": "platform_condition",
+          "outcome": "Passed",
+          "scope": "platform"
+        },
+        {
+          "id": "workload_after",
+          "outcome": "Passed",
+          "scope": "workload"
+        }
+      ],
+      "case_id": "GITOPS-01",
+      "hooks": {
+        "cleanup": "gitops_smoke_cleanup",
+        "diagnose": "gitops_smoke_diagnose",
+        "observe": "gitops_smoke_observe",
+        "safe_stop": "gitops_smoke_safe_stop"
+      },
+      "inputs": [
+        {
+          "path": "gitops-failure.json",
+          "sha256": "18798c29fb99dd5a2fda49d241e6ab91b10c9b2d94ee131419142d09b4c2c5cb"
+        }
+      ],
+      "operator": "gitops",
+      "source": {
+        "path": "gitops_smoke_adapter.py",
+        "sha256": "ba748498dedd03ce93b7f6aa3729b40b2687711cdfe7e69d7a31b2d4fbcaf9a2"
+      }
+    },
+    {
+      "assertions": [
+        {
+          "id": "vm_identity",
+          "outcome": "Passed",
+          "scope": "workload"
+        },
+        {
+          "id": "vm_heartbeat",
+          "outcome": "Passed",
+          "scope": "workload"
+        },
+        {
+          "id": "vm_restart_accounting",
+          "outcome": "Passed",
+          "scope": "workload"
+        },
+        {
+          "id": "vm_data_integrity",
+          "outcome": "Passed",
+          "scope": "workload"
+        },
+        {
+          "id": "hco_ha_detection",
+          "outcome": "Passed",
+          "scope": "platform"
+        },
+        {
+          "id": "hco_replica_readiness",
+          "outcome": "Passed",
+          "scope": "platform"
+        },
+        {
+          "id": "hco_pdb_budget",
+          "outcome": "Passed",
+          "scope": "platform"
+        },
+        {
+          "id": "hco_placement",
+          "outcome": "Passed",
+          "scope": "platform"
+        },
+        {
+          "id": "hco_role_readiness",
+          "outcome": "Passed",
+          "scope": "workload"
+        }
+      ],
+      "case_id": "VIRT-01",
+      "hooks": {
+        "cleanup": "virtualization_cleanup",
+        "diagnose": "virtualization_diagnose",
+        "observe": "virtualization_observe",
+        "safe_stop": "virtualization_safe_stop"
+      },
+      "inputs": [
+        {
+          "path": "virtualization.json",
+          "sha256": "ddae994a88b845ef4651093e94cd50db964bf077db0d7be7cbb6b63137d3e8e5"
+        }
+      ],
+      "operator": "virtualization",
+      "source": {
+        "path": "virtualization_adapter.py",
+        "sha256": "252b354f5e5c7379e83b6a45b7ceddebbfb6a4eea4d4e7470dc63ff8764883f8"
+      }
+    },
+    {
+      "assertions": [
+        {
+          "id": "volume_identity",
+          "outcome": "Passed",
+          "scope": "workload"
+        },
+        {
+          "id": "volume_data_integrity",
+          "outcome": "Passed",
+          "scope": "workload"
+        },
+        {
+          "id": "volume_node_affinity",
+          "outcome": "Passed",
+          "scope": "workload"
+        },
+        {
+          "id": "new_node_discovery",
+          "outcome": "Passed",
+          "scope": "platform"
+        },
+        {
+          "id": "disk_ownership_disjoint",
+          "outcome": "Passed",
+          "scope": "platform"
+        },
+        {
+          "id": "controlled_restart_comparison",
+          "outcome": "Passed",
+          "scope": "workload"
+        }
+      ],
+      "case_id": "LVMS-01",
+      "hooks": {
+        "cleanup": "storage_cleanup",
+        "diagnose": "storage_diagnose",
+        "observe": "storage_observe",
+        "safe_stop": "storage_safe_stop"
+      },
+      "inputs": [
+        {
+          "path": "lvms-storage.json",
+          "sha256": "6961b0af5134f88165b00ebdfa9020d829847948be7215f00289e1a7cda9160a"
+        }
+      ],
+      "operator": "lvms",
+      "source": {
+        "path": "lvms_storage_adapter.py",
+        "sha256": "7f39d9a99d1e0e93a504ca15bccb47b896fa26199aed4ac67f0d483c50270d65"
+      }
+    },
+    {
+      "assertions": [
+        {
+          "id": "volume_identity",
+          "outcome": "Passed",
+          "scope": "workload"
+        },
+        {
+          "id": "volume_data_integrity",
+          "outcome": "Passed",
+          "scope": "workload"
+        },
+        {
+          "id": "volume_node_affinity",
+          "outcome": "Passed",
+          "scope": "workload"
+        },
+        {
+          "id": "new_node_discovery",
+          "outcome": "Passed",
+          "scope": "platform"
+        },
+        {
+          "id": "disk_ownership_disjoint",
+          "outcome": "Passed",
+          "scope": "platform"
+        },
+        {
+          "id": "controlled_restart_comparison",
+          "outcome": "Passed",
+          "scope": "workload"
+        }
+      ],
+      "case_id": "LSTR-01",
+      "hooks": {
+        "cleanup": "storage_cleanup",
+        "diagnose": "storage_diagnose",
+        "observe": "storage_observe",
+        "safe_stop": "storage_safe_stop"
+      },
+      "inputs": [
+        {
+          "path": "local-storage.json",
+          "sha256": "69d54bf63996415f9eb4acec5aed31096cfa045f184cf8c0692c611f06f27599"
+        }
+      ],
+      "operator": "local_storage",
+      "source": {
+        "path": "local_storage_adapter.py",
+        "sha256": "7f39d9a99d1e0e93a504ca15bccb47b896fa26199aed4ac67f0d483c50270d65"
+      }
+    },
+    {
+      "assertions": [
+        {
+          "id": "hardware_availability",
+          "outcome": "Passed",
+          "scope": "platform"
+        },
+        {
+          "id": "existing_vf_traffic_continuity",
+          "outcome": "Passed",
+          "scope": "workload"
+        },
+        {
+          "id": "new_node_vf_allocation",
+          "outcome": "Passed",
+          "scope": "workload"
+        },
+        {
+          "id": "new_node_vf_traffic",
+          "outcome": "Passed",
+          "scope": "workload"
+        },
+        {
+          "id": "drain_policy_change",
+          "outcome": "Passed",
+          "scope": "platform"
+        }
+      ],
+      "case_id": "SRIOV-01",
+      "hooks": {
+        "cleanup": "sr_iov_cleanup",
+        "diagnose": "sr_iov_diagnose",
+        "observe": "sr_iov_observe",
+        "safe_stop": "sr_iov_safe_stop"
+      },
+      "inputs": [
+        {
+          "path": "sr-iov-missing.json",
+          "sha256": "14759a5eb25904a8235ff719e0d884d3d88f8ea028db0bec676eec9c137bfeff"
+        }
+      ],
+      "operator": "sr_iov",
+      "source": {
+        "path": "sr_iov_adapter.py",
+        "sha256": "1c1171c295a457c01ccdec0f4230801367125ea6b8be4045e72fb5de3b7f4a73"
+      }
+    }
+  ],
+  "schema": "operator-transition-attempt-v1"
+}
